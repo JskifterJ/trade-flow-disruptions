@@ -2,6 +2,22 @@
 
 Newest first. Each nightly run adds: date, task, what changed, what was verified, open issues.
 
+## 2026-11-30 · Weekly refresh
+- **Changed:**
+  - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.
+  - `lng.json`: one policy event (27 Nov, Novatek to supply Turkey from Jan 2027).
+- **Not changed:** `prices.json` (no primary Pink Sheet with October found), `fleet.json` (a Spark Atlantic print below $20k/day was reported by LNG Prime, but no exact figure or date), `flows.json`. Red Sea, Panama, Qatar and Russia: no newer primary reports found by search.
+- **Sources:** Al Jazeera (21 Nov), Times of Israel, CNBC (28 Nov), Energy Intelligence / LNG Prime (27 Nov). Fetching article pages failed (hosts not allowed), so only search snippets were used.
+- **Verified:** see commit; `npm run validate` 7,142 checks passed; `npm run smoke` 584 checks, 0 failures.
+- **Open issues for the owner:**
+  - Oct 2026 prices, when the Pink Sheet is out.
+  - Stade commercial start (status → operating, Germany regas 18.4 → 21.6 bcm).
+  - Check the 1 Nov storage figure against AGSI+.
+  - The Qatar–Cheniere `type: "policy"` tag.
+  - Hormuz event label crowding.
+  - A Reuters/UKMTO source for the 6 Nov Hormuz item.
+  - Allow news hosts (aljazeera.com, cnbc.com, lngprime.com) in the session network so pages can be fetched.
+
 ## 2026-11-23 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (14 Nov Talara seizure; 16-17 Nov tanker/mine attacks and LPG carrier TARA GAS struck). Red Sea gets a 12 Nov event (Suez October transits 1,338, 34% below pre-crisis; Gemini services returning). Severities unchanged.

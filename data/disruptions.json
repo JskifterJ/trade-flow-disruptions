@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-11-23",
+  "lastUpdated": "2026-11-30",
   "updateCadence": "weekly",
   "focus": "Energy and commodity trade flows: what has broken in 2026 and where the barrels and cargoes went instead",
   "chokepoints": [
@@ -40,7 +40,7 @@
       "title": "Strait of Hormuz effectively closed",
       "category": "transport",
       "severity": "critical",
-      "dateRange": "Since late Feb / early Mar 2026, still live mid-Nov 2026; attacks elevated through early Nov",
+      "dateRange": "Since late Feb / early Mar 2026, still live end-Nov 2026; tanker attacks continue (21 Nov)",
       "waypoints": [
         {
           "name": "Ras Tanura, Saudi Arabia",
@@ -207,6 +207,23 @@
           "lon": 56.3,
           "approx": true,
           "source": "Maritime monitors via Ahram (16 Nov 2026); United Against Nuclear Iran shipping update (17-18 Nov 2026)"
+        },
+        {
+          "date": "21 Nov 2026",
+          "type": "attack",
+          "title": "Tankers hit north of Khasab",
+          "text": "UKMTO reported a tanker struck at the stern about 20 km north of Khasab, Oman; Iran said mines hit two tankers. A Qatari delegation visited Tehran for mediation while Iran tightened control of transits.",
+          "lat": 26.35,
+          "lon": 56.25,
+          "approx": true,
+          "source": "Al Jazeera (21 Nov 2026); Times of Israel"
+        },
+        {
+          "date": "28 Nov 2026",
+          "type": "info",
+          "title": "CENTCOM denies Iranian claims",
+          "text": "CENTCOM rejected Iran's claims of recapturing two tankers, a strike on USS Abraham Lincoln and Hormuz transit tolls. Trackers still show only about 5 transits a day versus 138 pre-war.",
+          "source": "CNBC (28 Nov 2026); aggregator tracker, unverified"
         }
       ],
       "zones": [

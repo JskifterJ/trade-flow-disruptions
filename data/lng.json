@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-11-23",
+  "lastUpdated": "2026-11-30",
   "globalTrade2025Mt": 427.9,
   "notes": "2025 volumes come from GIIGNL's Annual Report 2026 (exporter-by-importer matrix, with Kpler). Each leg groups the reported flows from one exporter to the destinations named. Where a country's exports are split across several of its plants (Australia's WA / Queensland / NT legs), the split is an estimate (marked ≈). Paths are illustrative routing through real ports and straits, not AIS tracks. 2026 run-rates are rough indications of current flow, not forecasts.",
   "points": {
@@ -3249,6 +3249,13 @@
       "lat": 53.65,
       "lon": 9.5,
       "source": "Baird Maritime (16 Nov 2026)"
+    },
+    {
+      "date": "27 Nov 2026",
+      "type": "policy",
+      "title": "Novatek plans Turkey LNG from Jan 2027",
+      "text": "Novatek said it will start LNG deliveries to Turkey in January 2027, when the EU ban on Russian LNG takes effect.",
+      "source": "Energy Intelligence / trade press (27 Nov 2026)"
     }
   ],
   "zones": [
