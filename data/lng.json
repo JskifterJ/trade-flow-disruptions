@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-11-30",
+  "lastUpdated": "2026-12-07",
   "globalTrade2025Mt": 427.9,
   "notes": "2025 volumes come from GIIGNL's Annual Report 2026 (exporter-by-importer matrix, with Kpler). Each leg groups the reported flows from one exporter to the destinations named. Where a country's exports are split across several of its plants (Australia's WA / Queensland / NT legs), the split is an estimate (marked ≈). Paths are illustrative routing through real ports and straits, not AIS tracks. 2026 run-rates are rough indications of current flow, not forecasts.",
   "points": {
@@ -3256,6 +3256,16 @@
       "title": "Novatek plans Turkey LNG from Jan 2027",
       "text": "Novatek said it will start LNG deliveries to Turkey in January 2027, when the EU ban on Russian LNG takes effect.",
       "source": "Energy Intelligence / trade press (27 Nov 2026)"
+    },
+    {
+      "date": "2 Dec 2026",
+      "type": "attack",
+      "title": "LNG carrier struck exiting Hormuz",
+      "text": "UKMTO reported an unidentified projectile hit an LNG carrier leaving the strait; damage and cargo origin not disclosed. Another tanker hit a mine the next day.",
+      "lat": 26.4,
+      "lon": 56.4,
+      "approx": true,
+      "source": "gCaptain (2 Dec 2026); Al Jazeera (4 Dec 2026)"
     }
   ],
   "zones": [

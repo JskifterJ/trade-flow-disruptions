@@ -2,6 +2,15 @@
 
 Newest first. Each nightly run adds: date, task, what changed, what was verified, open issues.
 
+## 2026-12-07 · Weekly refresh
+- **Changed:**
+  - `disruptions.json`: Hormuz gets one event (2-3 Dec: LNG carrier hit by projectile, oil tanker mined; JMIC counts 17 tankers struck since 1 Nov) and an updated dateRange. Severities unchanged.
+  - `lng.json`: matching attack event (2 Dec).
+- **Not changed:** `prices.json` (no Oct 2026 Pink Sheet found), `fleet.json`, `flows.json`. Red Sea (latest found: Lloyd's List 26 Nov brief), Qatar, Panama, Russia: no newer primary reports in search.
+- **Sources:** gCaptain (2 Dec), Al Jazeera (4 Dec), Lloyd's List Intelligence (3 Dec), UANI shipping updates. Search snippets only; the gCaptain item's date could not be independently confirmed.
+- **Verified:** `npm run validate` 7,162 checks passed; `npm run smoke` 584 checks, 0 failures.
+- **Open issues for the owner:** unchanged from 30 Nov (Oct prices, Stade commercial start, 1 Nov storage vs AGSI+, Qatar-Cheniere policy tag, Hormuz label crowding, Reuters/UKMTO source for 6 Nov item, allow news hosts).
+
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.
