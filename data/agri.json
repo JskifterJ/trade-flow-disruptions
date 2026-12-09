@@ -8,7 +8,7 @@
     "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB",
     "USGS Mineral Commodity Summaries 2026, Nitrogen (public domain), https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nitrogen.pdf",
     "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content",
-    "Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline",
+    "Gulf Times, 30 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline",
     "USDA AMS Grain Transportation Report (public domain), https://www.ams.usda.gov/services/transportation-analysis/gtr",
     "IMF PortWatch, Daily Chokepoints Data (attribution IMF PortWatch; non-commercial use), https://portwatch.imf.org/",
     "2026 events: official notices and news reports, each cited with its URL on the event; only facts are quoted."
@@ -1957,7 +1957,7 @@
       "year": 2024,
       "reported": "importer",
       "status2026": "disrupted",
-      "statusText": "Black Sea war risk: a Ukrainian strike on 12 Aug 2026 halted Novorossiysk's two biggest grain terminals.",
+      "statusText": "Black Sea war risk: a Ukrainian strike on 12 Aug 2026 put two major grain terminals at Novorossiysk out of action.",
       "statusSource": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port",
       "days": "≈ 4–5",
       "why": "Russia is Egypt's main wheat supplier. Russia does not report bilateral trade to FAO, so this is Egypt's import side, and FAO marks it as imputed (an estimate).",
@@ -1987,7 +1987,7 @@
       "year": 2024,
       "reported": "importer",
       "status2026": "disrupted",
-      "statusText": "Black Sea war risk: a Ukrainian strike on 12 Aug 2026 halted Novorossiysk's two biggest grain terminals.",
+      "statusText": "Black Sea war risk: a Ukrainian strike on 12 Aug 2026 put two major grain terminals at Novorossiysk out of action.",
       "statusSource": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port",
       "days": "≈ 4–5",
       "why": "Türkiye mills Russian wheat into flour and pasta, much of it for re-export. Türkiye's import figure; drawn to Mersin, though Marmara ports take a share.",
@@ -2018,7 +2018,7 @@
       "year": 2024,
       "reported": "importer",
       "status2026": "disrupted",
-      "statusText": "Black Sea war risk: a Ukrainian strike on 12 Aug 2026 halted Novorossiysk's two biggest grain terminals.",
+      "statusText": "Black Sea war risk: a Ukrainian strike on 12 Aug 2026 put two major grain terminals at Novorossiysk out of action.",
       "statusSource": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port",
       "days": "≈ 6–7",
       "why": "Saudi Arabia's wheat imports from Russia, Saudi-reported; drawn to Jeddah on the Red Sea.",
@@ -2454,7 +2454,7 @@
       "statusSource": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz",
       "days": "≈ 3–4",
       "why": "Main trade direction for Gulf urea: India imported 6.52 Mt of urea in 2024 and Qatar exported 5.36 Mt (FAOSTAT). No publishable bilateral tonnage exists, so the leg carries no number.",
-      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Qatar urea exports; India urea imports); FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content (destinations); Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline (QAFCO shutdown)",
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Qatar urea exports; India urea imports); FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content (destinations); Gulf Times, 30 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline (QAFCO shutdown)",
       "year": 2024
     },
     {
@@ -2612,11 +2612,11 @@
       "date": "2026-03-04",
       "type": "strike",
       "title": "QAFCO urea complex at Mesaieed shuts",
-      "text": "After Iranian strikes on Ras Laffan and Mesaieed, QatarEnergy halts downstream output and declares force majeure; QAFCO (5.6 Mt a year of urea, about 14% of world urea trade) shuts.",
+      "text": "After Iranian drone attacks on Ras Laffan and Mesaieed, QatarEnergy halts downstream production including urea (announced 3 March) and on 4 March declares force majeure. The QAFCO urea complex at Mesaieed, about 14% of global urea trade on its own, shuts on 4 March.",
       "commodity": "fert",
       "lat": 24.99,
       "lon": 51.55,
-      "source": "Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline ; Arab News Pakistan, Mar 2026, https://www.arabnews.pk/node/2635251 ; FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
+      "source": "Gulf Times, 30 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline ; Arab News Pakistan (AFP), 4 Mar 2026, https://www.arabnews.pk/node/2635251 ; FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
     },
     {
       "date": "2026-03-15",
@@ -2720,7 +2720,7 @@
       "date": "2026-08-12",
       "type": "strike",
       "title": "Strike halts Novorossiysk's grain terminals",
-      "text": "A Ukrainian strike on Novorossiysk halts its two biggest grain terminals (NGT, 8.5 Mt a year, and NKHP, 7.1 Mt a year); CBOT wheat rises 3%.",
+      "text": "A Ukrainian drone and missile strike on Novorossiysk puts two major grain export terminals out of action; Russia's agriculture ministry says it is redirecting cargo to Baltic and Caspian ports and land routes.",
       "commodity": "wheat",
       "lat": 44.72,
       "lon": 37.79,
@@ -2737,8 +2737,8 @@
     {
       "date": "2026-09-07",
       "type": "info",
-      "title": "Record US diesel lifts grain freight costs",
-      "text": "Renewed attacks on shipping and energy sites push Brent to about $109; US diesel hits a record $5.967 a gallon in the week to 7 September, raising grain transport costs.",
+      "title": "Record US diesel lifts grain transport costs",
+      "text": "US diesel averages a record $5.967 a gallon in the week to 7 September, above the previous record of $5.810 set in June 2022. Diesel fuels harvest equipment and the trucks, railroads and barges that move grain.",
       "commodity": "all",
       "source": "USDA AMS Grain Transportation Report, 10 Sep 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR09102026.pdf"
     },
@@ -2800,7 +2800,7 @@
       "lat": 9.25,
       "lon": -79.95,
       "approx": true,
-      "source": "USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
+      "source": "USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf ; USDA AMS Grain Transportation Report, 1 Oct 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR10012026.pdf"
     },
     {
       "date": "2026-11-26",
@@ -2841,11 +2841,11 @@
     },
     {
       "date": "2026-07-23",
-      "text": "Shipowners suspend calls at Ukraine's Black Sea ports after Russian strikes. From late July, China-bound US Gulf soybeans go round the Cape instead of through Panama."
+      "text": "Shipowners suspend calls at Ukraine's Black Sea ports after Russian strikes."
     },
     {
       "date": "2026-08-12",
-      "text": "A Ukrainian strike halts Novorossiysk's two biggest grain terminals."
+      "text": "A Ukrainian strike puts two major grain terminals at Novorossiysk out of action."
     },
     {
       "date": "2026-09-15",
@@ -2854,6 +2854,10 @@
     {
       "date": "2026-09-28",
       "text": "US–China deal cuts tariffs on US grains but keeps a 10% additional tariff on US soybeans."
+    },
+    {
+      "date": "2026-10-01",
+      "text": "USDA: China-bound US Gulf soybeans now go round the Cape of Good Hope; the last US Gulf grain cargo for China through Panama left in late July."
     },
     {
       "date": "2026-10-28",

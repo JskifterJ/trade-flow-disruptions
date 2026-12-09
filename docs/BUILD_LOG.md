@@ -112,6 +112,11 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
   ABARES). Red Sea legs keep `disrupted` without a Cape path: no source documents grain or
   fertiliser cargoes rerouting.
 - **FLAGs:** none.
+- **Task 4 review fix 1:** sources re-read (USDA GTR PDFs with curl, Arab News, Hellenic, FAO note).
+  Dropped claims the cited pages do not carry: QAFCO "5.6 Mt a year", Novorossiysk terminal names,
+  capacities and the CBOT move, and Brent ~$109 on the diesel event. The Gulf Times article is
+  dated 30 Mar 2026, not 4 Mar (4 Mar is the shutdown date). The Cape reroute timeline entry moved
+  to 1 Oct.
 
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
