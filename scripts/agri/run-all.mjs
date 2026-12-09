@@ -7,8 +7,10 @@ import { run as freight } from './freight.mjs';
 import { run as portwatch } from './portwatch.mjs';
 import { run as bsgi } from './bsgi.mjs';
 import { run as rivers } from './rivers.mjs';
+import { run as vhi } from './vhi.mjs';
+import { run as usdm } from './usdm.mjs';
 
-const fetchers = { psd, fert, prices, freight, portwatch, bsgi, rivers };
+const fetchers = { psd, fert, prices, freight, portwatch, bsgi, rivers, vhi, usdm };
 for (const [name, run] of Object.entries(fetchers)) {
   console.log(`— ${name}`);
   await run();

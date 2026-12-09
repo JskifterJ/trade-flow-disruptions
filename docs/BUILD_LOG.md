@@ -186,6 +186,27 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **FLAGs:** none persisted. The USGS host reset or timed out some connections from this machine (a test run flagged
   once, the next run was fine); the FLAG path worked as designed and the stale log line was removed.
 - **Verified (live, 2026-12-09):** St. Louis 10.01 ft, Memphis 435,000 ft3/s (2026-12-08), Rosario 4.90 m, as the recon saw.
+- **FLAG** `usdm`: parse failed (source shape changed?): Unexpected token 'M', "MapDate,St"... is not valid JSON
+- **Task 10 (crop health regions and Drought Monitor):**
+  - `scripts/agri/vhi.mjs`: NOAA STAR VHI (`get_TS_admin.php`, cropland mean, weekly 1982 to now), one request per
+    region of `data/agri.json` (15). The response names its province; the parser throws `province mismatch` if it
+    differs from `noaa.province` in agri.json (ids verified by name: BRA 11/16/9/21, USA 16/14/28/17, ARG 1/6/21,
+    UKR 18, RUS 39, AUS 11, CAN 12). The server sends Latin-1, so the fetch is binary and decoded as Latin-1. Output
+    keeps the last three calendar years of weeks plus the same-week mean of 1982-2025 (`data/agri/vhi.json`).
+  - `scripts/agri/usdm.mjs`: US Drought Monitor, Corn Belt states by numeric FIPS (IA 19, IL 17, NE 31, MN 27, IN 18,
+    KS 20), `statisticsType=1` (cumulative; `d1` = D1 or worse), CSV (the API's default; fetchOrFlag sends no Accept
+    header). Last three calendar years of weekly values.
+  - `agri.js`: Crop regions tab, 15 circle markers coloured by `vhiColor(VHI - normal)` (diverging, clamped at +-10),
+    region detail chart, `#region=` deep link, search, map legend with as-of, section 7 (15 small multiples + Drought
+    Monitor chart, table views).
+  - Spec list had 17 names; the brief says 15: Rostov and a second Ukrainian oblast (south) were dropped, Ukraine is
+    Poltava (central).
+- **FLAGs:** the `usdm` FLAG line above (it sits under the previous entry because it was appended at the section end) was my first run asking for JSON without an Accept header (the API then
+  returns CSV): not a source change; the parser reads CSV now and the next run succeeded (manifest `ok`). The FLAG line
+  is kept as history.
+- **Verified (live, 2026-12-09):** 2026-W48 VHI Mato Grosso 53.56 (mean 45.87), Parana 56.76, Iowa 46.68, Buenos Aires
+  57.61, as the recon saw. USDM 2026-12-01: Iowa 0 % D1+, Nebraska 35.1 %. Sources: NOAA STAR (public domain, labelled
+  experimental), US Drought Monitor (NDMC credit line shown under the chart).
 
 ## 2026-11-30 · Weekly refresh
 - **Changed:**

@@ -413,7 +413,7 @@ async function testAgri(vp) {
 
   // side panel: every tab fills the list; the first row fills the detail panel
   const tabs = await page.locator('#tabs .tab').evaluateAll((els) => els.map((e) => e.dataset.mode));
-  check(tabs.join() === 'legs,hubs,chokes,events', `${tag}: tabs are ${tabs.join()}, expected legs,hubs,chokes,events`);
+  check(tabs.join() === 'legs,hubs,chokes,regions,events', `${tag}: tabs are ${tabs.join()}, expected legs,hubs,chokes,regions,events`);
   for (const t of tabs) {
     await page.click(`#tabs .tab[data-mode="${t}"]`);
     const rows = page.locator('#list .row');
@@ -594,6 +594,55 @@ async function testAgri(vp) {
   await page.mouse.move(0, 0);
   await page.locator('#rivers').scrollIntoViewIfNeeded();
   await page.locator('#rivers').screenshot({ path: `${SHOTS}/${tag}-rivers.png` });
+  // crop health regions (Task 10): tab, markers coloured by VHI minus the same-week mean, detail chart, section 7
+  const vhi = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/vhi.json'), 'utf8'));
+  const usdm = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/usdm.json'), 'utf8'));
+  check(agri.regions.length === 15, `${tag}: agri.json should list 15 regions, has ${agri.regions.length}`);
+  await page.evaluate(() => { location.hash = ''; });
+  await page.waitForTimeout(300);
+  await page.click('#tabs .tab[data-mode="regions"]');
+  check(await page.locator('#list .row').count() === 15, `${tag}: regions tab lists ${await page.locator('#list .row').count()} rows, expected 15`);
+  check(await page.locator('#list .row .pill').count() >= 15 && /[+−-]\d/.test(await page.locator('#list .row .n').first().innerText()), `${tag}: region rows need their VHI minus normal`);
+  check(await page.locator('#globe g.regions > g').count() === 15, `${tag}: expected 15 region markers, got ${await page.locator('#globe g.regions > g').count()}`);
+  const fills = await page.locator('#globe g.regions > g circle.m').evaluateAll((els) => els.map((e) => e.getAttribute('fill')));
+  check(fills.length === 15 && fills.every((f) => /^#[0-9a-f]{6}$/i.test(f)), `${tag}: every region marker needs a hex fill, got ${fills.join()}`);
+  const expect = Object.fromEntries(agri.regions.map((r) => { const g = vhi.regions[r.id], wk = Number(g.last.slice(6)); return [r.id, g.weeks.at(-1)[1] - g.normal.find((n) => n[0] === wk)[1]]; }));
+  const colourOf = await page.evaluate((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, vhiColor(v)])), expect);
+  const marked = await page.locator('#globe g.regions > g').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.id, e.querySelector('circle.m').getAttribute('fill')])));
+  check(agri.regions.every((r) => marked[r.id] === colourOf[r.id]), `${tag}: marker fills disagree with vhiColor(VHI − normal) from vhi.json`);
+  const colours = await page.evaluate(() => [vhiColor(-30), vhiColor(-10), vhiColor(0), vhiColor(10), vhiColor(30), vhiColor(null)]);
+  check(colours[0] === colours[1] && colours[3] === colours[4] && new Set(colours).size === 4, `${tag}: vhiColor must clamp at ±10, differ across the scale and give no-data its own grey (${colours})`);
+  const lg = page.locator('#legend .vhi-legend');
+  check(await lg.count() === 1 && (await lg.locator('.asof').innerText()).includes(vhi.asOf) && /1982/.test(await lg.innerText()), `${tag}: crop-health legend needs the as-of date and the 1982–2025 normal`);
+  await page.locator('#list .row').nth(4).click({ position: { x: 8, y: 8 } });
+  await page.waitForTimeout(1300);
+  const sel = (await page.evaluate(() => state.selected)).id, rg = vhi.regions[sel], rYear = rg.last.slice(0, 4);
+  check(await page.locator('#detail #region-chart svg').count() === 1, `${tag}: region detail has no chart`);
+  check(Number(await page.locator('#detail #region-chart path.line-cur').getAttribute('data-points')) === rg.weeks.filter((w) => w[0].startsWith(rYear)).length, `${tag}: region chart plots the wrong number of weeks for ${rYear}`);
+  check(await page.locator('#detail #region-chart path.normal').count() === 1 && await page.locator('#detail #region-chart path.line-prev').count() === 1, `${tag}: region chart lacks the normal or last year's line`);
+  const rdet = await page.locator('#detail').innerText();
+  check(rdet.includes(rg.last) && /experimental/i.test(rdet) && /NOAA/.test(rdet) && /Source/.test(rdet), `${tag}: region detail needs the latest week, the experimental label and the NOAA source`);
+  check(/\d{4}-\d{2}-\d{2}/.test(await page.locator('#detail #region-chart .asof').innerText()), `${tag}: region chart has no ISO as-of date`);
+  await page.locator('#detail').screenshot({ path: `${SHOTS}/${tag}-region-detail.png` });
+  await page.evaluate(() => { location.hash = '#region=iowa'; });
+  await page.waitForTimeout(1300);
+  check(await page.locator('#tabs .tab.on').getAttribute('data-mode') === 'regions' && /Iowa/.test(await page.locator('#detail h4').innerText()), `${tag}: #region=iowa did not open the Regions tab on Iowa`);
+  await page.evaluate(() => { location.hash = ''; });
+  // section 7: small multiples for all 15 regions, then the Drought Monitor chart
+  check(await page.locator('#crophealth .mini[data-region]').count() === 15, `${tag}: section 7 needs 15 small multiples`);
+  for (const r of agri.regions) {
+    const g = vhi.regions[r.id], yr = g.last.slice(0, 4);
+    check(Number(await page.locator(`#crophealth .mini[data-region="${r.id}"] path.line-cur`).getAttribute('data-points')) === g.weeks.filter((w) => w[0].startsWith(yr)).length, `${tag}: small multiple ${r.id} plots the wrong number of weeks`);
+  }
+  check((await page.locator('#ch-vhi-grid .asof').innerText()).includes(vhi.asOf) && /experimental/i.test(await page.locator('#ch-vhi-grid .foot').innerText()) && /public domain/i.test(await page.locator('#ch-vhi-grid .foot').innerText()), `${tag}: VHI grid footer: as-of, "experimental" and licence`);
+  check((await page.locator('#ch-usdm .asof').innerText()).includes(usdm.asOf) && /National Drought Mitigation Center/.test(await page.locator('#ch-usdm .foot').innerText()), `${tag}: Drought Monitor footer: as-of and the required credit`);
+  check(await page.locator('#ch-usdm path.usdm-state').count() === 6 && await page.locator('#ch-usdm path.usdm-mean').count() === 1, `${tag}: Drought Monitor chart needs 6 state lines and the mean`);
+  check(await page.locator('#crophealth details.tview').count() === 2, `${tag}: the two section 7 charts need table views`);
+  await page.locator('#ch-usdm .hit').hover({ position: { x: 150, y: 60 } });
+  check(/Iowa|IA/.test(await page.locator('#tip').innerText()), `${tag}: hovering the Drought Monitor chart lists no states`);
+  await page.mouse.move(0, 0);
+  await page.locator('#crophealth').scrollIntoViewIfNeeded();
+  await page.locator('#crophealth').screenshot({ path: `${SHOTS}/${tag}-crophealth.png` });
   // chokepoint detail: sparkline from the same file, plus the 2026 status text
   await page.evaluate(() => { location.hash = '#choke=panama'; });
   await page.waitForTimeout(600);

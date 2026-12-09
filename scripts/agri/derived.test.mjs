@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateManifest, collect } from '../validate.mjs';
+import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateVhi, validateUsdm, validateManifest, collect } from '../validate.mjs';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
 const errorsOf = (fn, D) => collect(() => fn(D)).errors;
@@ -16,6 +16,8 @@ test('committed psd.json, fert.json and manifest.json validate', () => {
   assert.deepEqual(errorsOf(validateChokepoints, load('agri/chokepoints.json')), []);
   assert.deepEqual(errorsOf(validateBsgi, load('agri/bsgi.json')), []);
   assert.deepEqual(errorsOf(validateRivers, load('agri/rivers.json')), []);
+  assert.deepEqual(errorsOf(validateVhi, load('agri/vhi.json')), []);
+  assert.deepEqual(errorsOf(validateUsdm, load('agri/usdm.json')), []);
   assert.deepEqual(errorsOf(validateManifest, load('agri/manifest.json')), []);
 });
 
@@ -51,6 +53,15 @@ const cases = [
   ['rivers: series does not end on last', validateRivers, 'agri/rivers.json', (D) => { D.gauges.rosario_level.series.pop(); }, 'must end on last'],
   ['rivers: asOf is not the newest gauge date', validateRivers, 'agri/rivers.json', (D) => { D.asOf = '2020-01-01'; }, 'newest gauge date'],
   ['rivers: missing licence', validateRivers, 'agri/rivers.json', (D) => { delete D.gauges.rosario_level.licence; }, 'needs name, unit, a source URL and licence'],
+  ['vhi: a region missing', validateVhi, 'agri/vhi.json', (D) => { delete D.regions.iowa; }, 'no entry for this region'],
+  ['vhi: province differs from agri.json', validateVhi, 'agri/vhi.json', (D) => { D.regions.iowa.province = 'Indiana'; }, 'differs from agri.json'],
+  ['vhi: VHI out of range', validateVhi, 'agri/vhi.json', (D) => { D.regions.iowa.weeks[5][1] = 140; }, 'VHI 0..100'],
+  ['vhi: weeks do not end on last', validateVhi, 'agri/vhi.json', (D) => { D.regions.iowa.weeks.pop(); }, 'must end on last'],
+  ['vhi: no normal for the latest week', validateVhi, 'agri/vhi.json', (D) => { const g = D.regions.iowa; g.normal = g.normal.filter((p) => p[0] !== Number(g.last.slice(6))); }, 'no normal for the latest week'],
+  ['vhi: missing licence', validateVhi, 'agri/vhi.json', (D) => { delete D.licence; }, 'missing "licence"'],
+  ['usdm: a state missing', validateUsdm, 'agri/usdm.json', (D) => { delete D.states['19']; }, 'states.19 missing'],
+  ['usdm: share above 100', validateUsdm, 'agri/usdm.json', (D) => { D.states['19'].weeks[3][1] = 101; }, '% 0..100'],
+  ['usdm: asOf is not the newest week', validateUsdm, 'agri/usdm.json', (D) => { D.asOf = '2020-01-01'; }, 'newest week'],
   ['manifest: flag without reason', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'flag'; delete D.sources.psd.note; }, 'needs its reason'],
   ['manifest: bad status', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'maybe'; }, 'must be "ok" or "flag"'],
 ];

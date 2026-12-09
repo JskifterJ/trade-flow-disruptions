@@ -2568,7 +2568,23 @@
       "year": 2024
     }
   ],
-  "regions": [],
+  "regions": [
+    {"id": "mato-grosso", "name": "Mato Grosso", "country": "Brazil", "lat": -13.0, "lon": -56.0, "crops": ["soy", "corn"], "noaa": {"country": "BRA", "provinceId": 11, "province": "Mato Grosso"}},
+    {"id": "parana", "name": "Paraná", "country": "Brazil", "lat": -24.6, "lon": -51.9, "crops": ["soy", "corn", "wheat"], "noaa": {"country": "BRA", "provinceId": 16, "province": "Paraná"}},
+    {"id": "goias", "name": "Goiás", "country": "Brazil", "lat": -15.9, "lon": -49.6, "crops": ["soy", "corn"], "noaa": {"country": "BRA", "provinceId": 9, "province": "Goiás"}},
+    {"id": "rio-grande-do-sul", "name": "Rio Grande do Sul", "country": "Brazil", "lat": -29.5, "lon": -53.5, "crops": ["soy", "wheat"], "noaa": {"country": "BRA", "provinceId": 21, "province": "Rio Grande do Sul"}},
+    {"id": "iowa", "name": "Iowa", "country": "United States", "lat": 42.0, "lon": -93.5, "crops": ["soy", "corn"], "noaa": {"country": "USA", "provinceId": 16, "province": "Iowa"}},
+    {"id": "illinois", "name": "Illinois", "country": "United States", "lat": 40.2, "lon": -89.2, "crops": ["soy", "corn"], "noaa": {"country": "USA", "provinceId": 14, "province": "Illinois"}},
+    {"id": "nebraska", "name": "Nebraska", "country": "United States", "lat": 41.5, "lon": -99.8, "crops": ["corn", "soy"], "noaa": {"country": "USA", "provinceId": 28, "province": "Nebraska"}},
+    {"id": "kansas", "name": "Kansas", "country": "United States", "lat": 38.5, "lon": -98.4, "crops": ["wheat", "corn", "soy"], "noaa": {"country": "USA", "provinceId": 17, "province": "Kansas"}},
+    {"id": "buenos-aires", "name": "Buenos Aires", "country": "Argentina", "lat": -36.6, "lon": -60.0, "crops": ["soy", "corn", "wheat"], "noaa": {"country": "ARG", "provinceId": 1, "province": "Buenos Aires"}},
+    {"id": "cordoba", "name": "Córdoba", "country": "Argentina", "lat": -32.0, "lon": -63.8, "crops": ["soy", "corn"], "noaa": {"country": "ARG", "provinceId": 6, "province": "Córdoba"}},
+    {"id": "santa-fe", "name": "Santa Fe", "country": "Argentina", "lat": -31.0, "lon": -60.9, "crops": ["soy", "corn"], "noaa": {"country": "ARG", "provinceId": 21, "province": "Santa Fe"}},
+    {"id": "poltava", "name": "Poltava (central Ukraine)", "country": "Ukraine", "lat": 49.6, "lon": 34.5, "crops": ["corn", "wheat"], "noaa": {"country": "UKR", "provinceId": 18, "province": "Poltava"}},
+    {"id": "krasnodar", "name": "Krasnodar", "country": "Russia", "lat": 45.3, "lon": 39.7, "crops": ["wheat", "corn"], "noaa": {"country": "RUS", "provinceId": 39, "province": "Krasnodar"}},
+    {"id": "western-australia", "name": "Western Australia", "country": "Australia", "lat": -31.0, "lon": 117.5, "crops": ["wheat"], "noaa": {"country": "AUS", "provinceId": 11, "province": "Western Australia"}},
+    {"id": "saskatchewan", "name": "Saskatchewan", "country": "Canada", "lat": 52.5, "lon": -106.0, "crops": ["wheat"], "noaa": {"country": "CAN", "provinceId": 12, "province": "Saskatchewan"}}
+  ],
   "anchorages": [],
   "events": [
     {

@@ -673,7 +673,7 @@ export function validateAgri(D) {
     requireFields(w, r, ['id', 'name', 'country', 'crops', 'noaa']);
     latLon(w, r);
     (r.crops || []).forEach((c) => inSet(w, c, AGRI_COMMODITY, 'crop'));
-    check(isStr(r.noaa?.country) && Number.isInteger(r.noaa?.provinceId), `${w}: noaa needs country (ISO3) and integer provinceId`);
+    check(/^[A-Z]{3}$/.test(r.noaa?.country ?? '') && Number.isInteger(r.noaa?.provinceId) && isStr(r.noaa?.province), `${w}: noaa needs country (ISO3), integer provinceId and the province name NOAA returns for it`);
   });
   unique(`${F} anchorages`, D.anchorages || [], 'id');
   (D.anchorages || []).forEach((a, i) => {
@@ -889,6 +889,45 @@ export function validateRivers(D) {
   check(D.asOf === newest, `${F}: asOf must equal the newest gauge date (${newest})`);
   return { gauges: Object.keys(D.gauges || {}).length, asOf: D.asOf };
 }
+export function validateVhi(D, agri = loadJSON('data/agri.json')) {
+  const F = 'vhi.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['normalYears', 'regions']);
+  const isWeek = (w) => /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(w ?? '');
+  let newest = '';
+  for (const r of agri?.regions || []) {
+    const g = D.regions?.[r.id], w = `${F} ${r.id}`;
+    check(g, `${w}: no entry for this region in agri.json`);
+    if (!g) continue;
+    check(isStr(g.province) && g.province === r.noaa?.province, `${w}: province "${g.province}" differs from agri.json "${r.noaa?.province}"`);
+    const wk = g.weeks || [];
+    check(wk.length >= 100 && wk.every((p, i) => isWeek(p[0]) && isNum(p[1]) && p[1] >= 0 && p[1] <= 100 && (i === 0 || wk[i - 1][0] < p[0])), `${w}: weeks must be 100 or more [YYYY-Www, VHI 0..100], strictly ascending`);
+    check(wk.at(-1)?.[0] === g.last, `${w}: weeks must end on last (${g.last})`);
+    const n = g.normal || [];
+    check(n.length >= 52 && n.every((p, i) => Number.isInteger(p[0]) && isNum(p[1]) && p[1] >= 0 && p[1] <= 100 && (i === 0 || n[i - 1][0] < p[0])), `${w}: normal must be 52 or more [week, mean 0..100], ascending`);
+    check(n.some((p) => p[0] === Number(g.last?.slice(6))), `${w}: no normal for the latest week ${g.last}`);
+    if (g.last > newest) newest = g.last;
+  }
+  check(D.normalYears === '1982-2025', `${F}: normalYears must be "1982-2025"`);
+  check(isDate(D.asOf) && newest !== '', `${F}: asOf must be a YYYY-MM-DD date`);
+  return { regions: Object.keys(D.regions || {}).length, latest: newest, asOf: D.asOf };
+}
+export function validateUsdm(D) {
+  const F = 'usdm.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['statistic', 'states']);
+  const fips = ['17', '18', '19', '20', '27', '31'];
+  for (const f of fips) check(f in (D.states || {}), `${F}: states.${f} missing`);
+  let newest = '';
+  for (const [f, s] of Object.entries(D.states || {})) {
+    const w = `${F} ${f}`, wk = s.weeks || [];
+    check(fips.includes(f) && /^[A-Z]{2}$/.test(s.abbr ?? ''), `${w}: needs a Corn Belt FIPS code and a two-letter abbreviation`);
+    check(wk.length >= 100 && wk.every((p, i) => isDate(p[0]) && isNum(p[1]) && p[1] >= 0 && p[1] <= 100 && (i === 0 || wk[i - 1][0] < p[0])), `${w}: weeks must be 100 or more [YYYY-MM-DD, % 0..100], strictly ascending`);
+    if (wk.at(-1)?.[0] > newest) newest = wk.at(-1)[0];
+  }
+  check(D.asOf === newest, `${F}: asOf must equal the newest week (${newest})`);
+  return { states: Object.keys(D.states || {}).length, asOf: D.asOf };
+}
 export function validateManifest(D) {
   const F = 'manifest.json';
   check(D?.sources && typeof D.sources === 'object', `${F}: missing sources`);
@@ -929,6 +968,8 @@ function main() {
   run('agri/chokepoints.json', validateChokepoints);
   run('agri/bsgi.json', validateBsgi);
   run('agri/rivers.json', validateRivers);
+  run('agri/vhi.json', validateVhi);
+  run('agri/usdm.json', validateUsdm);
   run('agri/manifest.json', validateManifest);
   out.forEach((l) => console.log(l));
   if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);

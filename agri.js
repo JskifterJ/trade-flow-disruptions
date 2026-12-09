@@ -281,6 +281,85 @@ function styleLegs() {
     .attr('opacity', (d) => (!hot ? 0.85 : hot.has(d.l.id) ? 1 : 0.12));
 }
 
+// ------------------------------------------------------------- crop regions
+// Region markers are coloured by VHI minus the same-week mean of 1982-2025 (data/agri/vhi.json, NOAA STAR, cropland
+// mean). Diverging scale centred on 0, clamped at +-10 VHI points: burnt orange (poorer than normal) through a
+// near-white neutral to teal (better than normal), colour-blind safe (orange/teal differ in lightness and hue) and
+// at least 3:1 against the ocean and land fills. Circles with a white ring, so they are not mistaken for the
+// commodity-coloured hubs (triangles, squares) or the amber chokepoint diamonds; grey = no data.
+const VHI = { data: null }, USDM = { data: null };
+const VHI_SPAN = 10;
+const vhiScale = d3.scaleLinear().domain([-VHI_SPAN, 0, VHI_SPAN]).range(['#d9622b', '#e9edf0', '#27b3a5']).interpolate(d3.interpolateRgb).clamp(true);
+const vhiColor = (delta) => (delta == null || !Number.isFinite(delta) ? '#5d6f82' : d3.color(vhiScale(delta)).formatHex());
+const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`;
+// ISO week "YYYY-Www" → UTC date of its Monday
+function weekDate(year, w) {
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  return new Date(+jan4 - ((jan4.getUTCDay() + 6) % 7) * 864e5 + (w - 1) * 7 * 864e5);
+}
+const weekLabelDate = (wk) => weekDate(Number(wk.slice(0, 4)), Number(wk.slice(6))).toISOString().slice(0, 10);
+// latest week, VHI, same-week normal and the difference for one region (null without data)
+function regionStat(id) {
+  const g = VHI.data?.regions?.[id];
+  if (!g || !g.weeks?.length) return null;
+  const [wk, v] = g.weeks.at(-1), n = g.normal.find((x) => x[0] === Number(wk.slice(6)));
+  return { g, wk, v, normal: n ? n[1] : null, delta: n ? v - n[1] : null, year: Number(wk.slice(0, 4)) };
+}
+const regionOf = (id) => D.regions.find((r) => r.id === id);
+const vhiSourceText = () => `NOAA STAR, Vegetation Health Index, cropland mean (Kogan et al.), https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php`;
+function regionTip(r) {
+  const st = regionStat(r.id);
+  const body = st ? `VHI ${st.v.toFixed(1)} in ${st.wk}<br>${st.delta == null ? 'no normal for this week' : `${signed(st.delta)} against the ${VHI.data.normalYears} mean for this week (${st.normal.toFixed(1)})`}` : 'No VHI data (see data/agri/manifest.json)';
+  return `<b>${esc(r.name)}</b>, ${esc(r.country)}<br>${r.crops.map((c) => pill(COMMODITY[c].c, COMMODITY[c].label)).join(' ')}<br>${body}`;
+}
+// VHI chart: the latest calendar year over the same weeks of the year before and the 1982-2025 mean. opts.axes adds
+// the scales and the hover; the mini version is a bare sparkline. Weeks are placed on their Monday of the latest year.
+function vhiChart(box, id, { w, h, axes }) {
+  const st = regionStat(id), year = st.year, g = st.g;
+  const at = (y, wk) => weekDate(year, wk);
+  const inYear = (d) => d <= new Date(Date.UTC(year, 11, 31));
+  const cur = g.weeks.filter((p) => p[0].startsWith(String(year))).map((p) => ({ wk: p[0], date: at(year, Number(p[0].slice(6))), v: p[1] }));
+  const prev = g.weeks.filter((p) => p[0].startsWith(String(year - 1))).map((p) => ({ wk: p[0], date: at(year, Number(p[0].slice(6))), v: p[1] })).filter((d) => inYear(d.date));
+  const norm = g.normal.map(([k, v]) => ({ wk: k, date: at(year, k), v })).filter((d) => inYear(d.date));
+  const all = [...cur, ...prev, ...norm].map((d) => d.v);
+  const m = axes ? { t: 16, r: 8, b: 20, l: 28 } : { t: 3, r: 3, b: 3, l: 3 };
+  const x = d3.scaleUtc().domain([new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year, 11, 31))]).range([m.l, w - m.r]);
+  const y = d3.scaleLinear().domain([Math.floor(d3.min(all) - 3), Math.ceil(d3.max(all) + 3)]).range([h - m.b, m.t]);
+  const s = d3.select(box).append('svg').attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
+  if (axes) {
+    s.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).attr('stroke', '#1c2733');
+    s.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', m.l - 4).attr('y', (d) => y(d) + 3.5).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', C.soft).text((d) => d);
+    s.append('text').attr('x', m.l - 4).attr('y', 9).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', C.soft).text('VHI');
+    s.append('g').selectAll('text').data(d3.utcMonth.range(x.domain()[0], new Date(Date.UTC(year, 11, 31)), 2)).join('text').attr('x', (d) => x(d)).attr('y', h - 6).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', C.soft).text(d3.utcFormat('%b'));
+  }
+  const line = d3.line().x((d) => x(d.date)).y((d) => y(d.v));
+  s.append('path').attr('class', 'normal').attr('fill', 'none').attr('stroke', C.soft).attr('stroke-width', 1.1).attr('stroke-dasharray', '4 3').attr('d', line(norm));
+  s.append('path').attr('class', 'line line-prev').attr('data-points', prev.length).attr('fill', 'none').attr('stroke', '#5d6f82').attr('stroke-width', 1.1).attr('d', line(prev));
+  s.append('path').attr('class', 'line line-cur').attr('data-points', cur.length).attr('fill', 'none').attr('stroke', '#86ebe3').attr('stroke-width', axes ? 2 : 1.6).attr('stroke-linejoin', 'round').attr('d', line(cur));
+  s.append('circle').attr('cx', x(cur.at(-1).date)).attr('cy', y(cur.at(-1).v)).attr('r', axes ? 3 : 2.3).attr('fill', '#86ebe3');
+  const nAt = new Map(g.normal);
+  s.append('rect').attr('class', 'hit').attr('x', 0).attr('y', 0).attr('width', w).attr('height', h).attr('fill', 'transparent')
+    .on('mousemove', (e) => {
+      const d = cur[d3.bisector((q) => q.date).center(cur, x.invert(d3.pointer(e)[0]))], n = nAt.get(Number(d.wk.slice(6)));
+      showTip(e, `<b>${esc(regionOf(id).name)}, ${esc(d.wk)}</b> (week of ${fmtDay(d.date)})<br><span style="color:#86ebe3">●</span> VHI ${d.v.toFixed(1)}${n == null ? '' : `<br>${VHI.data.normalYears} mean for this week ${n.toFixed(1)} (${signed(d.v - n)})`}`);
+    }).on('mouseleave', hideTip);
+  return s;
+}
+const vhiNote = 'VHI runs from 0 to 100 and combines a vegetation signal with a temperature signal from NOAA\'s satellite record; lower means poorer crop-land vegetation health. NOAA labels these products experimental, not official operational products.';
+function regionDetail(el, r) {
+  const st = regionStat(r.id);
+  el.append('h4').text(`${r.name}, ${r.country}`);
+  el.append('div').style('font-size', '11.5px').html(r.crops.map((c) => pill(COMMODITY[c].c, COMMODITY[c].label)).join(' ') + ' · cropland average');
+  if (!st) { el.append('div').attr('class', 'stat').text('No VHI data: data/agri/vhi.json is missing or has no entry for this region (see data/agri/manifest.json).'); srcLine(el, 'Source: ', vhiSourceText()); return; }
+  const c = vhiColor(st.delta);
+  el.append('div').attr('class', 'stat').style('border-color', c).html(`<b style="color:${c}">${st.delta == null ? '' : `${signed(st.delta)} against normal`}</b><br>VHI ${st.v.toFixed(1)} in ${esc(st.wk)}${st.normal == null ? '' : `, the ${esc(VHI.data.normalYears)} mean for this week is ${st.normal.toFixed(1)}`}.`);
+  const box = el.append('div').attr('class', 'spark').attr('id', 'region-chart');
+  const w = Math.max(220, Math.min(400, (el.node().clientWidth || 320) - 4));
+  vhiChart(box.node(), r.id, { w, h: 150, axes: true }).attr('role', 'img').attr('aria-label', `${r.name}: weekly VHI for ${st.year} (solid), ${st.year - 1} (grey) and the ${VHI.data.normalYears} mean (dashed). Latest ${st.wk}: ${st.v.toFixed(1)}.`);
+  box.append('div').attr('class', 'cap').html(`Weekly VHI ${st.year} (aqua), ${st.year - 1} (grey), mean of the same week ${esc(VHI.data.normalYears)} (dashed). <span class="asof">as of ${esc(weekLabelDate(st.wk))}</span> (week ${esc(st.wk)}). ${esc(vhiNote)}`);
+  srcLine(el, 'Source: ', `${vhiSourceText()}. ${VHI.data.licence}`);
+}
+
 function drawAssets() {
   const tri = d3.symbol().type(d3.symbolTriangle);
   const sq = d3.symbol().type(d3.symbolSquare);
@@ -293,6 +372,14 @@ function drawAssets() {
   }).each(function (d) {
     d3.select(this).select('path.m').attr('d', (d.type === 'export' ? tri.size(80) : sq.size(55))()).attr('fill', hubColor(d));
   });
+
+  gRegions.selectAll('g').data(D.regions, (d) => d.id).join((en) => {
+    const g = en.append('g').attr('data-id', (d) => d.id).style('cursor', 'pointer')
+      .on('mousemove', (e, d) => showTip(e, regionTip(d))).on('mouseleave', hideTip)
+      .on('click', (e, d) => select('region', d.id));
+    g.append('circle').attr('class', 'm').attr('r', 6).attr('stroke', '#ffffff').attr('stroke-opacity', 0.85).attr('stroke-width', 1.4);
+    return g;
+  }).each(function (d) { d3.select(this).select('.m').attr('fill', vhiColor(regionStat(d.id)?.delta)); });
 
   gChokes.selectAll('g').data(D.chokepoints, (d) => d.id).join((en) => {
     const g = en.append('g').style('cursor', 'pointer')
@@ -327,6 +414,8 @@ function styleAssets() {
   const hot = activeLegIds();
   const near = new Set(hot ? [...hot].flatMap((id) => { const l = D.legs.find((x) => x.id === id); return [l.from, l.to]; }) : []);
   gHubs.selectAll('g').attr('opacity', (d) => (!a || isAct('hub', d.id) || near.has(d.id) ? 1 : 0.35));
+  gRegions.selectAll('g').attr('opacity', (d) => (!a || a.kind !== 'region' || isAct('region', d.id) ? 1 : 0.4));
+  gRegions.selectAll('circle.m').attr('stroke-width', (d) => (isAct('region', d.id) ? 2.6 : 1.4));
   gChokes.selectAll('rect').attr('fill', (d) => (isAct('choke', d.id) ? C.choke : C.ocean));
   gEvents.selectAll('g.ev').attr('opacity', (d) => (!a || a.kind !== 'event' || isAct('event', d.idx) ? 1 : 0.4));
 }
@@ -459,6 +548,7 @@ function render() {
   };
   gHubs.selectAll('g').each(place);
   gChokes.selectAll('g').each(place);
+  gRegions.selectAll('g').each(place);
   gEvents.selectAll('g.ev').each(place);
   placeTexts();
 }
@@ -502,7 +592,7 @@ function isShown(kind, id) {
   if (kind === 'leg') return visibleLegs().some((l) => l.id === id);
   if (kind === 'hub') return visibleHubs().some((h) => h.id === id);
   if (kind === 'event') return D.events[id] != null && eventShown(D.events[id]);
-  return kind === 'choke';
+  return kind === 'choke' || kind === 'region';
 }
 
 function refresh() { styleLegs(); styleAssets(); renderList(); renderDetail(); render(); writeHash(); }
@@ -513,7 +603,7 @@ function select(kind, id, opts = {}) {
   const wasEvent = state.selected && state.selected.kind === 'event';
   state.selected = same ? null : { kind, id };
   if (state.selected) {
-    const tabFor = { leg: 'legs', hub: 'hubs', choke: 'chokes', event: 'events' }[kind];
+    const tabFor = { leg: 'legs', hub: 'hubs', choke: 'chokes', region: 'regions', event: 'events' }[kind];
     if (state.tab !== tabFor) { state.tab = tabFor; syncTabs(); }
   }
   // in the baseline view only a selected event has a marker, so redraw the markers
@@ -532,7 +622,7 @@ function select(kind, id, opts = {}) {
     focus = [e.lon, e.lat];
     zoom = Math.max(state.k, 2.2);
   } else {
-    const p = (kind === 'hub' ? D.hubs : D.chokepoints).find((x) => x.id === id);
+    const p = (kind === 'hub' ? D.hubs : kind === 'region' ? D.regions : D.chokepoints).find((x) => x.id === id);
     focus = [p.lon, p.lat];
     zoom = Math.max(state.k, 2.2);
   }
@@ -658,6 +748,9 @@ function updateScenarioChrome() {
   sw(`<path d="M9 1 L16 11 L2 11 Z" fill="${C.hubMulti}"/>`, 'export hub');
   sw(`<rect x="4" y="2" width="9" height="9" fill="${C.hubMulti}"/>`, 'import hub');
   sw(`<rect x="5" y="2" width="7" height="7" transform="rotate(45 8.5 5.5)" fill="none" stroke="${C.choke}" stroke-width="1.8"/>`, 'chokepoint');
+  const rl = L.append('span').attr('class', 'vhi-legend');
+  rl.html(`<svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="${vhiColor(0)}" stroke="#fff" stroke-opacity="0.85" stroke-width="1.4"/></svg>crop region, VHI minus its ${VHI.data?.normalYears ?? '1982-2025'} same-week mean: ${signed(-VHI_SPAN)}<i class="vhi-ramp" style="background:linear-gradient(90deg,${vhiColor(-VHI_SPAN)},${vhiColor(0)},${vhiColor(VHI_SPAN)})"></i>${signed(VHI_SPAN)} (grey: no data) <span class="asof">${VHI.data ? `as of ${esc(VHI.data.asOf)}` : 'no data yet'}</span>`);
+  rl.attr('title', `Vegetation Health Index (NOAA STAR, cropland mean) minus its mean for the same week in ${VHI.data?.normalYears ?? '1982-2025'}`);
   if (!now) return;
   sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${STATUS.halted.c}" stroke-width="3" stroke-dasharray="5,3"/>`, 'halted in 2026');
   sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${STATUS.disrupted.c}" stroke-width="3"/>`, 'disrupted in 2026');
@@ -711,6 +804,18 @@ function renderList() {
         h.commodities.forEach((c) => sub.append('span').attr('class', 'pill').style('color', COMMODITY[c].c).style('border-color', COMMODITY[c].c).text(COMMODITY[c].label));
       });
     });
+  } else if (state.tab === 'regions') {
+    const rows = D.regions.map((r) => ({ r, st: regionStat(r.id) })).sort((x, y) => (x.st?.delta ?? 99) - (y.st?.delta ?? 99));
+    list.append('div').attr('class', 'group-label').text(`${rows.length} crop regions · VHI minus the ${VHI.data?.normalYears ?? '1982-2025'} mean for the same week, lowest first`);
+    rows.forEach(({ r, st }) => {
+      const c = vhiColor(st?.delta);
+      const row = list.append('div').attr('class', 'row').classed('on', on('region', r.id)).on('click', () => select('region', r.id));
+      row.append('div').attr('class', 't').text(`${r.name}, ${r.country}`);
+      row.append('div').attr('class', 'n').style('color', c).text(st && st.delta != null ? signed(st.delta) : 'no data');
+      const sub = row.append('div').attr('class', 'sub');
+      r.crops.forEach((k) => sub.append('span').attr('class', 'pill').style('color', COMMODITY[k].c).style('border-color', COMMODITY[k].c).text(COMMODITY[k].label));
+      if (st) sub.append('span').text(`VHI ${st.v.toFixed(1)} · ${st.wk}`);
+    });
   } else if (state.tab === 'events') {
     const evs = listedEvents();
     list.append('div').attr('class', 'group-label').text(`${evs.length} events in 2026${filterNote} · markers on the globe in the 2026 view`);
@@ -750,7 +855,7 @@ function renderDetail() {
   const el = d3.select('#detail').html('');
   const a = state.selected;
   if (!a) {
-    el.append('span').attr('class', 'placeholder').text('Select a shipping leg, hub, chokepoint or 2026 event, in the list, the search box or on the globe, to see its figures, its source and its 2026 status.');
+    el.append('span').attr('class', 'placeholder').text('Select a shipping leg, hub, chokepoint, crop region or 2026 event, in the list, the search box or on the globe, to see its figures, its source and its 2026 status.');
     return;
   }
   renderDetailBody(el, a);
@@ -800,6 +905,8 @@ function renderDetailBody(el, a) {
     if (e.lat == null) el.append('div').style('margin-top', '6px').style('font-size', '11.5px').text('No single place on the map (a policy, price or market event).');
     else if (e.approx) el.append('div').style('margin-top', '6px').style('font-size', '11.5px').text('Approximate location.');
     srcLine(el, 'Source: ', e.source);
+  } else if (a.kind === 'region') {
+    regionDetail(el, regionOf(a.id));
   } else {
     const c = D.chokepoints.find((x) => x.id === a.id), e = chokeExposure(c.id), st = STATUS[c.status2026];
     el.append('h4').text(c.name);
@@ -930,12 +1037,12 @@ function chokesOn(keys) {
 // #choke=hormuz, #commodity=wheat, #scenario=2026. Ids are slugs; links are
 // matched by slug, so they survive capitalisation and accents. A linked leg or
 // hub that the commodity in the link would hide wins: the filter goes back to All.
-const LINK = { leg: 'leg', hub: 'hub', choke: 'choke' };
+const LINK = { leg: 'leg', hub: 'hub', choke: 'choke', region: 'region' };
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let hashLock = true; // until boot has read the incoming hash
 function fromLink(kind, v) {
   if (v == null) return null;
-  const pool = { leg: D.legs, hub: D.hubs, choke: D.chokepoints }[kind];
+  const pool = { leg: D.legs, hub: D.hubs, choke: D.chokepoints, region: D.regions }[kind];
   const hit = pool.find((x) => x.id === slug(v));
   return hit ? hit.id : null;
 }
@@ -967,7 +1074,7 @@ window.addEventListener('hashchange', () => { if (D) applyHash(); });
 
 // ------------------------------------------------------------------ search
 // One box over every hub, leg and chokepoint (ARIA combobox).
-const KIND_LABEL = { leg: 'shipping leg', hub: 'hub', choke: 'chokepoint' };
+const KIND_LABEL = { leg: 'shipping leg', hub: 'hub', choke: 'chokepoint', region: 'crop region' };
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 let SEARCH = [];
 function buildSearch() {
@@ -975,6 +1082,7 @@ function buildSearch() {
     ...D.hubs.map((h) => ({ kind: 'hub', id: h.id, label: h.name, sub: h.country, more: h.commodities.map((c) => COMMODITY[c].label).join(' ') })),
     ...D.legs.map((l) => ({ kind: 'leg', id: l.id, label: legTitle(l), sub: `${HUB.get(l.from).name} → ${HUB.get(l.to).name}`, more: '' })),
     ...D.chokepoints.map((c) => ({ kind: 'choke', id: c.id, label: c.name, sub: '', more: '' })),
+    ...D.regions.map((r) => ({ kind: 'region', id: r.id, label: r.name, sub: r.country, more: r.crops.map((c) => COMMODITY[c].label).join(' ') })),
   ].map((it) => ({ ...it, hay: norm(`${it.label} ${it.sub} ${it.more} ${KIND_LABEL[it.kind]}`), lab: norm(it.label) }));
 }
 function searchMatches(text) {
@@ -1533,6 +1641,81 @@ function renderRivers() {
   });
 }
 
+// ------------------------------------------------------------------ crop health (section 7)
+// Fifteen VHI small multiples (data/agri/vhi.json) and the US Drought Monitor for six Corn Belt states
+// (data/agri/usdm.json). Both charts carry their own as-of date and the source's licence or credit.
+const USDM_NAMES = { 17: 'Illinois', 18: 'Indiana', 19: 'Iowa', 20: 'Kansas', 27: 'Minnesota', 31: 'Nebraska' };
+const USDM_SOURCE = 'US Drought Monitor, National Drought Mitigation Center, University of Nebraska-Lincoln: https://droughtmonitor.unl.edu (data service https://usdmdataservices.unl.edu)';
+const USDM_CREDIT = 'The U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the United States Department of Agriculture, and the National Oceanic and Atmospheric Administration. Map courtesy of NDMC-UNL.';
+function vhiGrid() {
+  const id = 'vhi-grid', V = VHI.data;
+  if (!V) { noData(id, 'No data: data/agri/vhi.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(id, null, 'NOAA STAR Vegetation Health', ''); return; }
+  const host = d3.select(`#bars-${id}`).html('').append('div').attr('class', 'mini-grid');
+  const avail = host.node().clientWidth || 600, w = Math.max(200, Math.floor(avail / Math.max(1, Math.floor(avail / 244))) - 14);
+  const have = [];
+  D.regions.forEach((r) => {
+    const st = regionStat(r.id), m = host.append('div').attr('class', 'mini').attr('data-region', r.id);
+    m.append('h5').text(`${r.name}, ${r.country}`);
+    if (!st) { m.append('div').attr('class', 'nodata').text('no VHI series (flagged in the build log)'); return; }
+    have.push({ r, st });
+    vhiChart(m.node(), r.id, { w, h: 64, axes: false }).attr('role', 'img').attr('aria-label', `${r.name}: weekly VHI ${st.year} against the ${V.normalYears} mean; latest ${st.wk} ${st.v.toFixed(1)}${st.delta == null ? '' : `, ${signed(st.delta)} against normal`}.`);
+    m.append('div').attr('class', 'mini-cap').html(`${st.wk}: VHI ${st.v.toFixed(1)}${st.delta == null ? '' : `, <b style="color:${vhiColor(st.delta)}">${signed(st.delta)}</b> vs normal`}`);
+  });
+  d3.select('#cap-vhi-grid').html(`Latest calendar year (aqua) against the year before (grey) and the mean of the same week ${esc(V.normalYears)} (dashed); each small chart has its own vertical scale. Figures are the latest published week per region (<span class="asof">as of ${esc(V.asOf)}</span>, the newest week's Monday). ${esc(vhiNote)}`);
+  chartFoot(id, V.asOf, vhiSourceText(), `${V.licence}`);
+  const latest = have.map(({ r, st }) => [r.name, st.wk, st.v.toFixed(2), st.normal?.toFixed(2) ?? null, st.delta == null ? null : signed(st.delta)]);
+  const years = [...new Set(have.map((h) => h.st.year))].sort().reverse();
+  const byWk = have.map(({ st }) => new Map(st.g.weeks.map((p) => [p[0], p[1]])));
+  const wks = [...new Set(have.flatMap(({ st }) => st.g.weeks.filter((p) => p[0].startsWith(String(years[0]))).map((p) => p[0])))].sort().reverse();
+  tableView(`#ch-${id}`, [
+    { caption: `Latest week per region: VHI, mean of the same week ${V.normalYears}, difference`, cols: ['Region', 'Week', 'VHI', 'Mean', 'Difference'], rows: latest },
+    { caption: `Weekly VHI in ${years[0]} (latest week first)`, cols: ['Week', ...have.map(({ r }) => r.name)], rows: wks.map((wk) => [wk, ...byWk.map((mp) => (mp.has(wk) ? mp.get(wk).toFixed(2) : null))]) },
+  ]);
+}
+function usdmChart() {
+  const id = 'usdm', U = USDM.data;
+  if (!U) { noData(id, 'No data: data/agri/usdm.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(id, null, 'US Drought Monitor', ''); return; }
+  const states = Object.entries(U.states).map(([f, s]) => ({ f, abbr: s.abbr, name: USDM_NAMES[f] ?? s.abbr, pts: s.weeks.map((p) => ({ date: parseDay(p[0]), day: p[0], v: p[1] })) }));
+  const byDay = new Map();
+  states.forEach((s) => s.pts.forEach((p) => { const o = byDay.get(p.day) ?? { date: p.date, day: p.day, vals: {} }; o.vals[s.abbr] = p.v; byDay.set(p.day, o); }));
+  const mean = [...byDay.values()].filter((o) => Object.keys(o.vals).length === states.length).sort((a, b) => a.date - b.date).map((o) => ({ ...o, v: d3.mean(Object.values(o.vals)) }));
+  const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [mean[0].date, mean.at(-1).date], [0, 100], '% in drought', (d) => d, { top: 34, left: 40 });
+  s.attr('role', 'img').attr('aria-label', `Share of six Corn Belt states in drought of category D1 or worse, weekly, ${mean[0].day} to ${mean.at(-1).day}. Latest ${mean.at(-1).day}, mean of the six states ${mean.at(-1).v.toFixed(1)} percent. The same numbers are in the table below.`);
+  const line = d3.line().x((d) => x(d.date)).y((d) => y(d.v));
+  states.forEach((st) => s.append('path').attr('class', 'usdm-state').attr('data-points', st.pts.length).attr('fill', 'none').attr('stroke', '#7f93a8').attr('stroke-width', 1).attr('opacity', 0.7).attr('d', line(st.pts)));
+  s.append('path').attr('class', 'usdm-mean').attr('data-points', mean.length).attr('fill', 'none').attr('stroke', '#e0a458').attr('stroke-width', 2.4).attr('stroke-linejoin', 'round').attr('d', line(mean));
+  const last = mean.at(-1);
+  s.append('circle').attr('cx', x(last.date)).attr('cy', y(last.v)).attr('r', 3).attr('fill', '#e0a458');
+  s.append('text').attr('class', 'mark').attr('x', Math.min(x(last.date) + 6, w - m.r - 40)).attr('y', y(last.v) - 8).text(`${last.v.toFixed(0)}%`);
+  const line0 = s.append('line').attr('y1', m.t).attr('y2', h - m.b).attr('stroke', C.ink).attr('stroke-width', 1).attr('opacity', 0).attr('pointer-events', 'none');
+  s.append('rect').attr('class', 'hit').attr('x', m.l).attr('y', m.t).attr('width', w - m.l - m.r).attr('height', h - m.t - m.b).attr('fill', 'transparent')
+    .on('mousemove', (e) => {
+      const d = mean[d3.bisector((q) => q.date).center(mean, x.invert(d3.pointer(e)[0]))];
+      line0.attr('x1', x(d.date)).attr('x2', x(d.date)).attr('opacity', 0.5);
+      showTip(e, `<b>Week of ${fmtDay(d.date)}</b><br><span style="color:#e0a458">●</span> mean of six states ${d.v.toFixed(1)}%<br>` + states.slice().sort((a, b) => (d.vals[b.abbr] ?? 0) - (d.vals[a.abbr] ?? 0)).map((st) => `${esc(st.name)} ${d.vals[st.abbr].toFixed(1)}%`).join('<br>'));
+    }).on('mouseleave', () => { line0.attr('opacity', 0); hideTip(); });
+  legend(id, [{ label: 'Mean of the six states', color: '#e0a458' }, { label: 'Each state', color: '#7f93a8' }]);
+  d3.select('#cap-usdm').html(`Share of each state's area in drought of category D1 (moderate) or worse, weekly (maps dated Tuesday), for ${states.map((st) => esc(st.name)).join(', ')}. The thick line is the simple mean of the six states, not weighted by area or crop. Latest map ${esc(last.day)}: <b>${last.v.toFixed(1)}%</b>. It blends satellite data with expert judgement and covers the United States only. <b>${esc(USDM_CREDIT)}</b>`);
+  chartFoot(id, U.asOf, USDM_SOURCE, USDM_CREDIT);
+  tableView(`#ch-${id}`, [{ caption: '% of state area in D1 or worse, weekly (latest first)', cols: ['Map date', ...states.map((st) => st.name), 'Mean of six'],
+    rows: mean.slice().reverse().map((o) => [o.day, ...states.map((st) => o.vals[st.abbr].toFixed(2)), o.v.toFixed(2)]) }]);
+}
+function renderCropHealth() {
+  const wrap = d3.select('#crophealth-charts');
+  if (wrap.select('.card').empty()) {
+    const a = wrap.append('div').attr('class', 'card wide').attr('id', 'card-vhi');
+    a.append('h3').text('Crop health by growing region: NOAA vegetation health index (VHI)');
+    a.append('div').attr('class', 'cap').attr('id', 'cap-vhi-grid');
+    chartBlock(a, 'vhi-grid', null);
+    const b = wrap.append('div').attr('class', 'card wide').attr('id', 'card-usdm');
+    b.append('h3').text('US Corn Belt: share of each state in drought (US Drought Monitor)');
+    b.append('div').attr('class', 'cap').attr('id', 'cap-usdm');
+    chartBlock(b, 'usdm', null);
+  }
+  vhiGrid();
+  usdmChart();
+}
+
 // ------------------------------------------------------------------ print
 // "print briefing": the print stylesheet in agri.html does the layout; this stamps the date and the link.
 window.addEventListener('beforeprint', () => {
@@ -1553,12 +1736,15 @@ Promise.all([
   optionalJson('data/agri/chokepoints.json'),
   optionalJson('data/agri/bsgi.json'),
   optionalJson('data/agri/rivers.json'),
-]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs]) => {
+  optionalJson('data/agri/vhi.json'),
+  optionalJson('data/agri/usdm.json'),
+]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData]) => {
   D = data;
   prices.data = pinkSheet;
   freight.data = ocean;
   traffic.data = ports; traffic.bsgi = grain;
   rivers.data = rivs;
+  VHI.data = vhiData; USDM.data = usdmData;
   who.psd = psd; who.fert = fert; who.year = psd?.years?.at(-1) ?? null;
   HUB = new Map(D.hubs.map((h) => [h.id, h]));
   const titles = D.legs.map(legBaseTitle);
@@ -1581,6 +1767,7 @@ Promise.all([
   renderFreight();
   renderTraffic();
   renderRivers();
+  renderCropHealth();
   initSearch();
   syncTabs();
   hashLock = false;
@@ -1589,7 +1776,7 @@ Promise.all([
   window.addEventListener('resize', () => {
     updateScreenScale();
     if (Math.abs(TS - lastTS) > 0.05) { lastTS = TS; buildTexts(); render(); }
-    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); renderRivers(); }, 150); // line charts are drawn at pixel width
+    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); renderRivers(); renderCropHealth(); if (state.selected && state.selected.kind === 'region') renderDetail(); }, 150); // line charts are drawn at pixel width
   });
   // detailed coastline for close zooms, loaded in the background
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')
