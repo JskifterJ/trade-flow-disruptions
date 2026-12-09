@@ -3,8 +3,9 @@
 import { run as psd } from './psd.mjs';
 import { run as fert } from './fert.mjs';
 import { run as prices } from './prices.mjs';
+import { run as freight } from './freight.mjs';
 
-const fetchers = { psd, fert, prices };
+const fetchers = { psd, fert, prices, freight };
 for (const [name, run] of Object.entries(fetchers)) {
   console.log(`— ${name}`);
   await run();

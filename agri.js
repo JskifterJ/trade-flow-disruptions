@@ -1240,6 +1240,87 @@ function renderPrices() {
   affordChart();
 }
 
+// ------------------------------------------------------------------ ocean freight
+// Section 4: monthly US Gulf and PNW → Japan ocean rates since 2015 and their spread (data/agri/freight.json,
+// written by scripts/agri/freight.mjs), plus the latest GTR weekly fixtures table (hand-entered from the PDF).
+const freight = { data: null };
+const FREIGHT_FROM = '2015-01';
+const FREIGHT_LINES = [{ id: 'gulf_japan', label: 'US Gulf → Japan', color: '#86ebe3', dash: null }, { id: 'pnw_japan', label: 'PNW → Japan', color: '#cfa6ff', dash: '6 3' }];
+const freightSource = (F) => `USDA AMS Grain Transportation Report, ocean freight rates, dataset ehs5-yac3 (rates by O'Neil Commodity Consulting / World Perspectives, Inc.): ${F.source}`;
+
+function freightRows() {
+  const F = freight.data, pnw = new Map(F.monthly.pnw_japan);
+  return F.monthly.gulf_japan.filter((p) => pnw.has(p[0]) && p[0] >= FREIGHT_FROM)
+    .map((p) => ({ month: p[0], date: parseMonth(p[0]), gulf: p[1], pnw: pnw.get(p[0]), spread: p[1] - pnw.get(p[0]) }));
+}
+function freightChart() {
+  const F = freight.data, id = 'freight-rates', rows = freightRows(), last = rows.at(-1);
+  const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [rows[0].date, last.date], [0, d3.max(rows, (d) => Math.max(d.gulf, d.pnw)) * 1.05], 'US$/t', fmtUsd, { top: 50, left: 42 });
+  s.attr('role', 'img').attr('aria-label', `Monthly ocean freight rates, US Gulf and Pacific Northwest to Japan, ${rows[0].month} to ${last.month}, US dollars per tonne. The same numbers are in the table below.`);
+  addMarks(s, x, m, h, eventMarks(['Hormuz closes', 'Panama draft cut']));
+  FREIGHT_LINES.forEach((o) => {
+    const k = o.id === 'gulf_japan' ? 'gulf' : 'pnw';
+    s.append('path').attr('class', `line line-${o.id}`).attr('data-points', rows.length).attr('fill', 'none').attr('stroke', o.color).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
+      .attr('stroke-dasharray', o.dash).attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d[k]))(rows));
+  });
+  hoverLayer(s, x, m, w, h, rows, (d) => FREIGHT_LINES.map((o) => `<span style="color:${o.color}">●</span> ${o.label}: <b>$${(o.id === 'gulf_japan' ? d.gulf : d.pnw).toFixed(2)}</b>`));
+  legend(id, FREIGHT_LINES);
+  chartFoot(id, F.asOf, freightSource(F), F.licence);
+  tableView(`#ch-${id}`, [{ caption: 'Ocean freight rates to Japan, US$ per tonne (latest month first)', cols: ['Month', 'US Gulf → Japan', 'PNW → Japan'],
+    rows: [...rows].reverse().map((d) => [d.month, d.gulf.toFixed(2), d.pnw.toFixed(2)]) }]);
+}
+function spreadChart() {
+  const F = freight.data, id = 'freight-spread', rows = freightRows(), last = rows.at(-1);
+  const med = d3.median(rows, (d) => d.spread);
+  d3.select('#cap-spread').text(`US Gulf rate minus PNW rate, US$ per tonne. ${fmtMonth(last.date)}: $${last.spread.toFixed(2)}; median since ${rows[0].month}: $${med.toFixed(2)}.`);
+  const lo = Math.min(0, d3.min(rows, (d) => d.spread));
+  const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [rows[0].date, last.date], [lo, d3.max(rows, (d) => d.spread) * 1.05], 'US$/t', fmtUsd, { top: 40, left: 42 });
+  s.attr('role', 'img').attr('aria-label', `Spread between the US Gulf and PNW rates to Japan, monthly, ${rows[0].month} to ${last.month}. Median ${med.toFixed(2)}, latest ${last.spread.toFixed(2)} US dollars per tonne. The same numbers are in the table below.`);
+  addMarks(s, x, m, h, eventMarks(['Hormuz closes', 'Panama draft cut']));
+  s.append('line').attr('class', 'median').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(med)).attr('y2', y(med)).attr('stroke', C.soft).attr('stroke-width', 1).attr('stroke-dasharray', '5 4');
+  s.append('text').attr('class', 'mark').attr('x', m.l + 4).attr('y', y(med) - 4).text(`median $${med.toFixed(0)}`);
+  s.append('path').attr('class', 'line line-spread').attr('data-points', rows.length).attr('fill', 'none').attr('stroke', '#8fc1f0').attr('stroke-width', 2).attr('stroke-linejoin', 'round')
+    .attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.spread))(rows));
+  hoverLayer(s, x, m, w, h, rows, (d) => [`Spread <b>$${d.spread.toFixed(2)}</b>`, `Gulf $${d.gulf.toFixed(2)} − PNW $${d.pnw.toFixed(2)}`]);
+  chartFoot(id, F.asOf, freightSource(F), F.licence);
+  tableView(`#ch-${id}`, [{ caption: `Gulf minus PNW rate to Japan, US$ per tonne (median ${med.toFixed(2)}; latest month first)`, cols: ['Month', 'Spread'],
+    rows: [...rows].reverse().map((d) => [d.month, d.spread.toFixed(2)]) }]);
+}
+function fixturesTable() {
+  const F = freight.data, X = F.fixtures, id = 'fixtures';
+  d3.select('#cap-fixtures').html(`${esc(X.table)}, GTR issue of ${esc(X.issue)}. Freight rate in US$ per metric ton, F.O.B. <a href="${esc(X.pdf)}" target="_blank" rel="noopener">GTR PDF</a>.`);
+  const cols = ['Route', 'Grain', 'Entry date', 'Loading date', 'Volume (t)', 'US$/t'];
+  const wrap = d3.select(`#bars-${id}`).html('').append('div').attr('class', 'fx-wrap');
+  const t = wrap.append('table').attr('class', 'fx').attr('id', 'fixtures-table');
+  t.append('caption').text('Reported ocean fixtures, in the order the GTR lists them');
+  t.append('thead').append('tr').selectAll('th').data(cols).join('th').attr('scope', 'col').attr('class', (d, i) => (i >= 4 ? 'num' : null)).text((d) => d);
+  t.append('tbody').selectAll('tr').data(X.rows).join('tr').selectAll('td')
+    .data((r) => [r.route, r.grain, r.entry, r.loading, r.tonnes.toLocaleString('en-US'), r.usdPerT.toFixed(2)]).join('td').attr('class', (d, i) => (i >= 4 ? 'num' : null)).text((d) => d);
+  chartFoot(id, X.date, X.source, F.licence);
+}
+function renderFreight() {
+  const wrap = d3.select('#freight-charts');
+  if (wrap.select('.card').empty()) {
+    const c1 = wrap.append('div').attr('class', 'card').attr('id', 'card-freight-rates');
+    c1.append('h3').text('Heavy-grain ocean rate to Japan: US Gulf and PNW');
+    c1.append('div').attr('class', 'cap').text('US$ per tonne, monthly.');
+    chartBlock(c1, 'freight-rates', null);
+    const c2 = wrap.append('div').attr('class', 'card').attr('id', 'card-freight-spread');
+    c2.append('h3').text('Gulf minus PNW spread');
+    c2.append('div').attr('class', 'cap').attr('id', 'cap-spread');
+    chartBlock(c2, 'freight-spread', null);
+    const c3 = wrap.append('div').attr('class', 'card wide').attr('id', 'card-fixtures');
+    c3.append('h3').text('Latest reported fixtures');
+    c3.append('div').attr('class', 'cap').attr('id', 'cap-fixtures');
+    chartBlock(c3, 'fixtures', null);
+  }
+  if (!freight.data) {
+    ['freight-rates', 'freight-spread', 'fixtures'].forEach((id) => { noData(id, 'No data: data/agri/freight.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(id, null, 'USDA AMS Grain Transportation Report', ''); });
+    return;
+  }
+  freightChart(); spreadChart(); fixturesTable();
+}
+
 // ------------------------------------------------------------------ print
 // "print briefing": the print stylesheet in agri.html does the layout; this stamps the date and the link.
 window.addEventListener('beforeprint', () => {
@@ -1256,9 +1337,11 @@ Promise.all([
   optionalJson('data/agri/psd.json'),
   optionalJson('data/agri/fert.json'),
   optionalJson('data/agri/prices.json'),
-]).then(([world, data, psd, fert, pinkSheet]) => {
+  optionalJson('data/agri/freight.json'),
+]).then(([world, data, psd, fert, pinkSheet, ocean]) => {
   D = data;
   prices.data = pinkSheet;
+  freight.data = ocean;
   who.psd = psd; who.fert = fert; who.year = psd?.years?.at(-1) ?? null;
   HUB = new Map(D.hubs.map((h) => [h.id, h]));
   const titles = D.legs.map(legBaseTitle);
@@ -1278,6 +1361,7 @@ Promise.all([
   d3.select('#sources').selectAll('li').data(D.sources).join('li').text((d) => d);
   renderWho();
   renderPrices();
+  renderFreight();
   initSearch();
   syncTabs();
   hashLock = false;
@@ -1286,7 +1370,7 @@ Promise.all([
   window.addEventListener('resize', () => {
     updateScreenScale();
     if (Math.abs(TS - lastTS) > 0.05) { lastTS = TS; buildTexts(); render(); }
-    clearTimeout(priceTimer); priceTimer = setTimeout(renderPrices, 150); // line charts are drawn at pixel width
+    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); }, 150); // line charts are drawn at pixel width
   });
   // detailed coastline for close zooms, loaded in the background
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')

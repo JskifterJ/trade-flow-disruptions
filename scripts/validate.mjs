@@ -821,6 +821,21 @@ export function validatePinkSheet(D) {
   check(both > 300, `${F}: urea and maize overlap in only ${both} months, the affordability chart needs more than 300`);
   return { series: ids.length, latest: D.latest, asOf: D.asOf };
 }
+export function validateFreight(D) {
+  const F = 'freight.json';
+  derivedMeta(F, D);
+  const isMonth = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m ?? '');
+  for (const k of ['gulf_japan', 'pnw_japan']) {
+    const pts = D.monthly?.[k] || [];
+    check(pts.length >= 100, `${F} monthly.${k}: only ${pts.length} points, the chart needs 100 or more`);
+    check(pts.every((p, i) => isMonth(p[0]) && isNum(p[1]) && p[1] > 0 && (i === 0 || pts[i - 1][0] < p[0])), `${F} monthly.${k}: points must be [YYYY-MM, value > 0], strictly ascending by month`);
+  }
+  const fx = D.fixtures || {};
+  check(isDate(fx.date) && /^https:\/\/\S+\.pdf$/.test(fx.pdf ?? '') && /https?:\/\//.test(fx.source ?? ''), `${F} fixtures: needs date, pdf URL and source URL`);
+  check(Array.isArray(fx.rows) && fx.rows.length >= 3, `${F} fixtures: needs 3 or more rows`);
+  (fx.rows || []).forEach((r, i) => check(isStr(r.route) && isNum(r.usdPerT) && r.usdPerT > 0 && isDate(r.entry), `${F} fixtures.rows[${i}]: needs route, usdPerT > 0 and an entry date`));
+  return { gulf: D.monthly?.gulf_japan?.at(-1)?.[0], fixtures: fx.rows?.length, asOf: D.asOf };
+}
 export function validateManifest(D) {
   const F = 'manifest.json';
   check(D?.sources && typeof D.sources === 'object', `${F}: missing sources`);
@@ -857,6 +872,7 @@ function main() {
   run('agri/psd.json', validatePsd);
   run('agri/fert.json', validateFert);
   run('agri/prices.json', validatePinkSheet);
+  run('agri/freight.json', validateFreight);
   run('agri/manifest.json', validateManifest);
   out.forEach((l) => console.log(l));
   if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);

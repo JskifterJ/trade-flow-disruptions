@@ -48,6 +48,13 @@
       "rows": 2907,
       "licence": "CC BY 4.0 (World Bank, Commodity Markets / Pink Sheet)",
       "status": "ok"
+    },
+    "usda-gtr-ocean": {
+      "url": "https://agtransport.usda.gov/resource/ehs5-yac3.json?$order=date&$limit=5000",
+      "fetchedAt": "2026-12-09T19:52:47.650Z",
+      "rows": 286,
+      "licence": "USDA AMS Grain Transportation Report (US federal work, public domain). The monthly rates are third-party data by O'Neil Commodity Consulting / World Perspectives, Inc.; the weekly fixtures are by Maritime Research, Inc.; both republished by USDA AMS.",
+      "status": "ok"
     }
   }
 }

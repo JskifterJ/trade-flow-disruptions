@@ -3107,7 +3107,29 @@
   "voyage": {
     "defaults": {},
     "panamaToll": {},
-    "routeRates": []
+    "routeRates": [
+      {
+        "from": "us-gulf",
+        "to": "china-north",
+        "usdPerT": 77.0,
+        "date": "2026-10-01",
+        "source": "USDA AMS Grain Transportation Report, 3 Dec 2026, Table 20 (ocean freight rates for selected shipments, week ending 28 Nov 2026; rates by Maritime Research, Inc.): U.S. Gulf → N. China, 68,000 t heavy grain, entered 1 Oct 2026. https://www.ams.usda.gov/sites/default/files/media/GTR12032026.pdf"
+      },
+      {
+        "from": "us-pnw",
+        "to": "japan",
+        "usdPerT": 41.0,
+        "date": "2026-08-14",
+        "source": "USDA AMS Grain Transportation Report, 3 Dec 2026, Table 20 (ocean freight rates for selected shipments, week ending 28 Nov 2026; rates by Maritime Research, Inc.): PNW → Japan, 65,000 t heavy grain, entered 14 Aug 2026. https://www.ams.usda.gov/sites/default/files/media/GTR12032026.pdf"
+      },
+      {
+        "from": "vancouver",
+        "to": "vietnam",
+        "usdPerT": 37.0,
+        "date": "2026-10-09",
+        "source": "USDA AMS Grain Transportation Report, 3 Dec 2026, Table 20 (ocean freight rates for selected shipments, week ending 28 Nov 2026; rates by Maritime Research, Inc.): Vancouver → Vietnam, 65,000 t heavy grain, entered 9 Oct 2026. https://www.ams.usda.gov/sites/default/files/media/GTR12032026.pdf"
+      }
+    ]
   },
   "tariffs": {
     "chinaOnUsSoy": [],

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { validatePsd, validateFert, validatePinkSheet, validateManifest, collect } from '../validate.mjs';
+import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateManifest, collect } from '../validate.mjs';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
 const errorsOf = (fn, D) => collect(() => fn(D)).errors;
@@ -12,6 +12,7 @@ test('committed psd.json, fert.json and manifest.json validate', () => {
   assert.deepEqual(errorsOf(validatePsd, load('agri/psd.json')), []);
   assert.deepEqual(errorsOf(validateFert, load('agri/fert.json')), []);
   assert.deepEqual(errorsOf(validatePinkSheet, load('agri/prices.json')), []);
+  assert.deepEqual(errorsOf(validateFreight, load('agri/freight.json')), []);
   assert.deepEqual(errorsOf(validateManifest, load('agri/manifest.json')), []);
 });
 
@@ -30,6 +31,11 @@ const cases = [
   ['prices: too short for the affordability chart', validatePinkSheet, 'agri/prices.json', (D) => { D.series.urea.points = D.series.urea.points.slice(-100); }, 'affordability chart needs more than 300'],
   ['prices: break outside the series', validatePinkSheet, 'agri/prices.json', (D) => { D.series.urea.break.month = '1990-01'; }, 'break needs a month inside the series'],
   ['prices: missing licence', validatePinkSheet, 'agri/prices.json', (D) => { delete D.licence; }, 'missing "licence"'],
+  ['freight: points out of order', validateFreight, 'agri/freight.json', (D) => { D.monthly.gulf_japan.reverse(); }, 'strictly ascending'],
+  ['freight: zero rate', validateFreight, 'agri/freight.json', (D) => { D.monthly.pnw_japan[5][1] = 0; }, 'value > 0'],
+  ['freight: fixtures without a PDF link', validateFreight, 'agri/freight.json', (D) => { delete D.fixtures.pdf; }, 'pdf URL'],
+  ['freight: too few fixtures', validateFreight, 'agri/freight.json', (D) => { D.fixtures.rows = D.fixtures.rows.slice(0, 2); }, '3 or more rows'],
+  ['freight: missing licence', validateFreight, 'agri/freight.json', (D) => { delete D.licence; }, 'missing "licence"'],
   ['manifest: flag without reason', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'flag'; delete D.sources.psd.note; }, 'needs its reason'],
   ['manifest: bad status', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'maybe'; }, 'must be "ok" or "flag"'],
 ];
@@ -68,4 +74,14 @@ test('Brazil port soy totals (Comex, calendar 2025) fit inside PSD Brazil soy ex
   const brazil = psd.crops.soy.exporters.find((e) => e.name === 'Brazil').mt['2025/26'];
   const ports = AGRI.hubs.filter((h) => h.country === 'Brazil' && h.exportsMt?.soy).reduce((s, h) => s + h.exportsMt.soy.mt, 0);
   assert.ok(ports > 0.5 * brazil && ports <= brazil, `ports ${ports} Mt vs PSD Brazil ${brazil} Mt`);
+});
+
+// Task 7: the hand-entered routeRates must be rows of the hand-entered GTR table (same rate, same entry date).
+test('agri.json voyage.routeRates are rows of gtr-fixtures.json', () => {
+  const fx = JSON.parse(fs.readFileSync(new URL('./gtr-fixtures.json', import.meta.url), 'utf8'));
+  assert.ok(AGRI.voyage.routeRates.length >= 3);
+  for (const r of AGRI.voyage.routeRates) {
+    assert.ok(fx.rows.some((x) => x.entry === r.date && x.usdPerT === r.usdPerT), `${r.from}→${r.to}: no GTR row with ${r.usdPerT} entered ${r.date}`);
+    assert.ok(r.source.includes(fx.pdf), `${r.from}→${r.to}: source lacks the PDF URL`);
+  }
 });

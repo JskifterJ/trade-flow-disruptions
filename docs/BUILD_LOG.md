@@ -148,6 +148,17 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
     ("file missing or unreadable") and the flag-X gloss is gone.
 - **FLAGs:** none. Verified live: latest 2026-11, soybeans 508, maize 211.8, urea 414.4.
 
+- **Task 7 (Freight)**
+  - `freight.mjs` reads USDA AMS dataset `ehs5-yac3` (agtransport.usda.gov, keyless Socrata) into `data/agri/freight.json`:
+    monthly US Gulf and PNW to Japan since 2015-01 (rates by O'Neil Commodity Consulting / World Perspectives, republished
+    by USDA AMS; USDA public domain, third party attribution on the page). `parseGtrOcean` throws on a changed shape.
+  - Fixtures: GTR 3 Dec 2026, Table 20 (week ending 28 Nov, Maritime Research, Inc.), hand-entered in
+    `scripts/agri/gtr-fixtures.json` (15 rows) and carried into freight.json; `voyage.routeRates` got 3 rows from it
+    (US Gulf to N. China, PNW to Japan, Vancouver to Vietnam), a test checks they match the table.
+  - Section 4 "Ocean freight": rate chart with Hormuz and Panama marks, Gulf minus PNW spread with median, fixtures table with PDF link.
+  - Rows not mapped to hubs (port or destination not named in the table, e.g. "Brazil", "China", "River Plate"): left out of routeRates.
+- **FLAGs:** none.
+
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.

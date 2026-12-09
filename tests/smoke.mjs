@@ -521,6 +521,34 @@ async function testAgri(vp) {
   await page.locator('#prices').scrollIntoViewIfNeeded();
   await page.locator('#prices').screenshot({ path: `${SHOTS}/${tag}-prices.png` });
 
+  // section 4, "Ocean freight": Gulf and PNW to Japan since 2015, their spread, the latest GTR fixtures table
+  const freight = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/freight.json'), 'utf8'));
+  const frIds = await page.locator('#freight .chart').evaluateAll((els) => els.map((e) => e.id));
+  check(JSON.stringify(frIds) === JSON.stringify(['ch-freight-rates', 'ch-freight-spread', 'ch-fixtures']), `${tag}: section 4 charts are ${frIds}`);
+  for (const id of frIds) {
+    check(await page.locator(`#${id} .asof`).count() === 1 && /\d{4}-\d\d-\d\d/.test(await page.locator(`#${id} .asof`).innerText()), `${tag}: #${id} lacks an ISO as-of date`);
+    const foot = await page.locator(`#${id} .foot`).innerText();
+    check(/USDA|ams\.usda\.gov/.test(foot) && /public domain/.test(foot), `${tag}: #${id} foot lacks the USDA source and licence`);
+  }
+  const nFrom2015 = freight.monthly.gulf_japan.filter((p) => p[0] >= '2015-01').length;
+  check(await page.locator('#ch-freight-rates path.line').count() === 2, `${tag}: freight chart should draw 2 lines`);
+  check(Number(await page.locator('#ch-freight-rates path.line-gulf_japan').getAttribute('data-points')) === nFrom2015, `${tag}: freight chart should plot ${nFrom2015} months`);
+  check(await page.locator('#ch-freight-rates .mark-g[data-mark="Hormuz closes"]').count() === 1, `${tag}: freight chart lacks the Hormuz annotation`);
+  check(await page.locator('#ch-freight-spread path.line-spread').count() === 1 && await page.locator('#ch-freight-spread line.median').count() === 1, `${tag}: spread chart lacks its line or median`);
+  const lastG = freight.monthly.gulf_japan.at(-1), lastP = freight.monthly.pnw_japan.at(-1);
+  check(lastG[0] === lastP[0], `${tag}: Gulf and PNW series end in different months`);
+  check((await page.locator('#cap-spread').innerText()).includes(`$${(lastG[1] - lastP[1]).toFixed(2)};`), `${tag}: spread caption lacks the latest spread`);
+  const fxRows = await page.locator('#fixtures-table tbody tr').count();
+  check(fxRows >= 3 && fxRows === freight.fixtures.rows.length, `${tag}: fixtures table has ${fxRows} rows, file has ${freight.fixtures.rows.length}`);
+  check((await page.locator('#fixtures-table tbody tr').first().innerText()).includes(freight.fixtures.rows[0].usdPerT.toFixed(2)), `${tag}: first fixture row disagrees with freight.json`);
+  check(await page.locator(`#card-fixtures a[href="${freight.fixtures.pdf}"]`).count() >= 1, `${tag}: fixtures table lacks its PDF link`);
+  check(await page.locator('#freight details.tview').count() === 2, `${tag}: the two freight charts need table views`);
+  await page.locator('#ch-freight-rates .hit').hover({ position: { x: 200, y: 100 } });
+  check(/US Gulf/.test(await page.locator('#tip').innerText()), `${tag}: hovering the freight chart shows no values`);
+  await page.mouse.move(0, 0);
+  await page.locator('#freight').scrollIntoViewIfNeeded();
+  await page.locator('#freight').screenshot({ path: `${SHOTS}/${tag}-freight.png` });
+
   await page.screenshot({ path: `${SHOTS}/${tag}-full.png`, fullPage: true });
   await noOverflow(page, tag, 'end');
   for (const e of errors) failures.push(`${tag}: ${e}`);
