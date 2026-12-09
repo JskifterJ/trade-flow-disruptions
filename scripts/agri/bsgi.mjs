@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { fetchOrFlag, csvLine, DATA } from './lib.mjs';
 
 export const URL_BSGI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRisnQjodySbp6-XXPGhdsVMp2stg_gyuxw42pP41tuxeic63IARau6bV1TgjLiw_ciAWsTO5LarPqT/pub?gid=0&single=true&output=csv';
-const LICENCE = 'CC BY International (Humanitarian Data Exchange, "Black Sea Grain Initiative - Vessel Movements", source: Joint Coordination Centre, https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements)';
+const LICENCE = 'CC BY International (Humanitarian Data Exchange dataset "Black Sea Grain Initiative - Vessel Movements", source: Joint Coordination Centre, https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements ; the CSV is that dataset\'s resource "Vessel movements.csv", a published Google Sheet)';
 // Totals of the full file, checked in the live run (not by the unit tests, which use a small sample).
 export const FULL = { total_t: 32_856_036, cargoLines: 1144 };
 

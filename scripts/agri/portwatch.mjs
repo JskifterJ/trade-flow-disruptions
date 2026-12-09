@@ -54,6 +54,8 @@ export function parsePortwatch(bodies) {
   CHOKEPOINTS.forEach((c, i) => {
     const j = JSON.parse(bodies[i]);
     if (j.error) throw new Error(`${c.id}: layer returned error ${j.error.code}: ${j.error.message}`);
+    // a capped response (maxRecordCount) drops the newest days when ordered by date: never accept it as complete
+    if (j.exceededTransferLimit) throw new Error(`${c.id}: response truncated (exceededTransferLimit): the newest days would be missing`);
     if (!Array.isArray(j.features)) throw new Error(`${c.id}: no "features" array`);
     if (!j.features.length) { out.missing.push(c.id); return; }
     const daily = j.features.map((f) => {

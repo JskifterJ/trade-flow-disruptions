@@ -1404,7 +1404,7 @@ const BSGI_GROUPS = [
   { id: 'Other', label: 'Everything else', color: '#5d6f82', of: null },
 ];
 const groupOf = (com) => (BSGI_GROUPS.find((g) => g.of?.includes(com)) ?? BSGI_GROUPS.at(-1)).id;
-const bsgiSource = (B) => `Black Sea Grain Initiative vessel movements, Joint Coordination Centre, via Humanitarian Data Exchange, https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements`;
+const bsgiSource = (B) => `Black Sea Grain Initiative vessel movements, Joint Coordination Centre, via the Humanitarian Data Exchange dataset page https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements (CSV resource: ${B.source})`;
 function bsgiMonthly() {
   const B = traffic.bsgi, id = 'bsgi-monthly';
   const months = B.months.map((m) => ({ ...m, date: parseMonth(m.month), g: Object.fromEntries(BSGI_GROUPS.map((g) => [g.id, 0])) }));

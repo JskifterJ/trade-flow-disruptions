@@ -251,7 +251,7 @@
     }
   ],
   "source": "https://docs.google.com/spreadsheets/d/e/2PACX-1vRisnQjodySbp6-XXPGhdsVMp2stg_gyuxw42pP41tuxeic63IARau6bV1TgjLiw_ciAWsTO5LarPqT/pub?gid=0&single=true&output=csv",
-  "licence": "CC BY International (Humanitarian Data Exchange, \"Black Sea Grain Initiative - Vessel Movements\", source: Joint Coordination Centre, https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements)",
+  "licence": "CC BY International (Humanitarian Data Exchange dataset \"Black Sea Grain Initiative - Vessel Movements\", source: Joint Coordination Centre, https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements ; the CSV is that dataset's resource \"Vessel movements.csv\", a published Google Sheet)",
   "asOf": "2023-07-16",
-  "fetchedAt": "2026-12-09T20:08:11.710Z"
+  "fetchedAt": "2026-12-09T20:23:52.361Z"
 }

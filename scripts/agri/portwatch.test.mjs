@@ -53,3 +53,8 @@ test('parsePortwatch › a changed shape or a renamed id throws (FLAG)', () => {
   assert.throws(() => parsePortwatch([body([{ attributes: { date: '2023-01-02', portid: 'chokepoint1', portname: 'Suez Canal' } }]), ...ok.slice(1)]), /n_dry_bulk/);
   assert.throws(() => parsePortwatch(ok.slice(1)), /one body per chokepoint/);
 });
+test('parsePortwatch › a truncated response (exceededTransferLimit) throws (FLAG), it is not read as complete', () => {
+  const ok = CHOKEPOINTS.map(okBody);
+  const cut = JSON.stringify({ exceededTransferLimit: true, features: days('2023-01-02', 10, 5).map(([d, n]) => row(d, 'chokepoint1', 'Suez Canal', n)) });
+  assert.throws(() => parsePortwatch([cut, ...ok.slice(1)]), /truncated.*exceededTransferLimit/);
+});
