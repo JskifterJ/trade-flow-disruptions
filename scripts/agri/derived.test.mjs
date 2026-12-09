@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateManifest, collect } from '../validate.mjs';
+import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateManifest, collect } from '../validate.mjs';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
 const errorsOf = (fn, D) => collect(() => fn(D)).errors;
@@ -15,6 +15,7 @@ test('committed psd.json, fert.json and manifest.json validate', () => {
   assert.deepEqual(errorsOf(validateFreight, load('agri/freight.json')), []);
   assert.deepEqual(errorsOf(validateChokepoints, load('agri/chokepoints.json')), []);
   assert.deepEqual(errorsOf(validateBsgi, load('agri/bsgi.json')), []);
+  assert.deepEqual(errorsOf(validateRivers, load('agri/rivers.json')), []);
   assert.deepEqual(errorsOf(validateManifest, load('agri/manifest.json')), []);
 });
 
@@ -45,6 +46,11 @@ const cases = [
   ['bsgi: month totals disagree', validateBsgi, 'agri/bsgi.json', (D) => { D.months[2].t += 1; }, 'must both equal total_t'],
   ['bsgi: commodities out of order', validateBsgi, 'agri/bsgi.json', (D) => { D.byCommodity.reverse(); }, 'sorted high to low'],
   ['bsgi: missing licence', validateBsgi, 'agri/bsgi.json', (D) => { delete D.licence; }, 'missing "licence"'],
+  ['rivers: a gauge missing', validateRivers, 'agri/rivers.json', (D) => { delete D.gauges.memphis_flow; }, 'gauges.memphis_flow missing'],
+  ['rivers: band percentiles out of order', validateRivers, 'agri/rivers.json', (D) => { D.gauges.stlouis_stage.band[10][1] = 99; }, 'p10 <= p50 <= p90'],
+  ['rivers: series does not end on last', validateRivers, 'agri/rivers.json', (D) => { D.gauges.rosario_level.series.pop(); }, 'must end on last'],
+  ['rivers: asOf is not the newest gauge date', validateRivers, 'agri/rivers.json', (D) => { D.asOf = '2020-01-01'; }, 'newest gauge date'],
+  ['rivers: missing licence', validateRivers, 'agri/rivers.json', (D) => { delete D.gauges.rosario_level.licence; }, 'needs name, unit, a source URL and licence'],
   ['manifest: flag without reason', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'flag'; delete D.sources.psd.note; }, 'needs its reason'],
   ['manifest: bad status', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'maybe'; }, 'must be "ok" or "flag"'],
 ];

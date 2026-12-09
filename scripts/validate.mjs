@@ -868,6 +868,27 @@ export function validateBsgi(D) {
   check(Number.isInteger(D.voyages) && D.voyages > 0 && D.voyages <= D.cargoLines, `${F}: voyages must be between 1 and cargoLines`);
   return { total_Mt: +(D.total_t / 1e6).toFixed(2), voyages: D.voyages, asOf: D.asOf };
 }
+export function validateRivers(D) {
+  const F = 'rivers.json';
+  derivedMeta(F, D);
+  const ids = ['stlouis_stage', 'memphis_flow', 'rosario_level'];
+  for (const id of ids) check(id in (D.gauges || {}), `${F}: gauges.${id} missing`);
+  for (const [id, g] of Object.entries(D.gauges || {})) {
+    const w = `${F} ${id}`;
+    check(isStr(g.name) && isStr(g.unit) && /^https:\/\//.test(g.source ?? '') && isStr(g.licence), `${w}: needs name, unit, a source URL and licence`);
+    check(isDate(g.last) && Number(g.last.slice(0, 4)) === g.year, `${w}: last must be YYYY-MM-DD and in year ${g.year}`);
+    const sr = g.series || [];
+    check(sr.length >= 30 && sr.every((p, i) => isDate(p[0]) && isNum(p[1]) && (i === 0 || sr[i - 1][0] < p[0])), `${w}: series must be 30 or more [YYYY-MM-DD, number], strictly ascending`);
+    check(sr.at(-1)?.[0] === g.last, `${w}: series must end on last (${g.last})`);
+    check(sr.length > 0 && Number(sr[0][0].slice(0, 4)) >= g.year - 1, `${w}: series may start no earlier than the year before ${g.year}`);
+    const b = g.band || [];
+    check(b.length >= 300 && b.every((r, i) => r.length === 4 && Number.isInteger(r[0]) && r[0] >= 1 && r[0] <= 365 && (i === 0 || b[i - 1][0] < r[0]) && r.slice(1).every(isNum) && r[1] <= r[2] && r[2] <= r[3]), `${w}: band must be 300 or more [doy 1..365 ascending, p10 <= p50 <= p90]`);
+    check(Number.isInteger(g.bandYears) && g.bandYears >= 5 && Number.isInteger(g.bandFrom) && g.bandFrom >= 1990, `${w}: needs bandYears >= 5 and bandFrom >= 1990`);
+  }
+  const newest = Object.values(D.gauges || {}).map((g) => g.last).filter(isDate).sort().at(-1);
+  check(D.asOf === newest, `${F}: asOf must equal the newest gauge date (${newest})`);
+  return { gauges: Object.keys(D.gauges || {}).length, asOf: D.asOf };
+}
 export function validateManifest(D) {
   const F = 'manifest.json';
   check(D?.sources && typeof D.sources === 'object', `${F}: missing sources`);
@@ -907,6 +928,7 @@ function main() {
   run('agri/freight.json', validateFreight);
   run('agri/chokepoints.json', validateChokepoints);
   run('agri/bsgi.json', validateBsgi);
+  run('agri/rivers.json', validateRivers);
   run('agri/manifest.json', validateManifest);
   out.forEach((l) => console.log(l));
   if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);

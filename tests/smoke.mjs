@@ -575,6 +575,25 @@ async function testAgri(vp) {
   await page.mouse.move(0, 0);
   await page.locator('#traffic').scrollIntoViewIfNeeded();
   await page.locator('#traffic').screenshot({ path: `${SHOTS}/${tag}-traffic.png` });
+  // section 6, rivers: three gauge panels, each with its own as-of date (page vs file, no pinned values)
+  const riv = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/rivers.json'), 'utf8'));
+  const rvIds = await page.locator('#rivers .chart').evaluateAll((els) => els.map((e) => e.id));
+  check(JSON.stringify(rvIds) === JSON.stringify(['ch-river-stlouis_stage', 'ch-river-memphis_flow', 'ch-river-rosario_level']), `${tag}: section 6 charts are ${rvIds}`);
+  for (const [gid, g] of Object.entries(riv.gauges)) {
+    const ch = `#ch-river-${gid}`;
+    check((await page.locator(`${ch} .asof`).innerText()).includes(g.last), `${tag}: ${gid} as-of disagrees with rivers.json (${g.last})`);
+    check(Number(await page.locator(`${ch} path.line-cur`).getAttribute('data-points')) === g.series.filter((p) => p[0].startsWith(String(g.year))).length, `${tag}: ${gid} plots the wrong number of points for ${g.year}`);
+    check(await page.locator(`${ch} path.band`).count() === 1 && await page.locator(`${ch} path.median`).count() === 1, `${tag}: ${gid} lacks its p10-p90 band or median`);
+    check((await page.locator(`${ch} .foot`).innerText()).includes(g.source), `${tag}: ${gid} footer lacks its source link`);
+  }
+  check(await page.locator('#rivers details.tview').count() === 3, `${tag}: the three section 6 charts need table views`);
+  check(/no licence or terms statement/i.test(await page.locator('#card-river-rosario_level').innerText()) && /Instituto Nacional del Agua/.test(await page.locator('#ch-river-rosario_level .foot').innerText()), `${tag}: INA panel must say there is no licence statement and attribute INA`);
+  check(/no daily stage series at Memphis/.test(await page.locator('#card-river-memphis_flow').innerText()), `${tag}: Memphis panel must say it shows discharge, not stage`);
+  await page.locator('#ch-river-stlouis_stage .hit').hover({ position: { x: 150, y: 60 } });
+  check(/earlier years/.test(await page.locator('#tip').innerText()), `${tag}: hovering a river chart shows no band values`);
+  await page.mouse.move(0, 0);
+  await page.locator('#rivers').scrollIntoViewIfNeeded();
+  await page.locator('#rivers').screenshot({ path: `${SHOTS}/${tag}-rivers.png` });
   // chokepoint detail: sparkline from the same file, plus the 2026 status text
   await page.evaluate(() => { location.hash = '#choke=panama'; });
   await page.waitForTimeout(600);

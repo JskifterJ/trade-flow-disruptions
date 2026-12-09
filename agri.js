@@ -1462,6 +1462,77 @@ function renderTraffic() {
   } else ['bsgi-monthly', 'bsgi-commodity'].forEach((id) => { noData(id, 'No data: data/agri/bsgi.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(id, null, 'Black Sea Grain Initiative, Joint Coordination Centre', ''); });
 }
 
+// ------------------------------------------------------------------ rivers
+// Section 6: three gauges against their own history (data/agri/rivers.json, scripts/agri/rivers.mjs). Each chart
+// draws the latest data year over the p10-p90 band and median of the same day of year in earlier years, and the
+// year before in grey. Day of year skips Feb 29 (folded into Feb 28), so a band point sits on the same calendar
+// date in every year.
+const rivers = { data: null };
+const DOY_CUM = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+const doyOf = (day) => (day.slice(5) === '02-29' ? 59 : DOY_CUM[Number(day.slice(5, 7)) - 1] + Number(day.slice(8, 10)));
+const RIVER_PANELS = [
+  { id: 'stlouis_stage', title: 'Mississippi at St. Louis: gage height', yLabel: 'ft', yFmt: (d) => d, show: (v) => `${v.toFixed(1)} ft`,
+    what: 'Daily mean gage height in feet (USGS 07010000, parameter 00065, "Gage height"). The gauge zero is local, so negative values are normal in drought.' },
+  { id: 'memphis_flow', title: 'Mississippi at Memphis: discharge', left: 68, yLabel: '1,000 ft³/s', yFmt: (d) => d / 1000, show: (v) => `${fmtUsd(v)} ft³/s`,
+    what: 'Daily mean discharge in cubic feet per second (USGS 07032000, parameter 00060). USGS publishes no daily stage series at Memphis, so this panel shows flow, not water level.' },
+  { id: 'rosario_level', title: 'Paraná at Rosario: river level', yLabel: 'm', yFmt: (d) => d, show: (v) => `${v.toFixed(2)} m`,
+    what: 'Daily mean of the hydrometric height readings in metres (INA Alerta series 34, Paraná at Rosario).',
+    licenceNote: 'INA publishes no licence or terms statement for these data (checked 9 December 2026); they are shown as cited data of the Instituto Nacional del Agua (INA), Argentina.' },
+];
+const riverSource = (g, p) => `${p.id === 'rosario_level' ? 'Instituto Nacional del Agua (INA), Argentina, Sistema de Alerta Hidrológico, series 34' : 'US Geological Survey, National Water Information System'}: ${g.source}`;
+// calendar date of a non-leap day of year in `year` (doy 60 onward moves one day in a leap year)
+function riverDate(year, doy) {
+  const leap = new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1;
+  return d3.utcDay.offset(new Date(Date.UTC(year, 0, 1)), doy - 1 + (leap && doy >= 60 ? 1 : 0));
+}
+function riverChart(p, g) {
+  const id = `river-${p.id}`, year = g.year, first = new Date(Date.UTC(year, 0, 1)), end = new Date(Date.UTC(year, 11, 31));
+  const prev = g.series.filter((d) => d[0].startsWith(String(year - 1))).map((d) => ({ date: riverDate(year, doyOf(d[0])), day: d[0], v: d[1] }));
+  const cur = g.series.filter((d) => d[0].startsWith(String(year))).map((d) => ({ date: parseDay(d[0]), day: d[0], v: d[1] }));
+  const band = g.band.map(([k, lo, md, hi]) => ({ date: riverDate(year, k), lo, md, hi }));
+  const all = [...cur.map((d) => d.v), ...prev.map((d) => d.v), ...band.flatMap((b) => [b.lo, b.hi])];
+  const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [first, end], [d3.min(all), d3.max(all) * 1.04], p.yLabel, p.yFmt, { top: 40, left: p.left ?? 46 });
+  const last = cur.at(-1);
+  s.attr('role', 'img').attr('aria-label', `${p.title}, daily values for ${year}, against the 10th to 90th percentile of the same day in earlier years. Latest ${last.day}: ${p.show(last.v)}. The same numbers are in the table below.`);
+  s.append('path').attr('class', 'band').attr('fill', '#8fc1f0').attr('opacity', 0.2).attr('d', d3.area().x((d) => x(d.date)).y0((d) => y(d.lo)).y1((d) => y(d.hi))(band));
+  s.append('path').attr('class', 'median').attr('fill', 'none').attr('stroke', C.soft).attr('stroke-width', 1.2).attr('stroke-dasharray', '5 4').attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.md))(band));
+  s.append('path').attr('class', 'line line-prev').attr('data-points', prev.length).attr('fill', 'none').attr('stroke', '#5d6f82').attr('stroke-width', 1.2).attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.v))(prev));
+  s.append('path').attr('class', 'line line-cur').attr('data-points', cur.length).attr('fill', 'none').attr('stroke', '#86ebe3').attr('stroke-width', 2).attr('stroke-linejoin', 'round').attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.v))(cur));
+  s.append('circle').attr('cx', x(last.date)).attr('cy', y(last.v)).attr('r', 3).attr('fill', '#86ebe3');
+  s.append('text').attr('class', 'mark').attr('x', Math.min(x(last.date) + 6, w - m.r - 60)).attr('y', y(last.v) - 8).text(p.show(last.v));
+  const bandAt = new Map(g.band.map((b) => [b[0], b]));
+  const line = s.append('line').attr('y1', m.t).attr('y2', h - m.b).attr('stroke', C.ink).attr('stroke-width', 1).attr('opacity', 0).attr('pointer-events', 'none');
+  s.append('rect').attr('class', 'hit').attr('x', m.l).attr('y', m.t).attr('width', w - m.l - m.r).attr('height', h - m.t - m.b).attr('fill', 'transparent')
+    .on('mousemove', (e) => {
+      const d = cur[d3.bisector((q) => q.date).center(cur, x.invert(d3.pointer(e)[0]))], b = bandAt.get(doyOf(d.day));
+      line.attr('x1', x(d.date)).attr('x2', x(d.date)).attr('opacity', 0.5);
+      showTip(e, `<b>${fmtDay(d.date)}</b><br><span style="color:#86ebe3">●</span> ${p.show(d.v)}${b ? `<br>Same day, earlier years: median ${p.show(b[2])}, 10th to 90th percentile ${p.show(b[1])} to ${p.show(b[3])}` : ''}`);
+    })
+    .on('mouseleave', () => { line.attr('opacity', 0); hideTip(); });
+  legend(id, [{ label: `${year}`, color: '#86ebe3' }, { label: `${year - 1}`, color: '#5d6f82' }, { label: 'Median, earlier years', color: C.soft, dash: '5 4' }, { label: '10th to 90th percentile', color: '#8fc1f0' }]);
+  d3.select(`#cap-${id}`).html(`${esc(p.what)} Latest value ${esc(last.day)}: <b>${esc(p.show(last.v))}</b>. Band: ${g.bandYears} years of data from ${g.bandFrom}, excluding ${year}${p.id === 'memphis_flow' ? ' (the daily record has gaps; days with fewer than three years are left out)' : ''}.${p.licenceNote ? ` <b>${esc(p.licenceNote)}</b>` : ''}`);
+  chartFoot(id, g.last, riverSource(g, p), g.licence);
+  const byDay = new Map(cur.map((d) => [d.day, d.v]));
+  tableView(`#ch-${id}`, [{ caption: `${p.title}, ${year}, with the median and 10th to 90th percentile of the same day in earlier years (latest day first)`, cols: ['Date', `Value (${g.unit})`, 'Median', 'p10', 'p90'],
+    rows: [...byDay].reverse().map(([day, v]) => { const b = bandAt.get(doyOf(day)); return [day, v, b?.[2] ?? null, b?.[1] ?? null, b?.[3] ?? null]; }) }]);
+}
+function renderRivers() {
+  const wrap = d3.select('#rivers-charts');
+  if (wrap.select('.card').empty()) {
+    RIVER_PANELS.forEach((p) => {
+      const c = wrap.append('div').attr('class', 'card').attr('id', `card-river-${p.id}`);
+      c.append('h3').text(p.title);
+      c.append('div').attr('class', 'cap').attr('id', `cap-river-${p.id}`);
+      chartBlock(c, `river-${p.id}`, null);
+    });
+  }
+  RIVER_PANELS.forEach((p) => {
+    const g = rivers.data?.gauges?.[p.id];
+    if (!g) { noData(`river-${p.id}`, 'No data: data/agri/rivers.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(`river-${p.id}`, null, p.id === 'rosario_level' ? 'INA Argentina' : 'USGS National Water Information System', ''); return; }
+    riverChart(p, g);
+  });
+}
+
 // ------------------------------------------------------------------ print
 // "print briefing": the print stylesheet in agri.html does the layout; this stamps the date and the link.
 window.addEventListener('beforeprint', () => {
@@ -1481,11 +1552,13 @@ Promise.all([
   optionalJson('data/agri/freight.json'),
   optionalJson('data/agri/chokepoints.json'),
   optionalJson('data/agri/bsgi.json'),
-]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain]) => {
+  optionalJson('data/agri/rivers.json'),
+]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs]) => {
   D = data;
   prices.data = pinkSheet;
   freight.data = ocean;
   traffic.data = ports; traffic.bsgi = grain;
+  rivers.data = rivs;
   who.psd = psd; who.fert = fert; who.year = psd?.years?.at(-1) ?? null;
   HUB = new Map(D.hubs.map((h) => [h.id, h]));
   const titles = D.legs.map(legBaseTitle);
@@ -1507,6 +1580,7 @@ Promise.all([
   renderPrices();
   renderFreight();
   renderTraffic();
+  renderRivers();
   initSearch();
   syncTabs();
   hashLock = false;
@@ -1515,7 +1589,7 @@ Promise.all([
   window.addEventListener('resize', () => {
     updateScreenScale();
     if (Math.abs(TS - lastTS) > 0.05) { lastTS = TS; buildTexts(); render(); }
-    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); }, 150); // line charts are drawn at pixel width
+    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); renderRivers(); }, 150); // line charts are drawn at pixel width
   });
   // detailed coastline for close zooms, loaded in the background
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')

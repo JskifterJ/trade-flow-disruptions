@@ -69,6 +69,13 @@
       "rows": 1144,
       "licence": "CC BY International (Humanitarian Data Exchange dataset \"Black Sea Grain Initiative - Vessel Movements\", source: Joint Coordination Centre, https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements ; the CSV is that dataset's resource \"Vessel movements.csv\", a published Google Sheet)",
       "status": "ok"
+    },
+    "rivers": {
+      "url": "https://waterservices.usgs.gov/nwis/dv/?format=json&sites=07010000&parameterCd=00065&startDT=1990-01-01&endDT=2026-12-09 ; https://waterservices.usgs.gov/nwis/dv/?format=json&sites=07032000&parameterCd=00060&startDT=1990-01-01&endDT=2026-12-09 ; https://alerta.ina.gob.ar/a5/obs/puntual/series/34/observaciones?timestart=1990-01-01&timeend=2026-12-09",
+      "fetchedAt": "2026-12-09T20:33:44.157Z",
+      "rows": 3,
+      "licence": "US Geological Survey, National Water Information System: US government data, public domain; recent values are provisional and subject to revision. INA Argentina publishes no licence or terms statement for these data (checked 2026-12-09); shown as cited government data.",
+      "status": "ok"
     }
   }
 }

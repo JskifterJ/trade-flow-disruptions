@@ -172,6 +172,21 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
     bulk 7.65 in Oct 2026 and 19.5 in H1 2026. The Bosporus text in data/agri.json is right; unchanged.
   - **FLAGs:** none.
 
+- **Task 9 (rivers):** `scripts/agri/rivers.mjs` → `data/agri/rivers.json` (registered in `run-all.mjs`; `validateRivers`
+  in `validate.mjs`). One request per gauge for 1990 to today: USGS daily values for St. Louis 07010000 gage height
+  (00065) and Memphis 07032000 discharge (00060), INA series 34 (Paraná at Rosario, several readings a day averaged
+  by Argentine date). The file keeps the last two years of daily values and a p10/p50/p90 band by day of year
+  (`dayOfYearBand`, Feb 29 folded into doy 59) from all earlier years. New page section 6 in `agri.html`/`agri.js`:
+  three panels, each with its own as-of date, table view, and the INA "no licence statement" note.
+- **Sources:** USGS NWIS (public domain, provisional recent values); INA Argentina alerta.ina.gob.ar (no licence or
+  terms statement found, cited as government data).
+- **Notes:** USGS has no daily stage series at Memphis (checked: parameter 00065 returns no series), so that panel is
+  discharge. The Memphis daily record has gaps (1995 to 2013 absent), so its band rests on 17 years. The `/dv/` call
+  must not pass `statCd=00003` for St. Louis stage (it returns an empty list); without it the daily mean comes back.
+- **FLAGs:** none persisted. The USGS host reset or timed out some connections from this machine (a test run flagged
+  once, the next run was fine); the FLAG path worked as designed and the stale log line was removed.
+- **Verified (live, 2026-12-09):** St. Louis 10.01 ft, Memphis 435,000 ft3/s (2026-12-08), Rosario 4.90 m, as the recon saw.
+
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.

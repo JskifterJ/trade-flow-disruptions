@@ -114,14 +114,14 @@
   .card .cap { font-size: 11.5px; color: var(--ink-soft); margin-bottom: 10px; line-height: 1.45; }
   .card .foot { font-size: 10.5px; color: var(--ink-muted); margin-top: 8px; font-family: Consolas, monospace; line-height: 1.45; }
   .who-lab { font-size: 12px; color: var(--ink-soft); margin-right: 4px; }
-  #who .card, #prices .card, #freight .card, #traffic .card { min-width: 0; }
-  #who .card h4, #prices .card h4, #freight .card h4, #traffic .card h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
-  #who .chart .flagnote, #who .shares li, #prices .chart .flagnote, #freight .chart .flagnote, #traffic .chart .flagnote { font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; margin-top: 6px; }
+  #who .card, #prices .card, #freight .card, #traffic .card, #rivers .card { min-width: 0; }
+  #who .card h4, #prices .card h4, #freight .card h4, #traffic .card h4, #rivers .card h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  #who .chart .flagnote, #who .shares li, #prices .chart .flagnote, #freight .chart .flagnote, #traffic .chart .flagnote, #rivers .chart .flagnote { font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; margin-top: 6px; }
   #who .shares { margin: 10px 0 0; padding-left: 16px; }
-  #who .nodata, #prices .nodata, #freight .nodata, #traffic .nodata { color: var(--ink-soft); font-size: 12.5px; }
-  #who .foot a, #who .shares a, #prices .foot a, #freight .foot a, #traffic .foot a { color: #8fc1f0; overflow-wrap: anywhere; }
-  #traffic .foot { overflow-wrap: anywhere; }
-  #freight .wide, #traffic .wide { grid-column: 1 / -1; }
+  #who .nodata, #prices .nodata, #freight .nodata, #traffic .nodata, #rivers .nodata { color: var(--ink-soft); font-size: 12.5px; }
+  #who .foot a, #who .shares a, #prices .foot a, #freight .foot a, #traffic .foot a, #rivers .foot a { color: #8fc1f0; overflow-wrap: anywhere; }
+  #traffic .foot, #rivers .foot { overflow-wrap: anywhere; }
+  #freight .wide, #traffic .wide, #rivers .wide { grid-column: 1 / -1; }
   .mini-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; }
   .mini { min-width: 0; }
   .mini h5 { margin: 0; font-size: 12px; font-weight: 600; }
@@ -135,11 +135,11 @@
   #freight table.fx caption { text-align: left; color: var(--ink-soft); font-size: 11.5px; padding-bottom: 6px; }
   #freight table.fx th, #freight table.fx td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--panel-border); white-space: nowrap; }
   #freight table.fx th.num, #freight table.fx td.num { text-align: right; }
-  #prices .legend, #freight .legend, #traffic .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 4px; }
-  #prices .legend svg, #freight .legend svg, #traffic .legend svg { vertical-align: middle; margin-right: 4px; }
-  #prices .chart svg, #freight .chart svg, #traffic .chart svg { display: block; max-width: 100%; }
-  #prices .chart .hit, #freight .chart .hit, #traffic .chart .hit { cursor: crosshair; }
-  #prices .chart svg text.mark, #freight .chart svg text.mark, #traffic .chart svg text.mark { font-size: 10.5px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+  #prices .legend, #freight .legend, #traffic .legend, #rivers .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 4px; }
+  #prices .legend svg, #freight .legend svg, #traffic .legend svg, #rivers .legend svg { vertical-align: middle; margin-right: 4px; }
+  #prices .chart svg, #freight .chart svg, #traffic .chart svg, #rivers .chart svg { display: block; max-width: 100%; }
+  #prices .chart .hit, #freight .chart .hit, #traffic .chart .hit, #rivers .chart .hit { cursor: crosshair; }
+  #prices .chart svg text.mark, #freight .chart svg text.mark, #traffic .chart svg text.mark, #rivers .chart svg text.mark { font-size: 10.5px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
   .hb { display: grid; grid-template-columns: 128px 1fr 92px; gap: 5px 8px; align-items: center; font-size: 12px; }
   .hb .lab { color: var(--ink); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hb .track { position: relative; height: 14px; }
@@ -332,6 +332,12 @@
   <h2 id="traffic-h">Chokepoint traffic and the Black Sea Grain Initiative</h2>
   <p class="lead">IMF PortWatch counts ships passing each chokepoint from AIS (ship-tracking) signals. The first card shows dry-bulk ships per day (every dry-bulk cargo, not grain alone), as weekly means since January 2023, against each chokepoint's own 2023 average. The second card is the Black Sea Grain Initiative: the Joint Coordination Centre's record of ships leaving Ukrainian Black Sea ports between August 2022 and July 2023, in tonnes by month and by commodity.</p>
   <div class="charts" id="traffic-charts"></div>
+</section>
+
+<section id="rivers" aria-labelledby="rivers-h">
+  <h2 id="rivers-h">River levels: Mississippi and Paraná</h2>
+  <p class="lead">Grain moves down the Mississippi by barge and down the Paraná to the terminals around Rosario, and shallow water limits what they can load. These are gauge readings, not freight costs. Each chart draws the latest year's daily values (grey: the year before) over the range of the same calendar day in earlier years: the shaded band runs from the 10th to the 90th percentile, the dashed line is the median. The three gauges report different things (stage in feet, discharge in cubic feet per second, level in metres) and each has its own "as of" date.</p>
+  <div class="charts" id="rivers-charts"></div>
 </section>
 
 <footer>
