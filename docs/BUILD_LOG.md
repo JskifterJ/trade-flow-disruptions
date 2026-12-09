@@ -80,6 +80,38 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
   are FAOSTAT 2024.
 - **Verified:** `node scripts/agri/flows.mjs` 62 values, 0 mismatches, 0 flags; `npm test`
   green (validate, 17 unit tests, smoke); agri screenshots reviewed at 1440 and 390 px.
+- **Task 4 (2026 scenario, chokepoints, events and timeline):**
+  - 2026 view: halted legs grey and dashed, disrupted legs amber (`STATUS.disrupted`), rerouted
+    legs keep their commodity colour along `path2026`. US Gulf → China soy is `rerouted` round the
+    Cape (USDA GTR 1 Oct and 19 Nov: no China-bound US Gulf grain through Panama since late July),
+    with `days2026` ≈ 47–54 from the drawn path at 12–14 kn; chokepoint exposure follows the 2026
+    route. No `mt2026` anywhere: no source gives a 2026 leg tonnage.
+  - Chokepoints: adds `kerch` (IMF PortWatch chokepoint28; status normal, Taman strike noted);
+    Bosporus now `disrupted` (PortWatch dry bulk ~20/day H1 2026 → 7.6 in Oct). Hormuz, Red Sea,
+    Suez, Panama and Cape wording aligned with `disruptions.json` (read only, not referenced).
+  - 26 events (medium/high confidence only, recon Part B), each with URLs; 13-entry `timeline`;
+    4 `zones` (Hormuz closure, Red Sea attack zone, Panama restriction, Ukraine ports). Markers and
+    zones show in the 2026 view; new Events tab lists all events with a source link, the detail
+    panel shows the full source, and a located event flies the globe.
+  - Validator: `year` on every leg (direction legs get `year: 2024`, the FAOSTAT year they quote);
+    every chokepoint needs a `CHOKE_NODES` entry whose nodes are lane-graph nodes; the nine
+    chokepoint ids are required; `path2026` iff `rerouted` (+ `days2026`); non-normal status or
+    `mt2026` needs `statusSource`; event sources need a URL and date order; zones checked against
+    agri `ZONE_STYLE`; router graph includes 2026 paths. The `estimate`/`statusSource`/`partner`
+    checks pasted into `validateLng` by Task 3 removed (identical to `d85a54f` again).
+  - Fixes: ukraine-spain-corn `why` says "mostly seaborne".
+- **Sources:** recon-fertiliser-events.md Part B URLs (FAO note, CGIAR/IFPRI, USDA AMS GTR, ACP,
+  Global Trade Alert, Interfax, TaxGuru/DGFT, gCaptain, WWD, Infobae, Irish Times, Transport Topics,
+  EC Access2Markets, UkrAgroConsult, Al-Monitor, Baird Maritime, S&P Global, UN News, Fertilizer
+  Daily, Al Jazeera, Hellenic Shipping News, Korea Times, News On Air, MarineLink); IMF PortWatch
+  (one distinct-names query to confirm Kerch). ACP notice of 20 Aug 2026 checked live: 34 slots
+  from 3 Sep, 32 from 15 Sep, 48.0 ft from 2 Sep.
+- **Not used:** recon events of low or low-medium confidence (China urea floor price), the 8 Apr
+  ceasefire (Wikipedia only), Russia's ammonium nitrate ban (IFPRI page blocked), events without a
+  datable source (Taman strike as an event, Indian urea plants, Gulf food import rerouting,
+  ABARES). Red Sea legs keep `disrupted` without a Cape path: no source documents grain or
+  fertiliser cargoes rerouting.
+- **FLAGs:** none.
 
 ## 2026-11-30 · Weekly refresh
 - **Changed:**

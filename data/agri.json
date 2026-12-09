@@ -1,6 +1,6 @@
 {
   "lastUpdated": "2026-12-09",
-  "notes": "Hand-curated hubs and legs (Task 3). Each leg is one figure exactly as its source publishes it, with its year and whether the exporter or the importer reported it: Comex Stat 2025 (Brazil, per customs unit for exports, per origin country for fertiliser imports), Eurostat Comext 2025 (EU imports and exports), FAOSTAT Detailed Trade Matrix 2024 (US, Argentina, Australia, Canada, Ukraine; Russia mirror from the importer). Legs from country totals are drawn from the country's main export hub, and the source does not give the discharge port. Fertiliser legs carry tonnes only where an importer-side open source gives them; otherwise they show the main trade direction. Overland flows (US → Mexico corn by rail, intra-EU trade) are not drawn. Days at sea are the drawn path at 12–14 knots. Paths go through real ports and straits but are illustrative, not AIS tracks.",
+  "notes": "Hand-curated hubs and legs (Task 3). Each leg is one figure exactly as its source publishes it, with its year and whether the exporter or the importer reported it: Comex Stat 2025 (Brazil, per customs unit for exports, per origin country for fertiliser imports), Eurostat Comext 2025 (EU imports and exports), FAOSTAT Detailed Trade Matrix 2024 (US, Argentina, Australia, Canada, Ukraine; Russia mirror from the importer). Legs from country totals are drawn from the country's main export hub, and the source does not give the discharge port. Fertiliser legs carry tonnes only where an importer-side open source gives them; otherwise they show the main trade direction. Overland flows (US → Mexico corn by rail, intra-EU trade) are not drawn. Days at sea are the drawn path at 12–14 knots. Paths go through real ports and straits but are illustrative, not AIS tracks. The 2026 scenario changes a leg's status and, where a source documents a reroute, its drawn path and days at sea; a 2026 tonnage is shown only where a source gives one.",
   "sources": [
     "Comex Stat, Ministry of Development, Industry, Trade and Services (MDIC), Brazil, 2025 data, CC BY-ND 3.0 (licence stated at https://www.gov.br/mdic/pt-br/assuntos/comercio-exterior/estatisticas/base-de-dados-bruta). Figures shown exactly as the API returns them, converted from kg to million tonnes and rounded; no sums or regroupings. https://comexstat.mdic.gov.br/",
     "Eurostat Comext DS-045409, 2025 data. Reuse authorised with acknowledgement of the source (Eurostat copyright notice, https://ec.europa.eu/eurostat/web/main/help/copyright-notice); quantities converted from 100 kg to million tonnes. https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table",
@@ -9,7 +9,9 @@
     "USGS Mineral Commodity Summaries 2026, Nitrogen (public domain), https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nitrogen.pdf",
     "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content",
     "Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline",
-    "USDA AMS Grain Transportation Report (public domain), https://www.ams.usda.gov/services/transportation-analysis/gtr"
+    "USDA AMS Grain Transportation Report (public domain), https://www.ams.usda.gov/services/transportation-analysis/gtr",
+    "IMF PortWatch, Daily Chokepoints Data (attribution IMF PortWatch; non-commercial use), https://portwatch.imf.org/",
+    "2026 events: official notices and news reports, each cited with its URL on the event; only facts are quoted."
   ],
   "points": {
     "santos": [
@@ -636,6 +638,16 @@
       22.8,
       69.9,
       "Kandla / Mundra, India"
+    ],
+    "kerch": [
+      45.25,
+      36.55,
+      "Kerch Strait"
+    ],
+    "azovSea": [
+      46.1,
+      36.9,
+      "Sea of Azov"
     ]
   },
   "chokepoints": [
@@ -646,8 +658,8 @@
       "lon": 56.25,
       "why": "Gulf urea, ammonia, sulphur and phosphate exports leave through it; FAO puts the Gulf at 30–35% of world urea exports in recent years.",
       "status2026": "halted",
-      "statusText": "Effectively closed to Gulf exports since 28 Feb 2026, with a brief reopening from 18 Jun until fighting resumed in mid-July; Gulf fertiliser shipments were still largely halted in September.",
-      "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz"
+      "statusText": "Effectively closed since 28 Feb 2026. A June interim deal reopened it briefly (fertiliser exports through it climbed to about 530 kt a week by the week to 21 Jun), but fighting resumed in mid-July and Gulf fertiliser shipments were largely halted again in September.",
+      "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; Transport Topics (Kpler data), Jun 2026, https://www.ttnews.com/articles/hormuz-fertilizer-recover ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz"
     },
     {
       "id": "turkish",
@@ -655,9 +667,19 @@
       "lat": 41.12,
       "lon": 29.07,
       "why": "The only sea exit for grain loaded in Russian, Ukrainian, Romanian and Bulgarian Black Sea ports.",
+      "status2026": "disrupted",
+      "statusText": "Open, but Black Sea traffic is down: IMF PortWatch counts 7.6 dry-bulk transits a day in October 2026 against about 20 in the first half of the year. Novorossiysk's grain terminals were hit on 12 Aug, shipowners suspended calls at Ukrainian ports from 23 Jul, and two grain ships were struck near Odesa on 26 Nov.",
+      "source": "IMF PortWatch, Daily Chokepoints Data (attribution IMF PortWatch; non-commercial use), https://portwatch.imf.org/ ; Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port ; Al-Monitor, Jul 2026, https://www.al-monitor.com/originals/2026/07/shipowners-halt-vessel-calls-farm-exports-ukraines-black-sea-ports-minister-says ; Baird Maritime (Reuters), 26 Nov 2026, https://www.bairdmaritime.com/security/incidents/acts-of-war/russia-attacks-two-foreign-grain-vessels-near-ukraines-odessa"
+    },
+    {
+      "id": "kerch",
+      "name": "Kerch Strait",
+      "lat": 45.25,
+      "lon": 36.55,
+      "why": "The only link between the Sea of Azov and the Black Sea: ships from Russia's Azov ports pass it on their way to the Bosporus. IMF PortWatch tracks it as one of its 28 chokepoints.",
       "status2026": "normal",
-      "statusText": "Open. The risk is in the Black Sea north of it: Novorossiysk's grain terminals were hit on 12 Aug 2026 and shipowners suspended calls at Ukrainian ports from 23 Jul.",
-      "source": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port ; Al-Monitor, Jul 2026, https://www.al-monitor.com/originals/2026/07/shipowners-halt-vessel-calls-farm-exports-ukraines-black-sea-ports-minister-says ; Baird Maritime (Reuters), 26 Nov 2026, https://www.bairdmaritime.com/security/incidents/acts-of-war/russia-attacks-two-foreign-grain-vessels-near-ukraines-odessa"
+      "statusText": "No closure of the strait in the sources used here. Taman port, at its southern entrance, was damaged by a Ukrainian drone strike in February 2026 (oil storage and terminals; the port also handles grain).",
+      "source": "IMF PortWatch, Daily Chokepoints Data (attribution IMF PortWatch; non-commercial use), https://portwatch.imf.org/ ; MarineLink, Feb 2026, https://www.marinelink.com/news/russias-taman-port-damaged-ukrainian-535751"
     },
     {
       "id": "cape",
@@ -666,8 +688,8 @@
       "lon": 20,
       "why": "Brazil's soy and corn to China and South-East Asia sail round the Cape: there is no canal on that route.",
       "status2026": "normal",
-      "statusText": "Open. From late July 2026 China-bound US Gulf soybeans sail this way instead of through Panama.",
-      "source": "USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
+      "statusText": "Open. Since late July 2026 China-bound US Gulf soybeans sail this way instead of through Panama.",
+      "source": "USDA AMS Grain Transportation Report, 1 Oct 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR10012026.pdf ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
     },
     {
       "id": "panama",
@@ -676,8 +698,8 @@
       "lon": -79.68,
       "why": "US Gulf corn and soybeans for Japan, Korea and China cross it; the alternative is the Cape of Good Hope.",
       "status2026": "disrupted",
-      "statusText": "El Niño drought at Panama: Neopanamax draft cut in steps from 3 Jul 2026 and daily slots cut to 32 from 15 Sep; eased again on 9 Nov.",
-      "source": "Panama Canal Authority, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
+      "statusText": "El Niño drought: the Neopanamax draft was cut in steps from 3 Jul 2026 (48.0 ft from 2 Sep) and daily slots to 34 from 3 Sep and 32 from 15 Sep; the 9 Nov advisory restored 34 slots and a 50 ft draft.",
+      "source": "Panama Canal Authority, notice of 20 Aug 2026, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 9 Jul 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR07092026.pdf ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
     },
     {
       "id": "suez",
@@ -686,8 +708,8 @@
       "lon": 32.27,
       "why": "Black Sea and European grain bound for the Red Sea, the Gulf and Asia passes it.",
       "status2026": "disrupted",
-      "statusText": "Open, but the Red Sea beyond it is under renewed Houthi threat since March 2026.",
-      "source": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/"
+      "statusText": "Open, but ships to and from it cross the Red Sea, where the Houthi threat returned after the November 2025–February 2026 lull.",
+      "source": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/ ; Sourcing Journal / WWD, Mar 2026, https://wwd.com/sourcing-journal/logistics/houthis-red-sea-suez-canal-iran-war-strait-of-hormuz-container-shipping-ocean-carriers-middle-east-conflict-1238869224/"
     },
     {
       "id": "redsea",
@@ -696,8 +718,8 @@
       "lon": 43.4,
       "why": "The southern exit of the Suez route to India and Asia.",
       "status2026": "disrupted",
-      "statusText": "Houthi threats to shipping returned in March 2026 after a lull from November 2025.",
-      "source": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/"
+      "statusText": "The Houthi threat to shipping returned after a lull from November 2025 to February 2026, linked to the war on Iran; Suez Canal container transits fell 33% in the two weeks to 22 Mar 2026.",
+      "source": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/ ; Sourcing Journal / WWD, Mar 2026, https://wwd.com/sourcing-journal/logistics/houthis-red-sea-suez-canal-iran-war-strait-of-hormuz-container-shipping-ocean-carriers-middle-east-conflict-1238869224/"
     },
     {
       "id": "malacca",
@@ -1554,16 +1576,34 @@
         "yellowSea",
         "qingdaoPt"
       ],
+      "path2026": [
+        "usGulfPt",
+        "gom",
+        "floridaS",
+        "floridaStr",
+        "floridaExit",
+        "atlW",
+        "midAtl",
+        "capeS",
+        "sunda",
+        "karimata",
+        "scs",
+        "taiwanStr",
+        "ecs",
+        "yellowSea",
+        "qingdaoPt"
+      ],
       "via": [
         "panama"
       ],
       "mt": 27.059,
       "year": 2024,
       "reported": "exporter",
-      "status2026": "disrupted",
-      "statusText": "El Niño drought at Panama: Neopanamax draft cut in steps from 3 Jul 2026 and daily slots cut to 32 from 15 Sep; eased again on 9 Nov.",
-      "statusSource": "Panama Canal Authority, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
+      "status2026": "rerouted",
+      "statusText": "Rerouted round the Cape of Good Hope: with Panama restricted, the last US Gulf grain cargo for China to transit the canal left in late July 2026. Since then all China-bound US Gulf soybeans sail via the Cape: 24 ships (1.6 Mt) on 4–24 Sep and 39 ships (2.5 Mt) in October. No source gives a 2026 annual tonnage for this leg, so the 2024 figure stays.",
+      "statusSource": "USDA AMS Grain Transportation Report, 1 Oct 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR10012026.pdf ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
       "days": "≈ 32–37",
+      "days2026": "≈ 47–54",
       "why": "US soybeans for China, the second-largest soy flow. FAOSTAT gives the US total for all ports; most of it loads in the Gulf and crosses Panama, the rest leaves the Pacific Northwest. US sales to China collapsed in 2025 during the tariff dispute, so the 2024 figure is the last full year.",
       "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to China, mainland, soya beans, exporter-reported)"
     },
@@ -1757,8 +1797,8 @@
       "year": 2024,
       "reported": "exporter",
       "status2026": "disrupted",
-      "statusText": "El Niño drought at Panama: Neopanamax draft cut in steps from 3 Jul 2026 and daily slots cut to 32 from 15 Sep; eased again on 9 Nov.",
-      "statusSource": "Panama Canal Authority, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
+      "statusText": "El Niño drought at Panama: the Neopanamax draft was cut in steps from 3 Jul 2026 and daily slots to 34 from 3 Sep and 32 from 15 Sep; the 9 Nov advisory restored 34 slots and a 50 ft draft.",
+      "statusSource": "Panama Canal Authority, notice of 20 Aug 2026, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
       "days": "≈ 30–35",
       "why": "US corn for South Korea's feed mills. US total for all ports; drawn from the Gulf through Panama.",
       "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to Republic of Korea, maize (corn), exporter-reported)"
@@ -1891,7 +1931,7 @@
       "statusText": "Shipowners suspended calls at Ukraine's Black Sea ports from 23 Jul 2026 after Russian strikes; Ukraine's grain exports were well down on a year earlier by late November.",
       "statusSource": "Al-Monitor, Jul 2026, https://www.al-monitor.com/originals/2026/07/shipowners-halt-vessel-calls-farm-exports-ukraines-black-sea-ports-minister-says ; Baird Maritime (Reuters), 26 Nov 2026, https://www.bairdmaritime.com/security/incidents/acts-of-war/russia-attacks-two-foreign-grain-vessels-near-ukraines-odessa",
       "days": "≈ 6–7",
-      "why": "Spanish imports of Ukrainian corn, all Spanish ports. EU imports from Ukraine also cross the land border by rail and road; this Spanish figure is seaborne.",
+      "why": "Spanish imports of Ukrainian corn, all Spanish ports. EU imports from Ukraine also cross the land border by rail and road; this Spanish figure is mostly seaborne.",
       "source": "Eurostat Comext DS-045409, EU trade since 1988 by HS2-4-6 and CN8 (reuse with acknowledgement; 100 kg shown as Mt), https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table (Spain imports from Ukraine, 2025, product 1005; importer-reported)"
     },
     {
@@ -2242,8 +2282,8 @@
       "year": 2025,
       "reported": "importer",
       "status2026": "disrupted",
-      "statusText": "El Niño drought at Panama: Neopanamax draft cut in steps from 3 Jul 2026 and daily slots cut to 32 from 15 Sep; eased again on 9 Nov.",
-      "statusSource": "Panama Canal Authority, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
+      "statusText": "El Niño drought at Panama: the Neopanamax draft was cut in steps from 3 Jul 2026 and daily slots to 34 from 3 Sep and 32 from 15 Sep; the 9 Nov advisory restored 34 slots and a 50 ft draft.",
+      "statusSource": "Panama Canal Authority, notice of 20 Aug 2026, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
       "days": "≈ 27–31",
       "why": "Saskatchewan potash railed to Vancouver and shipped through Panama to Brazil. Brazil's import figure, all ports.",
       "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (imports 2025, NCM 3104.20.90 (potassium chloride), origin Canada; importer-reported)"
@@ -2414,7 +2454,8 @@
       "statusSource": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz",
       "days": "≈ 3–4",
       "why": "Main trade direction for Gulf urea: India imported 6.52 Mt of urea in 2024 and Qatar exported 5.36 Mt (FAOSTAT). No publishable bilateral tonnage exists, so the leg carries no number.",
-      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Qatar urea exports; India urea imports); FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content (destinations); Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline (QAFCO shutdown)"
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Qatar urea exports; India urea imports); FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content (destinations); Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline (QAFCO shutdown)",
+      "year": 2024
     },
     {
       "id": "saudi-india-dap",
@@ -2438,7 +2479,8 @@
       "statusSource": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz",
       "days": "≈ 4–5",
       "why": "Main trade direction for Saudi phosphate: India is the largest DAP importer (4.62 Mt in 2024) and Saudi Arabia exported 3.90 Mt of DAP (FAOSTAT). No publishable bilateral tonnage.",
-      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Saudi Arabia DAP exports; India DAP imports)"
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Saudi Arabia DAP exports; India DAP imports)",
+      "year": 2024
     },
     {
       "id": "morocco-india-dap",
@@ -2468,11 +2510,12 @@
       ],
       "reported": "exporter",
       "status2026": "disrupted",
-      "statusText": "Via the Red Sea, where Houthi threats returned in March 2026.",
-      "statusSource": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/",
+      "statusText": "Via the Red Sea, where the Houthi threat to shipping returned after the November 2025–February 2026 lull (Suez container transits −33% in the two weeks to 22 Mar 2026).",
+      "statusSource": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/ ; Sourcing Journal / WWD, Mar 2026, https://wwd.com/sourcing-journal/logistics/houthis-red-sea-suez-canal-iran-war-strait-of-hormuz-container-shipping-ocean-carriers-middle-east-conflict-1238869224/",
       "days": "≈ 15–18",
       "why": "Main trade direction for Moroccan phosphate: Morocco is the largest DAP exporter (7.83 Mt in 2024) and India the largest importer (4.62 Mt) (FAOSTAT). No publishable bilateral tonnage.",
-      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Morocco DAP exports; India DAP imports)"
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Morocco DAP exports; India DAP imports)",
+      "year": 2024
     },
     {
       "id": "canada-china-potash",
@@ -2495,7 +2538,8 @@
       "statusText": "No 2026 disruption mapped on this route.",
       "days": "≈ 17–19",
       "why": "Main trade direction for Canadian potash in Asia: Canada exported 22.88 Mt of potassium chloride in 2024 and China imported 12.78 Mt (FAOSTAT). No publishable bilateral tonnage.",
-      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Canada MOP exports; China, mainland MOP imports)"
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Canada MOP exports; China, mainland MOP imports)",
+      "year": 2024
     },
     {
       "id": "trinidad-us-ammonia",
@@ -2520,18 +2564,46 @@
       "statusSource": "USGS Mineral Commodity Summaries 2026, Nitrogen (public domain), https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nitrogen.pdf",
       "days": "≈ 7–8",
       "why": "Trinidad and Tobago supplied 47% of US ammonia imports in 2021–24 (USGS); the US imported 2.07 Mt of ammonia in 2024 (FAOSTAT). No publishable bilateral tonnage for 2024–25.",
-      "source": "USGS Mineral Commodity Summaries 2026, Nitrogen (public domain), https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nitrogen.pdf (US import sources); FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (US ammonia imports)"
+      "source": "USGS Mineral Commodity Summaries 2026, Nitrogen (public domain), https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nitrogen.pdf (US import sources); FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (US ammonia imports)",
+      "year": 2024
     }
   ],
   "regions": [],
   "anchorages": [],
   "events": [
     {
+      "date": "2026-01-29",
+      "type": "restriction",
+      "title": "Cold and low water slow Mississippi barges",
+      "text": "Extreme cold and low water on the lower Mississippi bring Coast Guard restrictions and dredging near Cairo and Memphis in January, slowing grain barges to the Gulf and fertiliser barges upriver.",
+      "commodity": "all",
+      "lat": 36.99,
+      "lon": -89.13,
+      "approx": true,
+      "source": "USDA AMS Grain Transportation Report, 29 Jan 2026 (public domain), https://ams-prod.azureedge.us/sites/default/files/media/GTR01292026.pdf"
+    },
+    {
+      "date": "2026-02-15",
+      "type": "policy",
+      "title": "Russia's 20 Mt grain export quota starts",
+      "text": "Russia caps exports of wheat, meslin, barley and maize at 20 Mt for 15 Feb–30 Jun 2026, on top of its floating export duty. The quota was set on 24 Dec 2025.",
+      "commodity": "all",
+      "source": "Global Trade Alert, https://globaltradealert.org/state-act/95876-russia-temporary-export-tariff-quota-for-certain-grains-15-february-30-june-2026 ; Interfax, https://www.interfax.com/newsroom/top-stories/115425/"
+    },
+    {
+      "date": "2026-02-24",
+      "type": "policy",
+      "title": "India allows 2.5 Mt of wheat exports",
+      "text": "DGFT Notification 62/2025-26 opens a 2.5 Mt wheat export quota, the first wheat exports since the 2022 ban, which otherwise stays in place.",
+      "commodity": "wheat",
+      "source": "TaxGuru (DGFT notification), Feb 2026, https://taxguru.in/dgft/dgft-notifies-wheat-export-modalities-due-25-lmt-restricted-quota.html"
+    },
+    {
       "date": "2026-02-28",
       "type": "blockade",
-      "title": "Strait of Hormuz closes to Gulf exports",
-      "text": "Strikes on Iran start the war and Gulf urea, ammonia, sulphur and phosphate exports stop moving through the strait.",
-      "commodity": "fert",
+      "title": "Strait of Hormuz closes",
+      "text": "The US–Iran war begins and most commercial traffic through Hormuz stops, including the Gulf's urea, ammonia, sulphur and phosphate exports and its food imports.",
+      "commodity": "all",
       "lat": 26.57,
       "lon": 56.25,
       "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
@@ -2540,15 +2612,391 @@
       "date": "2026-03-04",
       "type": "strike",
       "title": "QAFCO urea complex at Mesaieed shuts",
-      "text": "After strikes on Ras Laffan and Mesaieed, QatarEnergy halts downstream output; QAFCO's urea plants stop.",
+      "text": "After Iranian strikes on Ras Laffan and Mesaieed, QatarEnergy halts downstream output and declares force majeure; QAFCO (5.6 Mt a year of urea, about 14% of world urea trade) shuts.",
       "commodity": "fert",
       "lat": 24.99,
       "lon": 51.55,
-      "source": "Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline"
+      "source": "Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline ; Arab News Pakistan, Mar 2026, https://www.arabnews.pk/node/2635251 ; FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
+    },
+    {
+      "date": "2026-03-15",
+      "type": "info",
+      "title": "FAO: 3–4 Mt a month of fertiliser trade stalled",
+      "text": "FAO estimates 3–4 Mt a month of fertiliser trade is stalled by the Hormuz closure. Middle East granular urea is above $590/t, 19% up on late February, and Egyptian urea rose 28% in days.",
+      "commodity": "fert",
+      "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
+    },
+    {
+      "date": "2026-03-19",
+      "type": "policy",
+      "title": "China widens fertiliser export curbs",
+      "text": "China extends its export curbs to NPK blends and some phosphates (urea was already under quota). Reuters reports 50–80% of export volumes to key buyers affected.",
+      "commodity": "fert",
+      "source": "American Ag Network (summarising Reuters and Bloomberg), 19 Mar 2026, https://www.americanagnetwork.com/2026/03/19/china-curbs-fertilizer-exports-tightening-global-supply-amid-conflict/"
+    },
+    {
+      "date": "2026-03-22",
+      "type": "attack",
+      "title": "Houthi threat returns to the Red Sea",
+      "text": "The Houthis end their November 2025–February 2026 lull with renewed threats to Red Sea shipping, linked to the war on Iran. Suez Canal container transits fall 33% in the two weeks to 22 March.",
+      "commodity": "all",
+      "lat": 15.2,
+      "lon": 41.6,
+      "approx": true,
+      "source": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/ ; Sourcing Journal / WWD, Mar 2026, https://wwd.com/sourcing-journal/logistics/houthis-red-sea-suez-canal-iran-war-strait-of-hormuz-container-shipping-ocean-carriers-middle-east-conflict-1238869224/"
+    },
+    {
+      "date": "2026-04-10",
+      "type": "policy",
+      "title": "Russia adds 5 Mt to its grain export quota",
+      "text": "Russia raises the grain export quota by 5 Mt, and sets the in-quota wheat export duty to zero from 22 Apr to 30 Jun.",
+      "commodity": "all",
+      "source": "Interfax, Apr 2026, https://interfax.com/newsroom/top-stories/117071/ ; Global Trade Alert, https://globaltradealert.org/intervention/151721"
+    },
+    {
+      "date": "2026-06-05",
+      "type": "policy",
+      "title": "Argentina cuts wheat export tax to 5.5%",
+      "text": "Decree 423/2026 cuts the export tax on wheat and barley to 5.5% from 5 June. Soybeans stay at 24% through 2026 and step down to 15% by December 2028; maize follows a gradual schedule.",
+      "commodity": "all",
+      "source": "Infobae, 3 Jun 2026, https://www.infobae.com/economia/2026/06/03/el-gobierno-oficializo-una-reduccion-en-las-retenciones-para-el-agro-y-los-biocombustibles/"
+    },
+    {
+      "date": "2026-06-18",
+      "type": "info",
+      "title": "Hormuz reopens briefly",
+      "text": "A US–Iran interim deal extends the ceasefire and reopens the strait toll-free; tankers transit on 18 June and fertiliser exports through Hormuz climb to about 530 kt a week by the week to 21 June (Kpler). Fighting resumes in mid-July.",
+      "commodity": "all",
+      "lat": 25.9,
+      "lon": 57.1,
+      "approx": true,
+      "source": "Irish Times, 15 Jun 2026, https://www.irishtimes.com/world/middle-east/2026/06/15/what-is-in-the-us-iran-deal-and-when-will-the-strait-of-hormuz-open/ ; Transport Topics (Kpler data), Jun 2026, https://www.ttnews.com/articles/hormuz-fertilizer-recover"
+    },
+    {
+      "date": "2026-07-01",
+      "type": "policy",
+      "title": "EU tariffs on Russian and Belarusian fertiliser step up",
+      "text": "The second scheduled step of the EU's tariffs on Russian and Belarusian nitrogen and phosphate fertilisers takes effect. The first step came on 1 Jul 2025; the duty rises to €315–430/t by 2028.",
+      "commodity": "fert",
+      "source": "European Commission, Access2Markets, https://trade.ec.europa.eu/access-to-markets/en/news/eu-increases-tariff-duties-russian-and-belarusian-imports-agricultural-products-and-fertilizers ; UkrAgroConsult, Jul 2026, https://ukragroconsult.com/en/news/eu-continues-raising-tariffs-on-fertilizer-imports-from-russia-and-belarus/"
+    },
+    {
+      "date": "2026-07-03",
+      "type": "restriction",
+      "title": "Panama cuts the Neopanamax draft",
+      "text": "El Niño drought: the canal authority cuts the Neopanamax maximum draft to 49.5 ft, the first of several cuts (49.0 ft in late July, 48.0 ft from 2 September). About 15% of US seaborne maize and soybeans normally transit the canal.",
+      "commodity": "all",
+      "lat": 9.08,
+      "lon": -79.68,
+      "source": "USDA AMS Grain Transportation Report, 9 Jul 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR07092026.pdf ; Panama Canal Authority, notice of 20 Aug 2026, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/"
+    },
+    {
+      "date": "2026-07-23",
+      "type": "blockade",
+      "title": "Shipowners halt calls at Ukraine's Black Sea ports",
+      "text": "After Russian strikes on Odesa's ports and ships, insurers stop new cover (19 July) and shipowners suspend calls (23 July). Ukraine's farmers' union says about a third of grain export capacity is lost.",
+      "commodity": "all",
+      "lat": 46.48,
+      "lon": 30.73,
+      "source": "Al-Monitor, Jul 2026, https://www.al-monitor.com/originals/2026/07/shipowners-halt-vessel-calls-farm-exports-ukraines-black-sea-ports-minister-says ; Baird Maritime, Jul 2026, https://www.bairdmaritime.com/shipping/ports/russian-strikes-prompt-shipowners-to-halt-ukraine-port-calls"
+    },
+    {
+      "date": "2026-07-28",
+      "type": "info",
+      "title": "Record Brazilian soy crop",
+      "text": "Conab puts Brazil's 2025/26 soybean crop at a record 180.6 Mt (+5%), with exports around 116 Mt; China takes at least 70% of Brazil's soybean exports.",
+      "commodity": "soy",
+      "source": "S&P Global Commodity Insights, 28 Jul 2026, https://www.spglobal.com/energy/en/news-research/latest-news/agriculture/072826-record-brazilian-soybean-supply-meets-record-demand-as-prices-reach-multiyear-highs ; The Poultry Site, Jun 2026, https://www.thepoultrysite.com/news/2026/06/brazil-soybean-crop-set-for-record-harvest-conab-says"
+    },
+    {
+      "date": "2026-08-04",
+      "type": "info",
+      "title": "Hormuz-dependent urea exports down 83%",
+      "text": "An ITC/WTO/UNCTAD report finds April 2026 exports from seven Hormuz-dependent economies down 54% by volume on a year earlier, and their urea exports down 83%.",
+      "commodity": "fert",
+      "source": "UN News, Aug 2026, https://news.un.org/en/story/2026/08/1168074 ; Fertilizer Daily, 7 Aug 2026, https://www.fertilizerdaily.com/20260807-un-itc-hormuz-disruption-urea-exports-83-percent-drop/"
+    },
+    {
+      "date": "2026-08-12",
+      "type": "strike",
+      "title": "Strike halts Novorossiysk's grain terminals",
+      "text": "A Ukrainian strike on Novorossiysk halts its two biggest grain terminals (NGT, 8.5 Mt a year, and NKHP, 7.1 Mt a year); CBOT wheat rises 3%.",
+      "commodity": "wheat",
+      "lat": 44.72,
+      "lon": 37.79,
+      "source": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port ; Hellenic Shipping News, Aug 2026, https://www.hellenicshippingnews.com/major-russian-grain-export-terminals-hit-in-ukraine-black-sea-port-attack/"
+    },
+    {
+      "date": "2026-08-25",
+      "type": "policy",
+      "title": "India frees most wheat exports",
+      "text": "India makes several wheat tariff lines free to export (Notification 35/2026-27) and eases flour exports, largely ending the 2022 ban. Reports differ on the exact scope.",
+      "commodity": "wheat",
+      "source": "TaxGuru (DGFT notification), Aug 2026, https://taxguru.in/dgft/dgft-wheat-exports-free-hs-codes.html ; News On Air, Aug 2026, https://newsonair.gov.in/govt-lifts-export-restrictions-on-wheat-based-products/"
+    },
+    {
+      "date": "2026-09-07",
+      "type": "info",
+      "title": "Record US diesel lifts grain freight costs",
+      "text": "Renewed attacks on shipping and energy sites push Brent to about $109; US diesel hits a record $5.967 a gallon in the week to 7 September, raising grain transport costs.",
+      "commodity": "all",
+      "source": "USDA AMS Grain Transportation Report, 10 Sep 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR09102026.pdf"
+    },
+    {
+      "date": "2026-09-15",
+      "type": "restriction",
+      "title": "Panama caps daily transits at 32",
+      "text": "Daily slots fall to 34 from 3 September and 32 from 15 September (normal ~36), with the Neopanamax draft at 48.0 ft from 2 September.",
+      "commodity": "all",
+      "lat": 8.95,
+      "lon": -79.5,
+      "approx": true,
+      "source": "Panama Canal Authority, notice of 20 Aug 2026, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/"
+    },
+    {
+      "date": "2026-09-18",
+      "type": "info",
+      "title": "Gulf fertiliser still largely halted",
+      "text": "US–Iran hostilities resumed in mid-July and Hormuz traffic fell back to near zero. IFPRI finds Gulf fertiliser shipments largely halted as of September; fertiliser was a negligible share of what moved in the June–July window.",
+      "commodity": "fert",
+      "source": "IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz"
+    },
+    {
+      "date": "2026-09-28",
+      "type": "policy",
+      "title": "US–China deal keeps a 10% tariff on US soy",
+      "text": "At the Washington summit China cuts tariffs on US maize, wheat, sorghum, meat and vegetable oils and meals, but keeps a 10% additional tariff on soybeans; the truce runs to 10 Jan 2027. State buyers had bought over 12 Mt of US soybeans against the 25 Mt pledge.",
+      "commodity": "all",
+      "source": "S&P Global Commodity Insights, 28 Sep 2026, https://www.spglobal.com/energy/en/news-research/latest-news/agriculture/092826-us-china-agree-on-30b-tariff-reduction-framework-expand-farm-trade ; Korea Times, 28 Sep 2026, https://www.koreatimes.co.kr/world/20260928/china-says-to-cut-tariffs-on-us-farm-goods-but-soybeans-excluded"
+    },
+    {
+      "date": "2026-10-01",
+      "type": "info",
+      "title": "US Gulf soy for China goes round the Cape",
+      "text": "USDA: the last US Gulf grain cargo for China to transit Panama (sorghum) left in late July. Since then all China-bound US Gulf soybeans sail round the Cape of Good Hope: 24 ships (1.6 Mt) on 4–24 September, and 39 ships (2.5 Mt) in October per the 19 November report.",
+      "commodity": "soy",
+      "lat": -37.5,
+      "lon": 16.5,
+      "approx": true,
+      "source": "USDA AMS Grain Transportation Report, 1 Oct 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR10012026.pdf ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
+    },
+    {
+      "date": "2026-10-28",
+      "type": "attack",
+      "title": "Contship Jet sunk off Bulgaria",
+      "text": "Naval drones sink the Contship Jet off Bulgaria as the Black Sea war widens to both sides' shipping. Russia tests grain exports via Murmansk, and CBOT wheat is about 20% higher than a year earlier.",
+      "commodity": "all",
+      "lat": 42.9,
+      "lon": 28.6,
+      "approx": true,
+      "source": "Al Jazeera, 3 Nov 2026, https://www.aljazeera.com/news/2026/11/3/disruptions-of-black-sea-grain-exports-spike-global-prices"
+    },
+    {
+      "date": "2026-11-09",
+      "type": "info",
+      "title": "Panama eases: 34 slots, 50 ft draft",
+      "text": "With lake levels improving, the canal authority's 9 November advisory restores 34 daily slots and a 50 ft Neopanamax draft (33 slots from 15 October).",
+      "commodity": "all",
+      "lat": 9.25,
+      "lon": -79.95,
+      "approx": true,
+      "source": "USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
+    },
+    {
+      "date": "2026-11-26",
+      "type": "attack",
+      "title": "Two grain ships hit near Odesa",
+      "text": "Russia strikes two foreign ships near Odesa carrying more than 100 kt of grain. Ukraine's 2026/27 grain exports to date are 7.6 Mt against 11.5 Mt a year earlier, with cargo rerouted via Danube ports and rail.",
+      "commodity": "all",
+      "lat": 46.05,
+      "lon": 30.95,
+      "approx": true,
+      "source": "Baird Maritime (Reuters), 26 Nov 2026, https://www.bairdmaritime.com/security/incidents/acts-of-war/russia-attacks-two-foreign-grain-vessels-near-ukraines-odessa"
     }
   ],
-  "timeline": [],
-  "zones": [],
+  "timeline": [
+    {
+      "date": "2026-01-29",
+      "text": "Cold and low water on the lower Mississippi slow grain and fertiliser barges."
+    },
+    {
+      "date": "2026-02-15",
+      "text": "Russia's 20 Mt grain export quota starts (to 30 Jun; raised by 5 Mt on 10 Apr)."
+    },
+    {
+      "date": "2026-02-28",
+      "text": "The US–Iran war closes the Strait of Hormuz. QAFCO's urea plants at Mesaieed shut on 4 Mar; FAO sees 3–4 Mt a month of fertiliser trade stalled."
+    },
+    {
+      "date": "2026-03-22",
+      "text": "The Houthi threat returns to the Red Sea; Suez container transits fall a third in two weeks."
+    },
+    {
+      "date": "2026-06-18",
+      "text": "A US–Iran interim deal reopens Hormuz briefly and Gulf fertiliser starts moving again, until fighting resumes in mid-July."
+    },
+    {
+      "date": "2026-07-03",
+      "text": "El Niño drought: Panama starts cutting the Neopanamax draft."
+    },
+    {
+      "date": "2026-07-23",
+      "text": "Shipowners suspend calls at Ukraine's Black Sea ports after Russian strikes. From late July, China-bound US Gulf soybeans go round the Cape instead of through Panama."
+    },
+    {
+      "date": "2026-08-12",
+      "text": "A Ukrainian strike halts Novorossiysk's two biggest grain terminals."
+    },
+    {
+      "date": "2026-09-15",
+      "text": "Panama caps daily transits at 32. Gulf fertiliser shipments remain largely halted (IFPRI, 18 Sep)."
+    },
+    {
+      "date": "2026-09-28",
+      "text": "US–China deal cuts tariffs on US grains but keeps a 10% additional tariff on US soybeans."
+    },
+    {
+      "date": "2026-10-28",
+      "text": "The Contship Jet is sunk off Bulgaria as the Black Sea war widens."
+    },
+    {
+      "date": "2026-11-09",
+      "text": "Panama restores 34 daily slots and a 50 ft draft."
+    },
+    {
+      "date": "2026-11-26",
+      "text": "Two grain ships are hit near Odesa; Ukraine's grain exports are a third below last season's pace."
+    }
+  ],
+  "zones": [
+    {
+      "name": "Strait of Hormuz: effectively closed to Gulf exports since 28 Feb 2026",
+      "label": "Closed",
+      "kind": "closure",
+      "polygon": [
+        [
+          55.2,
+          25.6
+        ],
+        [
+          55.8,
+          26.6
+        ],
+        [
+          56.3,
+          27.2
+        ],
+        [
+          57.3,
+          27
+        ],
+        [
+          57.6,
+          25.9
+        ],
+        [
+          56.9,
+          25
+        ],
+        [
+          56.2,
+          25.1
+        ]
+      ]
+    },
+    {
+      "name": "Red Sea, Bab-el-Mandeb and Gulf of Aden: Houthi attack zone",
+      "label": "Attack zone",
+      "kind": "attack",
+      "polygon": [
+        [
+          40,
+          17.8
+        ],
+        [
+          42.4,
+          17.2
+        ],
+        [
+          43.2,
+          14.2
+        ],
+        [
+          43.6,
+          12.75
+        ],
+        [
+          45.5,
+          13.2
+        ],
+        [
+          48.5,
+          13.9
+        ],
+        [
+          49.5,
+          12
+        ],
+        [
+          44.5,
+          11
+        ],
+        [
+          43.3,
+          11.6
+        ],
+        [
+          42.5,
+          13
+        ],
+        [
+          41,
+          15
+        ]
+      ],
+      "labelAt": [
+        46.6,
+        12.95
+      ]
+    },
+    {
+      "name": "Panama Canal: drought limits on draft and daily slots",
+      "label": "Restricted",
+      "kind": "restriction",
+      "circle": [
+        -79.75,
+        9.15,
+        0.35
+      ]
+    },
+    {
+      "name": "Ukraine's Black Sea ports: Russian strikes, shipowner calls suspended from 23 Jul 2026",
+      "label": "Attack zone",
+      "kind": "attack",
+      "polygon": [
+        [
+          30.2,
+          46.75
+        ],
+        [
+          31.4,
+          46.75
+        ],
+        [
+          31.6,
+          46.2
+        ],
+        [
+          31,
+          45.7
+        ],
+        [
+          30,
+          45.9
+        ]
+      ]
+    }
+  ],
   "seas": [
     {
       "name": "PERSIAN GULF",
@@ -2639,6 +3087,11 @@
     [
       "gulfOman",
       "arabSea"
+    ],
+    [
+      "azovSea",
+      "kerch",
+      "novorossiysk"
     ]
   ],
   "primer": {

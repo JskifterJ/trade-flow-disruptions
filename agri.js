@@ -32,7 +32,8 @@ const HUB_TYPE = {
   export: { label: 'Export hub' },
   import: { label: 'Import hub' },
 };
-// 2026 status of legs and chokepoints. Halted legs are drawn dashed as well as grey.
+// 2026 status of legs and chokepoints. In the 2026 view halted legs are drawn grey and dashed,
+// disrupted legs amber, and rerouted legs keep their commodity colour along their 2026 path.
 const STATUS = {
   normal: { c: '#0ca30c', label: 'Flowing normally' },
   rerouted: { c: '#fab219', label: 'Rerouted (longer voyage)' },
@@ -48,6 +49,12 @@ const EVENT = {
   policy: { c: '#9aa8f0', label: 'tariffs / export rules' },
   supply: { c: '#3ccf8e', label: 'new supply / start-up' },
   info: { c: '#cfd8e3', label: 'key fact / flow change' },
+};
+// 2026 zones (closures, attack zones, capacity limits), as on the LNG page.
+const ZONE_STYLE = {
+  closure: { fill: '#e4574a', op: 0.24, stroke: '#ff7b6e', label: 'closed' },
+  attack: { fill: 'url(#hatch-attack)', op: 1, stroke: '#ff5a4a', label: 'attack zone' },
+  restriction: { fill: '#d8c252', op: 0.2, stroke: '#d8c252', label: 'capacity limit' },
 };
 // Router: which sea-lane graph nodes belong to which chokepoint.
 const CHOKE_NODES = {
@@ -82,6 +89,11 @@ const defs = svg.append('defs');
 const glow = defs.append('radialGradient').attr('id', 'atmo');
 glow.append('stop').attr('offset', '85%').attr('stop-color', '#3987e5').attr('stop-opacity', 0.18);
 glow.append('stop').attr('offset', '100%').attr('stop-color', '#3987e5').attr('stop-opacity', 0);
+
+const hatch = defs.append('pattern').attr('id', 'hatch-attack').attr('patternUnits', 'userSpaceOnUse')
+  .attr('width', 7).attr('height', 7).attr('patternTransform', 'rotate(45)');
+hatch.append('rect').attr('width', 7).attr('height', 7).attr('fill', '#ff5a4a').attr('fill-opacity', 0.1);
+hatch.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 7).attr('stroke', '#ff5a4a').attr('stroke-width', 2).attr('stroke-opacity', 0.45);
 
 const gAtmo = svg.append('circle').attr('cx', W / 2).attr('cy', H / 2).attr('fill', 'url(#atmo)');
 const gSphere = svg.append('circle').attr('cx', W / 2).attr('cy', H / 2).attr('fill', C.ocean);
@@ -135,6 +147,17 @@ function resolve(p) {
     return { lat: x[0], lon: x[1], name: '', key: `${x[0]},${x[1]}` };
   });
 }
+function zoneFeature(z) {
+  let geom;
+  if (z.circle) geom = d3.geoCircle().center([z.circle[0], z.circle[1]]).radius(z.circle[2])();
+  else {
+    const ring = [...z.polygon, z.polygon[0]];
+    geom = { type: 'Polygon', coordinates: [ring] };
+    // d3-geo reads winding order: flip a ring that came out as "everything but this patch"
+    if (d3.geoArea(geom) > 2 * Math.PI) geom = { type: 'Polygon', coordinates: [ring.slice().reverse()] };
+  }
+  return { type: 'Feature', geometry: geom, properties: z };
+}
 function arc(wps) {
   const coords = [];
   for (let i = 0; i < wps.length - 1; i++) {
@@ -160,14 +183,23 @@ function midpoint(line) {
 const showsCommodity = (c) => state.commodity === 'all' || c === state.commodity;
 const visibleLegs = () => D.legs.filter((l) => showsCommodity(l.commodity));
 const visibleHubs = () => D.hubs.filter((h) => state.commodity === 'all' || h.commodities.includes(state.commodity));
-const visibleEvents = () => D.events.map((e, i) => ({ ...e, idx: i })).filter((e) => e.lat != null && (!e.commodity || e.commodity === 'all' || showsCommodity(e.commodity)));
-const legPath = (l) => (state.scenario === '2026' && l.path2026 ? l.path2026 : l.path);
+const eventShown = (e) => !e.commodity || e.commodity === 'all' || showsCommodity(e.commodity);
+const listedEvents = () => D.events.map((e, i) => ({ ...e, idx: i })).filter(eventShown);
+// markers: the 2026 view shows every located event; the baseline only a selected one
+const isSel = (kind, id) => state.selected && state.selected.kind === kind && state.selected.id === id;
+const visibleEvents = () => listedEvents().filter((e) => e.lat != null && (state.scenario === '2026' || isSel('event', e.idx)));
+const rerouted = (l) => state.scenario === '2026' && !!l.path2026;
+const legPath = (l) => (rerouted(l) ? l.path2026 : l.path);
+const legDays = (l) => (rerouted(l) ? l.days2026 : l.days);
+// chokepoints on the drawn route: the hand-set list, or for a 2026 reroute the ones its path crosses
+const legVia = (l) => (rerouted(l) ? chokesOn(l.path2026) : l.via);
 // tonnes shown for the current scenario; direction legs have none
 const legValue = (l) => (l.kind !== 'flow' ? null : state.scenario === '2026' ? (l.mt2026 ?? l.mt) : l.mt);
 const legWidth = (mt) => Math.max(1.2, 1 + mt * 0.09);
 const legStroke = (l) => (l.kind === 'flow' ? legWidth(legValue(l)) : 1.3);
 const halted = (l) => state.scenario === '2026' && l.status2026 === 'halted';
-const legColor = (l) => (halted(l) ? STATUS.halted.c : COMMODITY[l.commodity].c);
+const disrupted = (l) => state.scenario === '2026' && l.status2026 === 'disrupted';
+const legColor = (l) => (halted(l) ? STATUS.halted.c : disrupted(l) ? STATUS.disrupted.c : COMMODITY[l.commodity].c);
 const legDash = (l) => (halted(l) ? '6,4' : l.kind === 'direction' ? '5,4' : null);
 // "Brazil → China soy"; partner overrides the import hub's country (EU-27 totals drawn to Rotterdam),
 // and legs that would share a title (Brazil → China soy from five ports) add their export hub.
@@ -182,7 +214,7 @@ const chokeName = (id) => D.chokepoints.find((c) => c.id === id).name;
 // Legs through a chokepoint. No tonnage sum is shown: legs mix years, reporting sides and
 // sources, and Comex Stat figures may not be summed (CC BY-ND); mt is only used for sorting.
 function chokeExposure(id) {
-  const legs = visibleLegs().filter((l) => l.via.includes(id));
+  const legs = visibleLegs().filter((l) => legVia(l).includes(id));
   return { legs, mt: d3.sum(legs, (l) => legValue(l) || 0) };
 }
 
@@ -271,10 +303,19 @@ function drawAssets() {
     return g;
   });
 
-  gEvents.selectAll('g.ev').data(visibleEvents(), (d) => d.idx).join((en) => en.append('g').attr('class', 'ev')
+  gEvents.selectAll('g.ev').data(visibleEvents(), (d) => d.idx).join((en) => en.append('g').attr('class', 'ev').style('cursor', 'pointer')
     .each(function (d) { eventGlyph(d3.select(this), d.type); })
-    .on('mousemove', (e, d) => showTip(e, eventTip(d))).on('mouseleave', hideTip))
+    .on('mousemove', (e, d) => showTip(e, eventTip(d))).on('mouseleave', hideTip)
+    .on('click', (e, d) => select('event', d.idx)))
     .each(function (d) { d3.select(this).select('.approx-ring').style('display', d.approx ? null : 'none'); });
+
+  const zones = state.scenario === '2026' ? D.zones.map(zoneFeature) : [];
+  gZones.selectAll('path').data(zones, (d) => d.properties.name).join('path')
+    .attr('fill', (d) => ZONE_STYLE[d.properties.kind].fill)
+    .attr('fill-opacity', (d) => ZONE_STYLE[d.properties.kind].op)
+    .attr('stroke', (d) => ZONE_STYLE[d.properties.kind].stroke)
+    .attr('stroke-width', 1).attr('stroke-dasharray', '3,2')
+    .on('mousemove', (e, d) => showTip(e, `<b>${esc(d.properties.name)}</b>`)).on('mouseleave', hideTip);
 
   buildTexts();
   styleAssets();
@@ -287,6 +328,7 @@ function styleAssets() {
   const near = new Set(hot ? [...hot].flatMap((id) => { const l = D.legs.find((x) => x.id === id); return [l.from, l.to]; }) : []);
   gHubs.selectAll('g').attr('opacity', (d) => (!a || isAct('hub', d.id) || near.has(d.id) ? 1 : 0.35));
   gChokes.selectAll('rect').attr('fill', (d) => (isAct('choke', d.id) ? C.choke : C.ocean));
+  gEvents.selectAll('g.ev').attr('opacity', (d) => (!a || a.kind !== 'event' || isAct('event', d.idx) ? 1 : 0.4));
 }
 
 // ---------------------------------------------------------- label placement
@@ -346,7 +388,7 @@ function textRule(d) {
       if (hot) return hot.has(d.id) ? { p: 95 } : null;
       return v >= 5 || k >= 2.2 ? { p: 60 + v / 10 } : null;
     }
-    case 'event': return k >= 2.5 ? { p: 70 } : null;
+    case 'event': return act('event', d.id) ? { p: 99, force: true } : k >= 2.5 ? { p: 70 } : null;
     case 'sea': return d.small && k < 2 ? null : { p: 12 };
     case 'choke': return act('choke', d.id) ? { p: 99, force: true } : { p: 55 };
     default: return act('hub', d.id) ? { p: 99, force: true } : { p: 45 };
@@ -428,7 +470,7 @@ function legFigure(l) {
 }
 function legTip(l) {
   const st = STATUS[l.status2026];
-  return `<b>${legTitle(l)}</b><br>${HUB.get(l.from).name} → ${HUB.get(l.to).name}<br>${legFigure(l)}<br>Voyage: ${l.days} days` +
+  return `<b>${legTitle(l)}</b><br>${HUB.get(l.from).name} → ${HUB.get(l.to).name}<br>${legFigure(l)}<br>Voyage: ${legDays(l)} days` +
     (state.scenario === '2026' ? `<br><span style="color:${st.c}">2026: ${st.label}</span>` : '');
 }
 function hubTip(h) {
@@ -443,7 +485,7 @@ function chokeTip(c) {
 function eventTip(d) {
   const t = EVENT[d.type];
   return `<span style="color:${t.c}">${t.label.toUpperCase()}</span><br><b>${d.date} · ${d.title}</b><br>${d.text}` +
-    (d.approx ? '<br><i>Approximate location.</i>' : '') + `<br><span class="src">${d.source}</span>`;
+    (d.approx ? '<br><i>Approximate location.</i>' : '') + `<br><span class="src">${esc(d.source)}</span>`;
 }
 
 // ---------------------------------------------------------------- selection
@@ -459,6 +501,7 @@ function activeLegIds() {
 function isShown(kind, id) {
   if (kind === 'leg') return visibleLegs().some((l) => l.id === id);
   if (kind === 'hub') return visibleHubs().some((h) => h.id === id);
+  if (kind === 'event') return D.events[id] != null && eventShown(D.events[id]);
   return kind === 'choke';
 }
 
@@ -467,11 +510,14 @@ function refresh() { styleLegs(); styleAssets(); renderList(); renderDetail(); r
 // opts.force: always select (deep links, search), never toggle off
 function select(kind, id, opts = {}) {
   const same = !opts.force && state.selected && state.selected.kind === kind && state.selected.id === id;
+  const wasEvent = state.selected && state.selected.kind === 'event';
   state.selected = same ? null : { kind, id };
   if (state.selected) {
-    const tabFor = { leg: 'legs', hub: 'hubs', choke: 'chokes' }[kind];
+    const tabFor = { leg: 'legs', hub: 'hubs', choke: 'chokes', event: 'events' }[kind];
     if (state.tab !== tabFor) { state.tab = tabFor; syncTabs(); }
   }
+  // in the baseline view only a selected event has a marker, so redraw the markers
+  if (kind === 'event' || wasEvent) drawAssets();
   refresh();
   if (!state.selected || opts.noRotate) return;
   let focus, zoom;
@@ -480,6 +526,11 @@ function select(kind, id, opts = {}) {
     focus = d3.geoCentroid(line);
     const len = d3.geoLength(line);
     zoom = len < 0.25 ? 3 : len < 0.6 ? 1.8 : 1;
+  } else if (kind === 'event') {
+    const e = D.events[id];
+    if (e.lat == null) return; // a policy or market event with no place on the map
+    focus = [e.lon, e.lat];
+    zoom = Math.max(state.k, 2.2);
   } else {
     const p = (kind === 'hub' ? D.hubs : D.chokepoints).find((x) => x.id === id);
     focus = [p.lon, p.lat];
@@ -544,7 +595,7 @@ d3.select('#spin').on('click', () => {
 });
 d3.select('#zin').on('click', () => svg.transition().duration(350).call(zoomer.scaleBy, 1.6));
 d3.select('#zout').on('click', () => svg.transition().duration(350).call(zoomer.scaleBy, 1 / 1.6));
-d3.select('#zreset').on('click', () => { state.selected = null; refresh(); flyTo(DEFAULT_VIEW, 1); });
+d3.select('#zreset').on('click', () => { const ev = state.selected && state.selected.kind === 'event'; state.selected = null; if (ev) drawAssets(); refresh(); flyTo(DEFAULT_VIEW, 1); });
 
 const pressed = (sel, attr, value) => d3.selectAll(sel).classed('on', function () { return this.dataset[attr] === value; })
   .attr('aria-pressed', function () { return this.dataset[attr] === value; });
@@ -598,7 +649,7 @@ function keyable(sel) {
 function updateScenarioChrome() {
   const now = state.scenario === '2026';
   d3.select('#scen-banner').classed('now', now).html(now
-    ? '<b style="color:#ff8a80">2026:</b> legs keep their commodity colour; halted legs turn grey and dashed. Each leg\'s and chokepoint\'s 2026 status is in its detail panel, with its source.'
+    ? '<b style="color:#ff8a80">2026:</b> halted legs turn grey and dashed, disrupted legs amber; rerouted legs keep their commodity colour and follow their 2026 route (US Gulf soybeans for China go round the Cape of Good Hope instead of through Panama). Tonnages stay at the baseline figure unless a source gives a 2026 one. Markers show the 2026 events and shaded areas the closures and attack zones; each status and event has its source in the detail panel and the Events tab.'
     : '<b style="color:#a9cdf5">2025 baseline:</b> line width is proportional to the leg\'s tonnage; labels show million tonnes, with the year and whether the exporter or the importer reported it in the detail panel.');
   const L = d3.select('#legend').html('');
   const sw = (svgInner, text) => L.append('span').html(`<svg width="18" height="12">${svgInner}</svg>${text}`);
@@ -607,7 +658,13 @@ function updateScenarioChrome() {
   sw(`<path d="M9 1 L16 11 L2 11 Z" fill="${C.hubMulti}"/>`, 'export hub');
   sw(`<rect x="4" y="2" width="9" height="9" fill="${C.hubMulti}"/>`, 'import hub');
   sw(`<rect x="5" y="2" width="7" height="7" transform="rotate(45 8.5 5.5)" fill="none" stroke="${C.choke}" stroke-width="1.8"/>`, 'chokepoint');
-  if (now) sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${STATUS.halted.c}" stroke-width="3" stroke-dasharray="5,3"/>`, 'halted in 2026');
+  if (!now) return;
+  sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${STATUS.halted.c}" stroke-width="3" stroke-dasharray="5,3"/>`, 'halted in 2026');
+  sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${STATUS.disrupted.c}" stroke-width="3"/>`, 'disrupted in 2026');
+  [...new Set(D.zones.map((z) => z.kind))].forEach((k) => {
+    const z = ZONE_STYLE[k];
+    sw(`<rect x="1" y="1" width="16" height="10" fill="${z.fill}" fill-opacity="${k === 'attack' ? 1 : 0.4}" stroke="${z.stroke}" stroke-dasharray="3,2"/>`, z.label);
+  });
   [...new Set(D.events.map((e) => e.type))].forEach((type) => {
     const s = L.append('span');
     eventGlyph(s.append('svg').attr('width', 16).attr('height', 16).attr('viewBox', '-9 -9 18 18').style('vertical-align', '-4px').append('g'), type);
@@ -637,7 +694,7 @@ function renderList() {
       const sub = r.append('div').attr('class', 'sub');
       sub.append('div').attr('class', 'bar').append('i').style('width', (l.kind === 'flow' ? 100 * v / max : 0) + '%').style('background', cc);
       if (now) sub.append('span').attr('class', 'pill').style('color', st.c).style('border-color', st.c).text(st.label);
-      else sub.append('span').text(`${l.days} days`);
+      else sub.append('span').text(`${legDays(l)} days`);
     });
   } else if (state.tab === 'hubs') {
     const hubs = visibleHubs();
@@ -653,6 +710,25 @@ function renderList() {
         const sub = r.append('div').attr('class', 'sub');
         h.commodities.forEach((c) => sub.append('span').attr('class', 'pill').style('color', COMMODITY[c].c).style('border-color', COMMODITY[c].c).text(COMMODITY[c].label));
       });
+    });
+  } else if (state.tab === 'events') {
+    const evs = listedEvents();
+    list.append('div').attr('class', 'group-label').text(`${evs.length} events in 2026${filterNote} · markers on the globe in the 2026 view`);
+    evs.forEach((e) => {
+      const t = EVENT[e.type];
+      const r = list.append('div').attr('class', 'row').classed('on', on('event', e.idx)).on('click', () => select('event', e.idx));
+      r.append('div').attr('class', 't').text(e.title);
+      r.append('div').attr('class', 'n').text(e.date);
+      const sub = r.append('div').attr('class', 'sub');
+      sub.append('span').attr('class', 'pill').style('color', t.c).style('border-color', t.c).text(t.label);
+      // first cited URL as a short link; the full source list is in the detail panel
+      const url = (e.source.match(/https?:\/\/[^\s;,)]+/) || [])[0];
+      if (url) {
+        sub.append('a').attr('class', 'evsrc').attr('href', url).attr('target', '_blank').attr('rel', 'noopener')
+          .attr('tabindex', -1).text(new URL(url).hostname.replace(/^www\./, ''))
+          .on('click', (ev) => ev.stopPropagation());
+      }
+      if (e.lat == null) sub.append('span').text('no map location');
     });
   } else {
     list.append('div').attr('class', 'group-label').text(`${D.chokepoints.length} chokepoints · legs on the map passing through${filterNote}`);
@@ -674,7 +750,7 @@ function renderDetail() {
   const el = d3.select('#detail').html('');
   const a = state.selected;
   if (!a) {
-    el.append('span').attr('class', 'placeholder').text('Select a shipping leg, hub or chokepoint, in the list, the search box or on the globe, to see its tonnage, its source and its 2026 status.');
+    el.append('span').attr('class', 'placeholder').text('Select a shipping leg, hub, chokepoint or 2026 event, in the list, the search box or on the globe, to see its figures, its source and its 2026 status.');
     return;
   }
   renderDetailBody(el, a);
@@ -693,12 +769,12 @@ function renderDetailBody(el, a) {
     el.append('h4').text(legTitle(l));
     el.append('div').style('font-size', '11.5px').html(`${pill(cc.c, cc.label)} ${HUB.get(l.from).name} → ${HUB.get(l.to).name}`);
     el.append('div').attr('class', 'fig').html(l.kind === 'flow'
-      ? `<div><b>${legMt(l)}</b>${l.year}, ${l.reported}-reported${l.estimate ? ' (estimate)' : ''}</div><div><b>${l.days}</b>days at sea</div>`
-      : `<div><b>${LEG_KIND.direction.label}</b>no publishable bilateral tonnage</div><div><b>${l.days}</b>days at sea</div>`);
+      ? `<div><b>${legMt(l)}</b>${l.year}, ${l.reported}-reported${l.estimate ? ' (estimate)' : ''}</div><div><b>${legDays(l)}</b>days at sea${rerouted(l) ? ' on the 2026 route' : ''}</div>`
+      : `<div><b>${LEG_KIND.direction.label}</b>no publishable bilateral tonnage</div><div><b>${legDays(l)}</b>days at sea</div>`);
     el.append('div').text(l.why);
     el.append('div').style('margin-top', '6px').style('font-size', '11.5px')
       .html(`<b style="color:var(--ink)">Load:</b> ${w[0].name} → <b style="color:var(--ink)">Discharge:</b> ${w[w.length - 1].name}` +
-        (l.via.length ? ` · <b style="color:var(--ink)">Via:</b> ${l.via.map(chokeName).join(', ')}` : ' · no major chokepoint'));
+        (legVia(l).length ? ` · <b style="color:var(--ink)">Via:</b> ${legVia(l).map(chokeName).join(', ')}` : ' · no major chokepoint'));
     el.append('div').attr('class', 'stat').style('border-color', st.c).html(`<b style="color:${st.c}">2026: ${st.label}</b><br>${esc(l.statusText)}`);
     srcLine(el, 'Source: ', l.source);
     if (l.statusSource) srcLine(el, '2026 status: ', l.statusSource);
@@ -716,6 +792,14 @@ function renderDetailBody(el, a) {
     if (legs.length) el.append('div').style('margin-top', '8px').style('font-size', '11.5px').text('Legs on the map: ' + legs.join(' · '));
     srcLine(el, 'Source: ', h.source);
     if (h.exportsMt) Object.entries(h.exportsMt).forEach(([c, x]) => srcLine(el, `${x.label || `${COMMODITY[c].label} exports`}: `, x.source));
+  } else if (a.kind === 'event') {
+    const e = D.events[a.id], t = EVENT[e.type];
+    el.append('h4').text(e.title);
+    el.append('div').style('font-size', '11.5px').html(`${esc(e.date)} · ${pill(t.c, t.label)}${e.commodity && e.commodity !== 'all' ? ' ' + pill(COMMODITY[e.commodity].c, COMMODITY[e.commodity].label) : ''}`);
+    el.append('div').style('margin-top', '6px').text(e.text);
+    if (e.lat == null) el.append('div').style('margin-top', '6px').style('font-size', '11.5px').text('No single place on the map (a policy, price or market event).');
+    else if (e.approx) el.append('div').style('margin-top', '6px').style('font-size', '11.5px').text('Approximate location.');
+    srcLine(el, 'Source: ', e.source);
   } else {
     const c = D.chokepoints.find((x) => x.id === a.id), e = chokeExposure(c.id), st = STATUS[c.status2026];
     el.append('h4').text(c.name);

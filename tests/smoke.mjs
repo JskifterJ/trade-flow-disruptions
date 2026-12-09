@@ -383,24 +383,68 @@ async function testAgri(vp) {
   check(await page.evaluate(() => state.scenario) === '2026', `${tag}: state.scenario did not switch`);
   await page.waitForTimeout(300);
   await page.locator('.globe-pane').screenshot({ path: `${SHOTS}/${tag}-globe-2026.png` });
+  // 2026: US Gulf → China soy is drawn round the Cape of Good Hope (south of 30°S), not through Panama
+  const usChinaMinLat = await page.evaluate(() => {
+    const p = [...document.querySelectorAll('#globe g.legs path')].find((n) => n.__data__?.key === 'us-china-soy');
+    return p ? Math.min(...p.__data__.line.coordinates.map((c) => c[1])) : null;
+  });
+  check(usChinaMinLat != null && usChinaMinLat < -30, `${tag}: 2026 US Gulf → China soy should pass south of 30°S (Cape), min lat ${usChinaMinLat}`);
+  // Gulf fertiliser legs through Hormuz are halted: dashed and grey
+  const gulfFert = agri.legs.filter((l) => l.commodity === 'fert' && l.via.includes('hormuz') && l.status2026 === 'halted').map((l) => l.id);
+  check(gulfFert.length >= 2, `${tag}: expected halted Gulf fertiliser legs through Hormuz, data has ${gulfFert.length}`);
+  const gulfStyle = await page.evaluate((ids) => [...document.querySelectorAll('#globe g.legs path')].filter((n) => ids.includes(n.__data__?.key))
+    .map((n) => ({ id: n.__data__.key, dash: n.getAttribute('stroke-dasharray'), stroke: n.getAttribute('stroke') })), gulfFert);
+  check(gulfStyle.length === gulfFert.length && gulfStyle.every((s) => s.dash && s.stroke === '#8a96a3'), `${tag}: 2026 Gulf fertiliser legs should be dashed grey: ${JSON.stringify(gulfStyle)}`);
+  // disrupted legs turn amber (STATUS.disrupted)
+  const disrupted = agri.legs.find((l) => l.status2026 === 'disrupted');
+  const disStroke = await page.evaluate((id) => [...document.querySelectorAll('#globe g.legs path')].find((n) => n.__data__?.key === id)?.getAttribute('stroke'), disrupted.id);
+  check(disStroke === '#ec835a', `${tag}: 2026 disrupted leg ${disrupted.id} should be amber, stroke ${disStroke}`);
+  // 2026 shows the event markers and the closure / attack zones; the baseline shows neither
+  check(await page.locator('#globe g.events g.ev').count() > 10, `${tag}: 2026 shows too few event markers`);
+  check(agri.zones.length >= 3 && await page.locator('#globe g.zones path').count() === agri.zones.length, `${tag}: 2026 should draw the ${agri.zones.length} zones`);
   await page.click('#scenario button[data-s="2025"]');
+  await page.waitForTimeout(150);
+  check(await page.locator('#globe g.zones path').count() === 0, `${tag}: 2025 baseline should draw no 2026 zones`);
+  check(await page.locator('#globe g.events g.ev').count() === 0, `${tag}: 2025 baseline should draw no 2026 event markers`);
+
+  // chokepoint ids used by the voyage calculator and the chokepoint charts
+  const chokeIds = agri.chokepoints.map((c) => c.id);
+  for (const id of ['hormuz', 'redsea', 'suez', 'panama', 'cape', 'malacca', 'turkish', 'kerch', 'gibraltar']) check(chokeIds.includes(id), `${tag}: chokepoint ${id} missing`);
 
   // side panel: every tab fills the list; the first row fills the detail panel
   const tabs = await page.locator('#tabs .tab').evaluateAll((els) => els.map((e) => e.dataset.mode));
-  check(tabs.join() === 'legs,hubs,chokes', `${tag}: tabs are ${tabs.join()}, expected legs,hubs,chokes`);
+  check(tabs.join() === 'legs,hubs,chokes,events', `${tag}: tabs are ${tabs.join()}, expected legs,hubs,chokes,events`);
   for (const t of tabs) {
     await page.click(`#tabs .tab[data-mode="${t}"]`);
     const rows = page.locator('#list .row');
     check(await rows.count() > 0, `${tag}: tab ${t} has no rows`);
     if (!(await rows.count())) continue;
     await rows.first().scrollIntoViewIfNeeded();
-    await rows.first().click();
+    await rows.first().click({ position: { x: 8, y: 8 } }); // the title, not an event row's source link
     await page.waitForTimeout(250);
     const det = (await page.locator('#detail').innerText()).trim();
     check(!(await page.locator('#detail .placeholder').count()) && det.length > 30, `${tag}: tab ${t}: detail panel did not fill`);
     check(/Source/.test(det), `${tag}: tab ${t}: detail panel has no source`);
     await page.locator('main').screenshot({ path: `${SHOTS}/${tag}-tab-${t}.png` });
     await noOverflow(page, tag, `tab ${t}`);
+  }
+
+  // events tab: >= 20 dated 2026 events, each row with a source link; one with a location flies the globe there
+  await page.click('#zreset'); await page.waitForTimeout(1100);
+  await page.click('#tabs .tab[data-mode="events"]');
+  const evRows = page.locator('#list .row');
+  check(await evRows.count() >= 20, `${tag}: events tab lists ${await evRows.count()} rows, expected >= 20`);
+  const noLink = await evRows.evaluateAll((rows) => rows.filter((r) => !r.querySelector('a[href^="http"]')).length);
+  check(noLink === 0, `${tag}: ${noLink} event rows without a source link`);
+  const located = agri.events.findIndex((e) => e.lat != null);
+  check(await page.evaluate(() => state.k) < 1.01, `${tag}: zoom not reset before the event click`);
+  if (located >= 0 && await evRows.count() > located) {
+    await evRows.nth(located).scrollIntoViewIfNeeded();
+    await evRows.nth(located).click({ position: { x: 8, y: 8 } });
+    await page.waitForTimeout(1300);
+    check(await page.evaluate(() => state.k) > 1.01, `${tag}: clicking a located event did not fly the globe (k ${await page.evaluate(() => state.k)})`);
+    check((await page.locator('#detail').innerText()).includes(agri.events[located].title), `${tag}: event detail lacks its title`);
+    check(await page.locator('#detail .src a[href^="http"]').count() > 0, `${tag}: event detail has no source link`);
   }
 
   // zoom changes the globe

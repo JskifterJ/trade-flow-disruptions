@@ -44,6 +44,9 @@ const AGRI_HUB_TYPE = new Set(Object.keys(constObject('agri.js', 'HUB_TYPE')));
 const AGRI_STATUS = new Set(Object.keys(constObject('agri.js', 'STATUS')));
 const AGRI_EVENT = new Set(Object.keys(constObject('agri.js', 'EVENT')));
 const AGRI_CHOKE_NODES = constObject('agri.js', 'CHOKE_NODES');
+const AGRI_ZONE = new Set(Object.keys(constObject('agri.js', 'ZONE_STYLE')));
+// chokepoint ids the voyage calculator and the chokepoint charts rely on
+const AGRI_CHOKE_IDS = ['hormuz', 'redsea', 'suez', 'panama', 'cape', 'malacca', 'turkish', 'kerch', 'gibraltar'];
 const AGRI_REPORTED = new Set(['exporter', 'importer']);
 const APP_SEV = new Set(Object.keys(constObject('app.js', 'SEV_HEX')));
 const APP_EVENT = new Set(Object.keys(constObject('app.js', 'EVENT')));
@@ -154,9 +157,6 @@ function validateLng(D) {
     requireFields(w, l, ['id', 'exporter', 'title', 'mt2025', 'path', 'via', 'days', 'why', 'status', 'statusText', 'source']);
     check(isNum(l.mt2025) && l.mt2025 >= 0, `${w}: mt2025 must be >= 0`);
     if (l.mt2026 != null) check(isNum(l.mt2026) && l.mt2026 >= 0, `${w}: mt2026 must be >= 0`);
-    if (l.estimate != null) check(l.estimate === true && l.kind === 'flow', `${w}: estimate must be true, on a flow leg`);
-    if (l.statusSource != null) check(isStr(l.statusSource), `${w}: statusSource must be a non-empty string`);
-    if (l.partner != null) check(isStr(l.partner), `${w}: partner must be a non-empty string`);
     inSet(w, l.status, LNG_STATUS, 'status');
     pathOk(`${w} path`, l.path);
     if (l.secondary) pathOk(`${w} secondary`, l.secondary);
@@ -519,7 +519,7 @@ export function agriRouter(D) {
       adj.get(wps[i].key).push({ to: wps[i + 1].key, d }); adj.get(wps[i + 1].key).push({ to: wps[i].key, d });
     }
   };
-  (D.legs || []).forEach((l) => addPath(resolve(l.path)));
+  (D.legs || []).forEach((l) => { addPath(resolve(l.path)); if (l.path2026) addPath(resolve(l.path2026)); });
   (D.extraLanes || []).forEach((r) => addPath(resolve(r)));
   const nearest = (o) => {
     let best = null, bd = Infinity;
@@ -548,7 +548,7 @@ export function agriRouter(D) {
     while (prev.has(route[0])) route.unshift(prev.get(route[0]));
     return { nm: dist.get(b.key), nodes: route };
   };
-  return { shortest, hubNode, nodeCount: nodes.size };
+  return { shortest, hubNode, hasNode: (k) => nodes.has(k), nodeCount: nodes.size };
 }
 
 // Pairs that must be cut off when their passages are closed, and routable when open. Checked only
@@ -586,7 +586,9 @@ export function validateAgri(D) {
     requireFields(w, c, ['id', 'name', 'why', 'status2026', 'statusText', 'source']);
     latLon(w, c);
     inSet(w, c.status2026, AGRI_STATUS, 'status2026');
+    check(c.id in AGRI_CHOKE_NODES, `${w}: no CHOKE_NODES entry in agri.js, so closing it would block nothing`);
   });
+  AGRI_CHOKE_IDS.forEach((id) => check(chokeIds.has(id), `${F}: chokepoint ${id} is missing`));
 
   const hubById = new Map((D.hubs || []).map((h) => [h.id, h]));
   const commoditiesOf = (h) => (Array.isArray(h.commodities) ? h.commodities : []);
@@ -627,14 +629,17 @@ export function validateAgri(D) {
     if (l.kind === 'flow') {
       flowLegs++;
       check(isNum(l.mt) && l.mt >= 0, `${w}: flow legs need mt >= 0 (needs mt)`);
-      check(Number.isInteger(l.year), `${w}: flow legs need an integer year`);
     } else if (l.kind === 'direction') {
       directionLegs++;
       check(l.mt == null, `${w}: direction legs carry no mt`);
     }
-    if (l.mt2026 != null) check(isNum(l.mt2026) && l.mt2026 >= 0, `${w}: mt2026 must be >= 0`);
+    check(Number.isInteger(l.year), `${w}: every leg needs an integer year (of its tonnage, or of the totals it quotes)`);
+    if (l.mt2026 != null) check(isNum(l.mt2026) && l.mt2026 >= 0 && l.kind === 'flow', `${w}: mt2026 must be >= 0, on a flow leg`);
+    // a 2026 status or tonnage needs its own source; a reroute needs its 2026 path and days
+    if (l.status2026 !== 'normal' || l.mt2026 != null) check(isStr(l.statusSource), `${w}: a 2026 status other than normal, or an mt2026, needs a statusSource`);
+    check(!!l.path2026 === (l.status2026 === 'rerouted'), `${w}: path2026 is required on rerouted legs and only there`);
+    if (l.path2026) check(isStr(l.days2026), `${w}: path2026 needs days2026`);
     if (l.estimate != null) check(l.estimate === true && l.kind === 'flow', `${w}: estimate must be true, on a flow leg`);
-    if (l.statusSource != null) check(isStr(l.statusSource), `${w}: statusSource must be a non-empty string`);
     if (l.partner != null) check(isStr(l.partner), `${w}: partner must be a non-empty string`);
     const from = hubById.get(l.from), to = hubById.get(l.to);
     check(!!from, `${w}: from "${l.from}" is an unknown hub`);
@@ -653,8 +658,11 @@ export function validateAgri(D) {
     event(w, e, AGRI_EVENT);
     check(isDate(e.date), `${w}: date must be YYYY-MM-DD`);
     if (e.commodity != null) check(e.commodity === 'all' || AGRI_COMMODITY.has(e.commodity), `${w}: commodity "${e.commodity}" must be a commodity key or "all"`);
+    check(/https?:\/\//.test(e.source || ''), `${w}: source needs a URL`);
+    // the events list is shown in data order and indexed by position
+    check(!i || e.date >= events[i - 1].date, `${w}: events must be in date order`);
   });
-  (D.zones || []).forEach((z, i) => requireFields(`${F} zones[${i}]`, z, ['name', 'kind']));
+  (D.zones || []).forEach((z, i) => zone(`${F} zones[${i}] ${z.name}`, z, AGRI_ZONE));
   (D.seas || []).forEach((s, i) => { requireFields(`${F} seas[${i}]`, s, ['name']); latLon(`${F} seas[${i}] ${s.name}`, s); });
   (D.extraLanes || []).forEach((r, i) => pathOk(`${F} extraLanes[${i}]`, r));
   (D.timeline || []).forEach((t, i) => { requireFields(`${F} timeline[${i}]`, t, ['date', 'text']); check(isDate(t.date), `${F} timeline[${i}]: bad date`); });
@@ -714,8 +722,10 @@ export function validateAgri(D) {
 
   // router: every export hub reaches every import hub that shares a commodity with all passages open
   let routable = 0;
-  if ((D.hubs || []).every((h) => isLat(h.lat) && isLon(h.lon)) && (D.legs || []).every((l) => Array.isArray(l.path) && l.path.every((x) => typeof x !== 'string' || x in D.points))) {
+  if ((D.hubs || []).every((h) => isLat(h.lat) && isLon(h.lon)) && (D.legs || []).every((l) => [l.path, l.path2026 || []].every((p) => Array.isArray(p) && p.every((x) => typeof x !== 'string' || x in D.points)))) {
     const R = agriRouter(D);
+    // "close X" must block something: every graph node listed for a chokepoint in the data is a lane node
+    for (const c of D.chokepoints || []) (AGRI_CHOKE_NODES[c.id] || []).forEach((n) => check(R.hasNode(n), `router: CHOKE_NODES.${c.id} node "${n}" is not a node in the lane graph`));
     for (const h of D.hubs || []) { const n = R.hubNode(h.id); check(n && n.nm < 600, `router: hub ${h.id} is ${n ? Math.round(n.nm) : '?'} nm from the nearest lane node`); }
     for (const a of (D.hubs || []).filter((h) => h.type === 'export')) {
       for (const b of (D.hubs || []).filter((h) => h.type === 'import' && commoditiesOf(h).some((c) => commoditiesOf(a).includes(c)))) {

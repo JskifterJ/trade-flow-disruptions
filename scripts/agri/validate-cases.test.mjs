@@ -39,6 +39,17 @@ const cases = [
   ['bad event date', (D) => { D.events[0].date = '28/02/2026'; }, 'date'],
   // a lane straight from the US Gulf into the Pacific bypasses every closed passage
   ['US Gulf → China still routable with its passages closed', (D) => { D.extraLanes.push(['usGulfPt', 'pacN']); }, 'should be cut off'],
+  ['leg without year', (D) => { delete directionLeg(D).year; }, 'integer year'],
+  // closing a chokepoint must block at least one lane node, or "close X" silently does nothing
+  ['chokepoint node not in the lane graph', (D) => { D.extraLanes = D.extraLanes.filter((r) => !r.includes('kerch')); }, 'not a node in the lane graph'],
+  ['chokepoint without CHOKE_NODES entry', (D) => { D.chokepoints.push({ ...D.chokepoints[0], id: 'dover', name: 'Dover Strait' }); }, 'CHOKE_NODES'],
+  ['required chokepoint missing', (D) => { D.chokepoints = D.chokepoints.filter((c) => c.id !== 'kerch'); }, 'chokepoint kerch'],
+  ['rerouted leg without path2026', (D) => { delete D.legs.find((l) => l.status2026 === 'rerouted').path2026; }, 'path2026'],
+  ['path2026 on a leg that is not rerouted', (D) => { const l = D.legs.find((x) => x.status2026 === 'normal'); l.path2026 = l.path; }, 'path2026'],
+  ['disrupted leg without statusSource', (D) => { delete D.legs.find((l) => l.status2026 === 'disrupted').statusSource; }, 'statusSource'],
+  ['event source without a URL', (D) => { D.events[0].source = 'Reuters'; }, 'URL'],
+  ['events out of date order', (D) => { D.events.push({ ...D.events[0] }); }, 'date order'],
+  ['zone with an unknown kind', (D) => { D.zones[0].kind = 'fog'; }, 'zone kind'],
 ];
 for (const [name, mutate, expected] of cases) {
   test(name, () => {

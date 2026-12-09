@@ -155,7 +155,8 @@
   #legend-events { margin-top: 4px; }
   #legend-events span { display: inline-flex; align-items: center; gap: 4px; }
   .tabs { flex-wrap: wrap; }
-  .tab { flex: 1 1 30%; }
+  .tab { flex: 1 1 22%; }
+  .row .sub a.evsrc { margin-left: auto; font-size: 11px; color: var(--ink-soft); }
   #tip .src { font-size: 10.5px; font-family: Consolas, monospace; color: var(--ink-muted); }
   /* keyboard focus, search, table views */
   :focus-visible { outline: 2px solid #8fc1f0; outline-offset: 2px; }
@@ -273,9 +274,10 @@
       <button class="tab on" type="button" role="tab" aria-controls="list" data-mode="legs">Shipping legs</button>
       <button class="tab" type="button" role="tab" aria-controls="list" data-mode="hubs">Hubs</button>
       <button class="tab" type="button" role="tab" aria-controls="list" data-mode="chokes">Chokepoints</button>
+      <button class="tab" type="button" role="tab" aria-controls="list" data-mode="events">Events</button>
     </div>
     <div id="list" role="tabpanel"></div>
-    <div id="detail" aria-live="polite"><span class="placeholder">Select a leg, hub or chokepoint.</span></div>
+    <div id="detail" aria-live="polite"><span class="placeholder">Select a leg, hub, chokepoint or event.</span></div>
   </aside>
 </main>
 
