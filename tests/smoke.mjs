@@ -321,9 +321,8 @@ async function testAgri(vp) {
   check(ready, `${tag}: page did not finish loading (#meta-row still empty or "loading")`);
   if (!ready) { for (const e of errors) failures.push(`${tag}: ${e}`); await ctx.close(); return; }
   await page.waitForTimeout(800);
-  // the seed has few legs, so count land drawing rather than paths: the land outline alone is a long path
-  const landD = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#globe path')].map((p) => (p.getAttribute('d') || '').length)));
-  check(landD > 5000, `${tag}: globe did not draw (longest path ${landD} chars)`);
+  check(await page.locator('#globe path').count() > 50, `${tag}: globe did not draw`);
+  check(agri.legs.length >= 30 && agri.legs.length <= 40, `${tag}: expected 30–40 legs, data has ${agri.legs.length}`);
   await topNav(page, tag, 'agri.html');
   check(await page.locator('#globe g.legs path').count() === agri.legs.length, `${tag}: expected ${agri.legs.length} leg paths, got ${await page.locator('#globe g.legs path').count()}`);
   for (const g of ['legs', 'hubs', 'chokes', 'regions', 'anchorages', 'events']) check(await page.locator(`#globe g.${g}`).count() === 1, `${tag}: layer group g.${g} missing`);
@@ -345,6 +344,38 @@ async function testAgri(vp) {
     check(await page.locator('#globe g.legs path').count() === want, `${tag}: filter ${c} should draw ${want} legs`);
   }
   await page.click('#commodity button[data-c="all"]');
+
+  // every commodity keeps enough legs on the globe (fertiliser counts its direction legs)
+  for (const c of ['soy', 'corn', 'wheat', 'fert']) check(agri.legs.filter((l) => l.commodity === c).length >= 4, `${tag}: commodity ${c} has fewer than 4 legs`);
+  // a direction leg says "main trade direction" and shows no tonnage
+  const dir = agri.legs.find((l) => l.kind === 'direction');
+  await page.evaluate((id) => select('leg', id, { noRotate: true }), dir.id);
+  check(/main trade direction/.test(await page.locator('#detail').innerText()), `${tag}: direction leg detail lacks "main trade direction"`);
+  check(!/\bMt\b/.test(await page.locator('#detail .fig').innerText()), `${tag}: direction leg detail shows a tonnage`);
+  // a flow leg shows tonnes, year, reported side and a source link
+  const flow = agri.legs.find((l) => l.kind === 'flow' && l.commodity === 'soy');
+  await page.evaluate((id) => select('leg', id, { noRotate: true }), flow.id);
+  const flowFig = await page.locator('#detail .fig').innerText();
+  check(/Mt/.test(flowFig) && flowFig.includes(String(flow.year)) && flowFig.includes(`${flow.reported}-reported`), `${tag}: flow leg detail lacks tonnes/year/reported side: ${flowFig}`);
+  check(await page.locator('#detail .src a[href^="http"]').count() > 0, `${tag}: leg detail has no source link`);
+  // filter hides the selection: the soy leg is dropped when the filter switches to wheat (Review Focus 3)
+  await page.click('#commodity button[data-c="wheat"]');
+  await page.waitForTimeout(150);
+  check(await page.evaluate(() => state.selected) === null, `${tag}: selected soy leg survived the wheat filter`);
+  check(await page.locator('#detail .placeholder').count() === 1, `${tag}: detail panel did not reset after the filter hid the selection`);
+  // Fertiliser + 2026 still draws its legs (halted ones dashed grey, not removed)
+  await page.click('#commodity button[data-c="fert"]');
+  await page.click('#scenario button[data-s="2026"]');
+  await page.waitForTimeout(200);
+  const fertShown = await page.evaluate(() => [...document.querySelectorAll('#globe g.legs path')].filter((p) => p.getAttribute('d') && getComputedStyle(p).display !== 'none' && +p.getAttribute('opacity') > 0.05).length);
+  check(fertShown > 0, `${tag}: Fertiliser + 2026 draws no legs`);
+  await page.click('#scenario button[data-s="2025"]');
+  await page.click('#commodity button[data-c="all"]');
+  // hub detail shows its sourced export totals
+  const hubWithTotals = agri.hubs.find((h) => h.exportsMt);
+  await page.evaluate((id) => select('hub', id, { noRotate: true }), hubWithTotals.id);
+  check(/exports/.test(await page.locator('#detail .fig').innerText()), `${tag}: hub detail lacks its export totals`);
+  await page.evaluate(() => { state.selected = null; refresh(); });
 
   // scenario toggle
   await page.click('#scenario button[data-s="2026"]');

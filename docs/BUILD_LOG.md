@@ -49,6 +49,38 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
     is part of `npm test`.
 - **FLAGs:** none.
 
+- **Task 3 (hubs and legs content):**
+  - `data/agri.json`: 41 hubs (24 export, 17 import; all ids from the plan plus `point-lisas`,
+    `vietnam`, `casablanca`), 39 legs (soy 8, corn 9, wheat 10, fertiliser 12 = 7 flow + 5
+    direction), 125 sea-lane points (LNG waypoints copied, `lng.json` untouched), 8 chokepoints
+    (adds panama, suez, redsea, malacca, gibraltar for `via`), 8 extra lanes.
+  - Brazil legs are Comex Stat 2025 cells exactly as returned: exports per customs unit (URF) ×
+    partner × NCM, so Brazil → China soy is five port legs; fertiliser imports per origin × NCM.
+    Eurostat 2025 for EU legs, FAOSTAT TM 2024 for US/Argentina/Australia/Canada/Ukraine and the
+    Russia mirror (Egypt's figure is FAO-imputed, shown with ≈). Leg tonnes kept to 0.001 Mt.
+    Overland US → Mexico corn is a note on the Veracruz hub, not a leg.
+  - `scripts/agri/flows.mjs` re-fetches all 34 flow-leg values, 16 hub totals and 12 figures
+    quoted in text; raw files in `data/agri/raw/` (gitignored), manifest in `data/agri/manifest.json`.
+  - `agri.js`: source URLs rendered as links, ≈ for estimates, hub detail lists sourced totals and
+    each leg's tonnes/year, `partner` for EU-27 legs, port names in duplicate leg titles. Summed
+    Mt on the leg list header and chokepoints removed (they mixed years and sources and summed
+    Comex figures, which CC BY-ND rules out).
+  - Validator: US Gulf → China cut-off now closes Panama, the Cape **and the Red Sea** (the Suez
+    route reaches Asia via Bab-el-Mandeb); hub `commodities` that is not a list gives an error, not
+    a crash; checks for `estimate`, `statusSource`, `partner`.
+- **Sources:** Comex Stat API (CC BY-ND 3.0, licence statement on
+  https://www.gov.br/mdic/pt-br/assuntos/comercio-exterior/estatisticas/base-de-dados-bruta);
+  Eurostat Comext DS-045409 (licence page found live:
+  https://ec.europa.eu/eurostat/web/main/help/copyright-notice, "reuse … authorised provided the
+  source is acknowledged"); FAOSTAT TM and RFB 2024 (CC BY 4.0); USGS MCS 2026 Nitrogen; 2026
+  status lines from the recon event list (FAO note, CGIAR/IFPRI, ACP, USDA GTR, Al Jazeera,
+  Al-Monitor, Baird Maritime, gCaptain); LRT (Klaipėda potash transit ended 1 Feb 2022).
+- **FLAGs:** none from the fetchers. Unreachable from here (kept from the seed): apa.gov.eg,
+  nmtp.info; 403 bot walls: portvancouver.com, ocpgroup.ma. GATS key still missing, so US legs
+  are FAOSTAT 2024.
+- **Verified:** `node scripts/agri/flows.mjs` 62 values, 0 mismatches, 0 flags; `npm test`
+  green (validate, 17 unit tests, smoke); agri screenshots reviewed at 1440 and 390 px.
+
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.

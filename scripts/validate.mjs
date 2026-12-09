@@ -154,6 +154,9 @@ function validateLng(D) {
     requireFields(w, l, ['id', 'exporter', 'title', 'mt2025', 'path', 'via', 'days', 'why', 'status', 'statusText', 'source']);
     check(isNum(l.mt2025) && l.mt2025 >= 0, `${w}: mt2025 must be >= 0`);
     if (l.mt2026 != null) check(isNum(l.mt2026) && l.mt2026 >= 0, `${w}: mt2026 must be >= 0`);
+    if (l.estimate != null) check(l.estimate === true && l.kind === 'flow', `${w}: estimate must be true, on a flow leg`);
+    if (l.statusSource != null) check(isStr(l.statusSource), `${w}: statusSource must be a non-empty string`);
+    if (l.partner != null) check(isStr(l.partner), `${w}: partner must be a non-empty string`);
     inSet(w, l.status, LNG_STATUS, 'status');
     pathOk(`${w} path`, l.path);
     if (l.secondary) pathOk(`${w} secondary`, l.secondary);
@@ -549,9 +552,10 @@ export function agriRouter(D) {
 }
 
 // Pairs that must be cut off when their passages are closed, and routable when open. Checked only
-// when both hubs exist in the data (the seed file has no US Gulf hub yet).
+// when both hubs exist in the data. US Gulf → China also has a Suez route, which reaches Asia
+// through Bab-el-Mandeb, so the Red Sea has to be closed too for the cut-off to hold.
 const AGRI_CUTOFFS = [
-  { from: 'us-gulf', to: 'china-east', closed: ['panama', 'cape'], label: 'US Gulf → China with Panama and the Cape closed' },
+  { from: 'us-gulf', to: 'china-east', closed: ['panama', 'cape', 'redsea'], label: 'US Gulf → China with Panama, the Cape and the Red Sea closed' },
   { from: 'mesaieed', to: 'india', closed: ['hormuz'], label: 'Mesaieed → India with Hormuz closed' },
 ];
 
@@ -585,6 +589,7 @@ export function validateAgri(D) {
   });
 
   const hubById = new Map((D.hubs || []).map((h) => [h.id, h]));
+  const commoditiesOf = (h) => (Array.isArray(h.commodities) ? h.commodities : []);
   unique(`${F} hubs`, D.hubs || [], 'id');
   (D.hubs || []).forEach((h, i) => {
     const w = `${F} hubs[${i}] ${h.id}`;
@@ -593,7 +598,7 @@ export function validateAgri(D) {
     latLon(w, h);
     inSet(w, h.type, AGRI_HUB_TYPE, 'type');
     check(Array.isArray(h.commodities) && h.commodities.length > 0, `${w}: commodities must be a non-empty list`);
-    (h.commodities || []).forEach((c) => inSet(w, c, AGRI_COMMODITY, 'commodity'));
+    commoditiesOf(h).forEach((c) => inSet(w, c, AGRI_COMMODITY, 'commodity'));
     for (const [c, e] of Object.entries(h.exportsMt || {})) {
       inSet(`${w} exportsMt`, c, AGRI_COMMODITY, 'commodity');
       check(isNum(e?.mt) && e.mt >= 0 && Number.isInteger(e.year) && isStr(e.source), `${w} exportsMt.${c}: needs mt >= 0, integer year, source`);
@@ -628,6 +633,9 @@ export function validateAgri(D) {
       check(l.mt == null, `${w}: direction legs carry no mt`);
     }
     if (l.mt2026 != null) check(isNum(l.mt2026) && l.mt2026 >= 0, `${w}: mt2026 must be >= 0`);
+    if (l.estimate != null) check(l.estimate === true && l.kind === 'flow', `${w}: estimate must be true, on a flow leg`);
+    if (l.statusSource != null) check(isStr(l.statusSource), `${w}: statusSource must be a non-empty string`);
+    if (l.partner != null) check(isStr(l.partner), `${w}: partner must be a non-empty string`);
     const from = hubById.get(l.from), to = hubById.get(l.to);
     check(!!from, `${w}: from "${l.from}" is an unknown hub`);
     check(!!to, `${w}: to "${l.to}" is an unknown hub`);
@@ -710,7 +718,7 @@ export function validateAgri(D) {
     const R = agriRouter(D);
     for (const h of D.hubs || []) { const n = R.hubNode(h.id); check(n && n.nm < 600, `router: hub ${h.id} is ${n ? Math.round(n.nm) : '?'} nm from the nearest lane node`); }
     for (const a of (D.hubs || []).filter((h) => h.type === 'export')) {
-      for (const b of (D.hubs || []).filter((h) => h.type === 'import' && h.commodities.some((c) => a.commodities.includes(c)))) {
+      for (const b of (D.hubs || []).filter((h) => h.type === 'import' && commoditiesOf(h).some((c) => commoditiesOf(a).includes(c)))) {
         if (check(R.shortest(a.id, b.id, new Set()), `router: no route ${a.id} → ${b.id}`)) routable++;
       }
     }

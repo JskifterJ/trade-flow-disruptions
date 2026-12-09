@@ -1,11 +1,15 @@
 {
   "lastUpdated": "2026-12-09",
-  "notes": "Seed content for the page scaffold (Task 1): 6 hubs, 4 legs, 3 chokepoints, 2 events. Leg tonnages are FAOSTAT 2024 bilateral figures as published; Task 3 replaces legs and hubs with the full sourced set. Paths go through real ports and straits but are illustrative, not AIS tracks.",
+  "notes": "Hand-curated hubs and legs (Task 3). Each leg is one figure exactly as its source publishes it, with its year and whether the exporter or the importer reported it: Comex Stat 2025 (Brazil, per customs unit for exports, per origin country for fertiliser imports), Eurostat Comext 2025 (EU imports and exports), FAOSTAT Detailed Trade Matrix 2024 (US, Argentina, Australia, Canada, Ukraine; Russia mirror from the importer). Legs from country totals are drawn from the country's main export hub, and the source does not give the discharge port. Fertiliser legs carry tonnes only where an importer-side open source gives them; otherwise they show the main trade direction. Overland flows (US → Mexico corn by rail, intra-EU trade) are not drawn. Days at sea are the drawn path at 12–14 knots. Paths go through real ports and straits but are illustrative, not AIS tracks.",
   "sources": [
+    "Comex Stat, Ministry of Development, Industry, Trade and Services (MDIC), Brazil, 2025 data, CC BY-ND 3.0 (licence stated at https://www.gov.br/mdic/pt-br/assuntos/comercio-exterior/estatisticas/base-de-dados-bruta). Figures shown exactly as the API returns them, converted from kg to million tonnes and rounded; no sums or regroupings. https://comexstat.mdic.gov.br/",
+    "Eurostat Comext DS-045409, 2025 data. Reuse authorised with acknowledgement of the source (Eurostat copyright notice, https://ec.europa.eu/eurostat/web/main/help/copyright-notice); quantities converted from 100 kg to million tonnes. https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table",
     "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM",
     "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB",
+    "USGS Mineral Commodity Summaries 2026, Nitrogen (public domain), https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nitrogen.pdf",
     "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content",
-    "Gulf Times, 4 Mar 2026: Qatar's fertiliser plant goes offline, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline"
+    "Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline",
+    "USDA AMS Grain Transportation Report (public domain), https://www.ams.usda.gov/services/transportation-analysis/gtr"
   ],
   "points": {
     "santos": [
@@ -13,20 +17,425 @@
       -46.25,
       "Santos, Brazil"
     ],
+    "paranaguaPt": [
+      -25.62,
+      -48.15,
+      "Paranaguá, Brazil"
+    ],
+    "rioGrandePt": [
+      -32.3,
+      -51.9,
+      "Rio Grande, Brazil"
+    ],
+    "saoLuis": [
+      -2.3,
+      -44.1,
+      "São Luís (Itaqui), Brazil"
+    ],
+    "paraMouth": [
+      -0.4,
+      -47.9,
+      "Pará River mouth (Vila do Conde)"
+    ],
+    "capeSaoRoque": [
+      -3.8,
+      -34.2,
+      "Off Cape São Roque, Brazil"
+    ],
+    "abrolhos": [
+      -18,
+      -37.5,
+      "Off Abrolhos, Brazil"
+    ],
+    "caboFrio": [
+      -23.3,
+      -41.8,
+      "Off Cabo Frio, Brazil"
+    ],
+    "rosarioPt": [
+      -32.95,
+      -60.62,
+      "Rosario / Up-River ports, Argentina"
+    ],
+    "paranaDelta": [
+      -34.1,
+      -58.8,
+      "Paraná delta"
+    ],
+    "riverPlate": [
+      -35.2,
+      -55.5,
+      "Río de la Plata mouth"
+    ],
     "recife": [
-      -9.0,
+      -9,
       -33.8,
       "Off Recife"
     ],
     "capeVerde": [
-      15.0,
-      -22.0,
+      15,
+      -22,
       "Off Cape Verde"
     ],
+    "canariesW": [
+      28,
+      -19,
+      "West of the Canary Islands"
+    ],
+    "midAtl": [
+      10,
+      -35,
+      "Central Atlantic"
+    ],
     "iberia": [
-      37.0,
-      -12.0,
+      37,
+      -12,
       "Off Portugal"
+    ],
+    "finisterre": [
+      44,
+      -10,
+      "Off Cape Finisterre"
+    ],
+    "ushant": [
+      48.6,
+      -6,
+      "Ushant"
+    ],
+    "channel": [
+      50.2,
+      -1,
+      "English Channel"
+    ],
+    "dover": [
+      51.05,
+      1.55,
+      "Strait of Dover"
+    ],
+    "rotterdamPt": [
+      51.98,
+      3.95,
+      "Rotterdam / Europoort, Netherlands"
+    ],
+    "rouenPt": [
+      49.5,
+      0,
+      "Seine estuary (for Rouen), France"
+    ],
+    "northSea": [
+      58,
+      3.5,
+      "North Sea"
+    ],
+    "skagerrak": [
+      57.9,
+      8,
+      "Skagerrak"
+    ],
+    "kattegat": [
+      57.4,
+      11.2,
+      "Kattegat"
+    ],
+    "oresund": [
+      55.6,
+      12.75,
+      "Øresund"
+    ],
+    "balticS": [
+      55,
+      14.6,
+      "Southern Baltic"
+    ],
+    "balticE": [
+      55.9,
+      19.6,
+      "Eastern Baltic"
+    ],
+    "gulfFinland": [
+      59.7,
+      23.2,
+      "Gulf of Finland"
+    ],
+    "stPetePt": [
+      59.9,
+      29.8,
+      "St Petersburg, Russia"
+    ],
+    "ustLugaPt": [
+      59.72,
+      28.2,
+      "Ust-Luga, Russia"
+    ],
+    "klaipedaPt": [
+      55.72,
+      21,
+      "Klaipėda, Lithuania"
+    ],
+    "casablancaPt": [
+      33.65,
+      -7.65,
+      "Casablanca, Morocco"
+    ],
+    "jorfPt": [
+      33.15,
+      -8.7,
+      "Jorf Lasfar, Morocco"
+    ],
+    "usGulfPt": [
+      28.9,
+      -89.4,
+      "Mississippi River mouth (Southwest Pass)"
+    ],
+    "nolaPt": [
+      29.9,
+      -90.05,
+      "New Orleans, Louisiana"
+    ],
+    "gom": [
+      25.5,
+      -88,
+      "Gulf of Mexico"
+    ],
+    "floridaS": [
+      24.2,
+      -81.5,
+      "Straits of Florida"
+    ],
+    "floridaStr": [
+      25,
+      -80,
+      "Straits of Florida (off Miami)"
+    ],
+    "floridaExit": [
+      26.8,
+      -79.6,
+      "Off Florida"
+    ],
+    "atlW": [
+      30.5,
+      -76,
+      "Western Atlantic"
+    ],
+    "natl": [
+      40,
+      -40,
+      "North Atlantic"
+    ],
+    "yucatan": [
+      21.5,
+      -86,
+      "Yucatán Channel"
+    ],
+    "carib": [
+      13.5,
+      -79,
+      "Caribbean Sea"
+    ],
+    "caribE": [
+      13,
+      -68,
+      "Caribbean, north of Curaçao"
+    ],
+    "grenadaPass": [
+      11.6,
+      -61,
+      "Grenada–Tobago passage"
+    ],
+    "dragonsMouth": [
+      10.75,
+      -61.75,
+      "Dragon's Mouth, Trinidad"
+    ],
+    "pointLisasPt": [
+      10.4,
+      -61.55,
+      "Point Lisas, Trinidad"
+    ],
+    "veracruzPt": [
+      19.25,
+      -96.05,
+      "Veracruz, Mexico"
+    ],
+    "colon": [
+      9.35,
+      -79.92,
+      "Colón (Panama Canal, Atlantic side)"
+    ],
+    "panamaPac": [
+      8,
+      -79.5,
+      "Panama Canal, Pacific side"
+    ],
+    "pacE": [
+      10,
+      -100,
+      "Eastern Pacific"
+    ],
+    "offBaja": [
+      24,
+      -115,
+      "Off Baja California"
+    ],
+    "pacN": [
+      25,
+      -150,
+      "North Pacific"
+    ],
+    "pacNW": [
+      40,
+      -160,
+      "North Pacific (great-circle track)"
+    ],
+    "vancouverPt": [
+      49.28,
+      -123.15,
+      "Vancouver, Canada"
+    ],
+    "haro": [
+      48.3,
+      -123.3,
+      "Haro Strait"
+    ],
+    "juanDeFuca": [
+      48.3,
+      -124.6,
+      "Strait of Juan de Fuca"
+    ],
+    "pnwPt": [
+      46.25,
+      -124.2,
+      "Columbia River mouth"
+    ],
+    "kyushuS": [
+      30.2,
+      131.6,
+      "South of Kyushu, Japan"
+    ],
+    "tokyo": [
+      35.3,
+      139.9,
+      "Tokyo Bay, Japan"
+    ],
+    "busanPt": [
+      35,
+      129.1,
+      "Busan, Korea"
+    ],
+    "ecs": [
+      29.5,
+      123.5,
+      "East China Sea"
+    ],
+    "yellowSea": [
+      34.5,
+      124,
+      "Yellow Sea"
+    ],
+    "qingdaoPt": [
+      35.95,
+      120.55,
+      "Qingdao, China"
+    ],
+    "shanghai": [
+      30.8,
+      122.3,
+      "Shanghai / Ningbo-Zhoushan, China"
+    ],
+    "taiwanStr": [
+      24,
+      119.6,
+      "Taiwan Strait"
+    ],
+    "philSea": [
+      15,
+      128,
+      "Philippine Sea"
+    ],
+    "scs": [
+      10,
+      112,
+      "South China Sea"
+    ],
+    "karimata": [
+      -2,
+      108.6,
+      "Karimata Strait"
+    ],
+    "sunda": [
+      -6,
+      105.8,
+      "Sunda Strait"
+    ],
+    "javaW": [
+      -5.75,
+      106.3,
+      "Off Banten, Java"
+    ],
+    "jakartaPt": [
+      -5.95,
+      106.88,
+      "Jakarta (Tanjung Priok), Indonesia"
+    ],
+    "caiMepPt": [
+      10.3,
+      107.05,
+      "Cai Mep / Vung Tau, Vietnam"
+    ],
+    "singapore": [
+      1.25,
+      104,
+      "Singapore Strait"
+    ],
+    "malacca": [
+      2.5,
+      101,
+      "Strait of Malacca"
+    ],
+    "aceh": [
+      5.8,
+      95,
+      "Off Aceh"
+    ],
+    "sriLanka": [
+      5.6,
+      80.6,
+      "South of Sri Lanka"
+    ],
+    "sumatraW": [
+      -3,
+      95,
+      "West of Sumatra"
+    ],
+    "kwinanaPt": [
+      -32.15,
+      115.6,
+      "Kwinana / Fremantle, Australia"
+    ],
+    "nwCape": [
+      -22,
+      112.5,
+      "Off North West Cape, Australia"
+    ],
+    "lombok": [
+      -8.7,
+      115.7,
+      "Lombok Strait"
+    ],
+    "makassar": [
+      -2,
+      118,
+      "Makassar Strait"
+    ],
+    "celebes": [
+      3.5,
+      122,
+      "Celebes Sea"
+    ],
+    "sangihe": [
+      5,
+      126.2,
+      "South of Mindanao"
     ],
     "gibraltar": [
       35.95,
@@ -35,58 +444,53 @@
     ],
     "alboran": [
       36.2,
-      -2.0,
+      -2,
       "Alboran Sea"
     ],
     "balearicS": [
       37.8,
-      3.0,
+      3,
       "South of the Balearics"
+    ],
+    "tarragonaPt": [
+      41,
+      1.35,
+      "Tarragona, Spain"
     ],
     "sicily": [
       37.3,
       11.5,
       "Strait of Sicily"
     ],
+    "medE": [
+      33.5,
+      27,
+      "Eastern Mediterranean"
+    ],
+    "kythira": [
+      35.9,
+      23.3,
+      "Kythira Strait"
+    ],
     "alexandria": [
       31.25,
       29.75,
       "Alexandria, Egypt"
     ],
-    "capeS": [
-      -36.0,
-      20.0,
-      "Cape of Good Hope"
-    ],
-    "sunda": [
-      -6.0,
-      105.8,
-      "Sunda Strait"
-    ],
-    "karimata": [
-      -2.0,
-      108.6,
-      "Karimata Strait"
-    ],
-    "scs": [
-      10.0,
-      112.0,
-      "South China Sea"
-    ],
-    "taiwanStr": [
-      24.0,
-      119.6,
-      "Taiwan Strait"
-    ],
-    "shanghai": [
-      30.8,
-      122.3,
-      "Shanghai / Ningbo-Zhoushan, China"
-    ],
     "novorossiysk": [
       44.6,
       37.9,
       "Novorossiysk, Russia"
+    ],
+    "chornomorskPt": [
+      46.2,
+      30.9,
+      "Odesa / Chornomorsk, Ukraine"
+    ],
+    "constantaPt": [
+      44.1,
+      28.8,
+      "Constanța, Romania"
     ],
     "bosporus": [
       41.2,
@@ -95,7 +499,7 @@
     ],
     "marmaraSea": [
       40.75,
-      28.0,
+      28,
       "Sea of Marmara"
     ],
     "dardanelles": [
@@ -105,7 +509,7 @@
     ],
     "aegean": [
       38.8,
-      25.0,
+      25,
       "Aegean Sea"
     ],
     "kasos": [
@@ -113,25 +517,120 @@
       26.9,
       "Kasos Strait"
     ],
-    "mesaieed": [
-      25.0,
-      51.7,
-      "Mesaieed, Qatar"
+    "lyciaS": [
+      35.3,
+      30,
+      "South of Lycia, Türkiye"
     ],
-    "gulfC": [
-      26.3,
-      53.5,
-      "Central Persian Gulf"
+    "cyprusN": [
+      35.85,
+      33.4,
+      "Between Cyprus and Anamur"
+    ],
+    "mersinPt": [
+      36.7,
+      34.75,
+      "Mersin, Türkiye"
+    ],
+    "portSaid": [
+      31.6,
+      32.3,
+      "Port Said"
+    ],
+    "suez": [
+      30.58,
+      32.27,
+      "Suez Canal"
+    ],
+    "jeddahPt": [
+      21.45,
+      39.05,
+      "Jeddah, Saudi Arabia"
+    ],
+    "redSea": [
+      20,
+      38.5,
+      "Red Sea"
+    ],
+    "babelmandeb": [
+      12.6,
+      43.4,
+      "Bab-el-Mandeb"
+    ],
+    "gulfAden": [
+      12.6,
+      47,
+      "Gulf of Aden"
+    ],
+    "arabSea": [
+      18,
+      63,
+      "Arabian Sea"
+    ],
+    "somalia": [
+      2,
+      53,
+      "Off Somalia"
+    ],
+    "mozChannel": [
+      -12,
+      44,
+      "Mozambique Channel"
+    ],
+    "mozSouth": [
+      -25,
+      36.5,
+      "Off southern Mozambique"
+    ],
+    "capeS": [
+      -36,
+      20,
+      "Cape of Good Hope"
+    ],
+    "qalhat": [
+      22.7,
+      59.38,
+      "Qalhat (Sur), Oman"
+    ],
+    "gulfOman": [
+      24.6,
+      58.6,
+      "Gulf of Oman"
     ],
     "hormuz": [
       26.57,
       56.25,
       "Strait of Hormuz"
     ],
-    "gulfOman": [
-      24.6,
-      58.6,
-      "Gulf of Oman"
+    "gulfC": [
+      26.3,
+      53.5,
+      "Central Persian Gulf"
+    ],
+    "mesaieed": [
+      25,
+      51.7,
+      "Mesaieed, Qatar"
+    ],
+    "jubailPt": [
+      27.1,
+      49.75,
+      "Jubail, Saudi Arabia"
+    ],
+    "rasAlKhairPt": [
+      27.55,
+      49.35,
+      "Ras Al-Khair, Saudi Arabia"
+    ],
+    "ruwaisPt": [
+      24.2,
+      52.65,
+      "Ruwais, UAE"
+    ],
+    "iranPt": [
+      29.95,
+      49.15,
+      "Bandar Imam Khomeini, Iran"
     ],
     "kandla": [
       22.8,
@@ -147,8 +646,8 @@
       "lon": 56.25,
       "why": "Gulf urea, ammonia, sulphur and phosphate exports leave through it; FAO puts the Gulf at 30–35% of world urea exports in recent years.",
       "status2026": "halted",
-      "statusText": "Effectively closed to Gulf exports since 28 Feb 2026.",
-      "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
+      "statusText": "Effectively closed to Gulf exports since 28 Feb 2026, with a brief reopening from 18 Jun until fighting resumed in mid-July; Gulf fertiliser shipments were still largely halted in September.",
+      "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz"
     },
     {
       "id": "turkish",
@@ -157,17 +656,67 @@
       "lon": 29.07,
       "why": "The only sea exit for grain loaded in Russian, Ukrainian, Romanian and Bulgarian Black Sea ports.",
       "status2026": "normal",
-      "statusText": "Open to commercial traffic (seed text; the 2026 status is sourced in a later step).",
-      "source": "IMF PortWatch chokepoint list (attribution IMF PortWatch), https://portwatch.imf.org/"
+      "statusText": "Open. The risk is in the Black Sea north of it: Novorossiysk's grain terminals were hit on 12 Aug 2026 and shipowners suspended calls at Ukrainian ports from 23 Jul.",
+      "source": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port ; Al-Monitor, Jul 2026, https://www.al-monitor.com/originals/2026/07/shipowners-halt-vessel-calls-farm-exports-ukraines-black-sea-ports-minister-says ; Baird Maritime (Reuters), 26 Nov 2026, https://www.bairdmaritime.com/security/incidents/acts-of-war/russia-attacks-two-foreign-grain-vessels-near-ukraines-odessa"
     },
     {
       "id": "cape",
       "name": "Cape of Good Hope",
       "lat": -35.5,
-      "lon": 20.0,
+      "lon": 20,
       "why": "Brazil's soy and corn to China and South-East Asia sail round the Cape: there is no canal on that route.",
       "status2026": "normal",
-      "statusText": "Open (seed text; the 2026 status is sourced in a later step).",
+      "statusText": "Open. From late July 2026 China-bound US Gulf soybeans sail this way instead of through Panama.",
+      "source": "USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
+    },
+    {
+      "id": "panama",
+      "name": "Panama Canal",
+      "lat": 9.08,
+      "lon": -79.68,
+      "why": "US Gulf corn and soybeans for Japan, Korea and China cross it; the alternative is the Cape of Good Hope.",
+      "status2026": "disrupted",
+      "statusText": "El Niño drought at Panama: Neopanamax draft cut in steps from 3 Jul 2026 and daily slots cut to 32 from 15 Sep; eased again on 9 Nov.",
+      "source": "Panama Canal Authority, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
+    },
+    {
+      "id": "suez",
+      "name": "Suez Canal",
+      "lat": 30.58,
+      "lon": 32.27,
+      "why": "Black Sea and European grain bound for the Red Sea, the Gulf and Asia passes it.",
+      "status2026": "disrupted",
+      "statusText": "Open, but the Red Sea beyond it is under renewed Houthi threat since March 2026.",
+      "source": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/"
+    },
+    {
+      "id": "redsea",
+      "name": "Bab-el-Mandeb / Red Sea",
+      "lat": 12.6,
+      "lon": 43.4,
+      "why": "The southern exit of the Suez route to India and Asia.",
+      "status2026": "disrupted",
+      "statusText": "Houthi threats to shipping returned in March 2026 after a lull from November 2025.",
+      "source": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/"
+    },
+    {
+      "id": "malacca",
+      "name": "Strait of Malacca",
+      "lat": 2.5,
+      "lon": 101,
+      "why": "Grain from the Suez route to East Asia passes it.",
+      "status2026": "normal",
+      "statusText": "Open.",
+      "source": "IMF PortWatch chokepoint list (attribution IMF PortWatch), https://portwatch.imf.org/"
+    },
+    {
+      "id": "gibraltar",
+      "name": "Strait of Gibraltar",
+      "lat": 35.95,
+      "lon": -5.6,
+      "why": "Atlantic grain for the Mediterranean, and Black Sea grain for the Atlantic, passes it.",
+      "status2026": "normal",
+      "statusText": "Open.",
       "source": "IMF PortWatch chokepoint list (attribution IMF PortWatch), https://portwatch.imf.org/"
     }
   ],
@@ -184,7 +733,154 @@
         "corn"
       ],
       "note": "Latin America's largest port and Brazil's biggest grain and soy terminal cluster.",
-      "source": "Autoridade Portuária de Santos, https://www.portodesantos.com.br/"
+      "source": "Autoridade Portuária de Santos, https://www.portodesantos.com.br/",
+      "exportsMt": {
+        "soy": {
+          "mt": 34.57,
+          "year": 2025,
+          "label": "soybean exports cleared here",
+          "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, customs unit 0817800 PORTO DE SANTOS, all destinations)"
+        },
+        "corn": {
+          "mt": 14.68,
+          "year": 2025,
+          "label": "corn exports cleared here",
+          "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1005.90.10, customs unit 0817800 PORTO DE SANTOS, all destinations)"
+        }
+      }
+    },
+    {
+      "id": "paranagua",
+      "name": "Paranaguá",
+      "country": "Brazil",
+      "lat": -25.5,
+      "lon": -48.52,
+      "type": "export",
+      "commodities": [
+        "soy"
+      ],
+      "note": "Paraná state's port; ships soy and corn from Paraná, Mato Grosso do Sul and Paraguay.",
+      "source": "Portos do Paraná, https://www.portosdoparana.pr.gov.br/",
+      "exportsMt": {
+        "soy": {
+          "mt": 14.45,
+          "year": 2025,
+          "label": "soybean exports cleared here",
+          "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, customs unit 0917800 PORTO DE PARANAGUA, all destinations)"
+        }
+      }
+    },
+    {
+      "id": "rio-grande",
+      "name": "Rio Grande",
+      "country": "Brazil",
+      "lat": -32.1,
+      "lon": -52.08,
+      "type": "export",
+      "commodities": [
+        "soy"
+      ],
+      "note": "Brazil's southernmost deep-water port, for Rio Grande do Sul's soy.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, customs unit 1017700 PORTO DE RIO GRANDE, all destinations)",
+      "exportsMt": {
+        "soy": {
+          "mt": 8.65,
+          "year": 2025,
+          "label": "soybean exports cleared here",
+          "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, customs unit 1017700 PORTO DE RIO GRANDE, all destinations)"
+        }
+      }
+    },
+    {
+      "id": "itaqui",
+      "name": "São Luís (Itaqui)",
+      "country": "Brazil",
+      "lat": -2.57,
+      "lon": -44.37,
+      "type": "export",
+      "commodities": [
+        "soy"
+      ],
+      "note": "Northern \"Arco Norte\" port for soy from Maranhão, Tocantins, Piauí and Mato Grosso; its customs unit is IRF São Luís.",
+      "source": "Porto do Itaqui (EMAP), https://www.portodoitaqui.com/",
+      "exportsMt": {
+        "soy": {
+          "mt": 15.85,
+          "year": 2025,
+          "label": "soybean exports cleared here",
+          "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, customs unit 0317903 IRF SAO LUIS, all destinations)"
+        }
+      }
+    },
+    {
+      "id": "barcarena",
+      "name": "Barcarena (Vila do Conde)",
+      "country": "Brazil",
+      "lat": -1.53,
+      "lon": -48.75,
+      "type": "export",
+      "commodities": [
+        "soy",
+        "corn"
+      ],
+      "note": "Arco Norte terminals on the Pará River, fed by barges from Mato Grosso; cleared by Belém customs (ALF Belém).",
+      "source": "Companhia Docas do Pará, https://www.cdp.com.br/",
+      "exportsMt": {
+        "soy": {
+          "mt": 9.27,
+          "year": 2025,
+          "label": "soybean exports cleared here",
+          "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, customs unit 0217800 ALF - BELÉM, all destinations)"
+        },
+        "corn": {
+          "mt": 6.76,
+          "year": 2025,
+          "label": "corn exports cleared here",
+          "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1005.90.10, customs unit 0217800 ALF - BELÉM, all destinations)"
+        }
+      }
+    },
+    {
+      "id": "us-gulf",
+      "name": "US Gulf (Mississippi River)",
+      "country": "United States",
+      "lat": 29.3,
+      "lon": -89.6,
+      "type": "export",
+      "commodities": [
+        "soy",
+        "corn"
+      ],
+      "note": "Elevators on the lower Mississippi below Baton Rouge load most US corn and soybean exports; barges bring the crop from the Midwest.",
+      "source": "USDA AMS Grain Transportation Report (public domain), https://www.ams.usda.gov/services/transportation-analysis/gtr"
+    },
+    {
+      "id": "us-pnw",
+      "name": "US Pacific Northwest",
+      "country": "United States",
+      "lat": 46.15,
+      "lon": -123.4,
+      "type": "export",
+      "commodities": [
+        "corn",
+        "wheat"
+      ],
+      "note": "Columbia River and Puget Sound elevators; the short route to Japan, Korea and China for wheat, corn and soy.",
+      "source": "USDA AMS Grain Transportation Report (public domain), https://www.ams.usda.gov/services/transportation-analysis/gtr"
+    },
+    {
+      "id": "rosario",
+      "name": "Rosario (Up-River)",
+      "country": "Argentina",
+      "lat": -32.95,
+      "lon": -60.64,
+      "type": "export",
+      "commodities": [
+        "soy",
+        "corn"
+      ],
+      "note": "The Gran Rosario cluster on the Paraná River crushes and ships most of Argentina's grain and oilseeds; ships sail down the river to the Río de la Plata.",
+      "source": "Bolsa de Comercio de Rosario, https://www.bcr.com.ar/"
     },
     {
       "id": "novorossiysk",
@@ -200,6 +896,81 @@
       "source": "Port of Novorossiysk (NCSP), https://www.nmtp.info/en/"
     },
     {
+      "id": "chornomorsk",
+      "name": "Odesa / Chornomorsk / Pivdennyi",
+      "country": "Ukraine",
+      "lat": 46.3,
+      "lon": 30.66,
+      "type": "export",
+      "commodities": [
+        "corn",
+        "wheat"
+      ],
+      "note": "Ukraine's three Greater Odesa ports, which ship most of its seaborne grain.",
+      "source": "Ukrainian Sea Ports Authority, https://www.uspa.gov.ua/en/"
+    },
+    {
+      "id": "constanta",
+      "name": "Constanța",
+      "country": "Romania",
+      "lat": 44.17,
+      "lon": 28.66,
+      "type": "export",
+      "commodities": [
+        "wheat"
+      ],
+      "note": "The EU's main Black Sea port; ships Romanian and Bulgarian grain and some Ukrainian grain that arrives via the Danube.",
+      "source": "Port of Constanța, https://www.portofconstantza.com/"
+    },
+    {
+      "id": "rouen",
+      "name": "Rouen",
+      "country": "France",
+      "lat": 49.44,
+      "lon": 1.1,
+      "type": "export",
+      "commodities": [
+        "wheat"
+      ],
+      "note": "Western Europe's largest grain export port, on the Seine.",
+      "source": "HAROPA Port, https://www.haropaport.com/en"
+    },
+    {
+      "id": "vancouver",
+      "name": "Vancouver",
+      "country": "Canada",
+      "lat": 49.29,
+      "lon": -123.11,
+      "type": "export",
+      "commodities": [
+        "wheat",
+        "fert"
+      ],
+      "note": "Canada's Pacific gateway for Prairie grain and Saskatchewan potash.",
+      "source": "Port of Vancouver, https://www.portvancouver.com/",
+      "exportsMt": {
+        "fert": {
+          "mt": 22.88,
+          "year": 2024,
+          "label": "Canada, potassium chloride exports (country total)",
+          "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Canada, potassium chloride (MOP) exports)"
+        }
+      }
+    },
+    {
+      "id": "kwinana",
+      "name": "Kwinana",
+      "country": "Australia",
+      "lat": -32.2,
+      "lon": 115.77,
+      "type": "export",
+      "commodities": [
+        "wheat"
+      ],
+      "note": "Western Australia's main grain terminal near Perth.",
+      "source": "CBH Group, https://www.cbh.com.au/"
+    },
+    {
       "id": "mesaieed",
       "name": "Mesaieed (QAFCO)",
       "country": "Qatar",
@@ -210,14 +981,202 @@
         "fert"
       ],
       "note": "Home of QAFCO, one of the world's largest single-site urea producers.",
+      "source": "QAFCO, https://www.qafco.qa/",
       "exportsMt": {
         "fert": {
           "mt": 5.36,
           "year": 2024,
+          "label": "Qatar, urea exports (country total)",
           "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Qatar, urea exports)"
         }
-      },
-      "source": "QAFCO, https://www.qafco.qa/"
+      }
+    },
+    {
+      "id": "jubail",
+      "name": "Jubail",
+      "country": "Saudi Arabia",
+      "lat": 27,
+      "lon": 49.66,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Saudi Arabia's Gulf-coast industrial city, with the kingdom's main urea and ammonia plants.",
+      "source": "SABIC Agri-Nutrients, https://www.sabic-agrinutrients.com/",
+      "exportsMt": {
+        "fert": {
+          "mt": 4.44,
+          "year": 2024,
+          "label": "Saudi Arabia, urea exports (country total)",
+          "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Saudi Arabia, urea exports)"
+        }
+      }
+    },
+    {
+      "id": "ras-al-khair",
+      "name": "Ras Al-Khair",
+      "country": "Saudi Arabia",
+      "lat": 27.5,
+      "lon": 49.23,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Ma'aden's phosphate complex and export port on the Gulf coast.",
+      "source": "Ma'aden, https://www.maaden.com.sa/",
+      "exportsMt": {
+        "fert": {
+          "mt": 3.9,
+          "year": 2024,
+          "label": "Saudi Arabia, DAP exports (country total)",
+          "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Saudi Arabia, diammonium phosphate exports)"
+        }
+      }
+    },
+    {
+      "id": "sur",
+      "name": "Sur",
+      "country": "Oman",
+      "lat": 22.57,
+      "lon": 59.53,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Urea plants on Oman's Arabian Sea coast, outside the Strait of Hormuz.",
+      "source": "OMIFCO, https://www.omifco.com/",
+      "exportsMt": {
+        "fert": {
+          "mt": 3.49,
+          "year": 2024,
+          "label": "Oman, urea exports (country total)",
+          "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Oman, urea exports)"
+        }
+      }
+    },
+    {
+      "id": "ruwais",
+      "name": "Ruwais",
+      "country": "United Arab Emirates",
+      "lat": 24.11,
+      "lon": 52.73,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Abu Dhabi's urea and ammonia plant, inside the Strait of Hormuz. No leg is drawn: FAOSTAT reports almost no UAE urea exports, and no publishable bilateral figure exists.",
+      "source": "Fertiglobe, https://www.fertiglobe.com/"
+    },
+    {
+      "id": "st-petersburg",
+      "name": "St Petersburg",
+      "country": "Russia",
+      "lat": 59.88,
+      "lon": 30.21,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Baltic potash terminal for Russian potash; since 2022 Belarusian potash also leaves through Russian Baltic ports.",
+      "source": "Uralkali, https://www.uralkali.com/ ; LRT, 31 Jan 2022, https://www.lrt.lt/en/news-in-english/19/1601980/belaruskali-to-wrap-up-cargo-shipments-across-lithuania-at-midnight",
+      "exportsMt": {
+        "fert": {
+          "mt": 16,
+          "year": 2024,
+          "label": "Russia, potassium chloride exports (country total)",
+          "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Russian Federation, potassium chloride (MOP) exports)"
+        }
+      }
+    },
+    {
+      "id": "ust-luga",
+      "name": "Ust-Luga",
+      "country": "Russia",
+      "lat": 59.68,
+      "lon": 28.4,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Baltic port near EuroChem's Kingisepp nitrogen and phosphate plants.",
+      "source": "EuroChem, https://www.eurochemgroup.com/",
+      "exportsMt": {
+        "fert": {
+          "mt": 10.61,
+          "year": 2024,
+          "label": "Russia, urea exports (country total)",
+          "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Russian Federation, urea exports)"
+        }
+      }
+    },
+    {
+      "id": "klaipeda",
+      "name": "Klaipėda",
+      "country": "Lithuania",
+      "lat": 55.71,
+      "lon": 21.12,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Once Belarus's potash outlet: Lithuania ended the rail transit of Belaruskali potash to Klaipėda on 1 Feb 2022, and it now goes through Russian ports. No leg is drawn.",
+      "source": "LRT, 31 Jan 2022, https://www.lrt.lt/en/news-in-english/19/1601980/belaruskali-to-wrap-up-cargo-shipments-across-lithuania-at-midnight"
+    },
+    {
+      "id": "jorf-lasfar",
+      "name": "Jorf Lasfar",
+      "country": "Morocco",
+      "lat": 33.12,
+      "lon": -8.64,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "OCP's phosphate fertiliser complex and port; Morocco is the largest DAP and MAP exporter.",
+      "source": "OCP Group, https://www.ocpgroup.ma/",
+      "exportsMt": {
+        "fert": {
+          "mt": 7.83,
+          "year": 2024,
+          "label": "Morocco, DAP exports (country total)",
+          "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Morocco, diammonium phosphate exports)"
+        }
+      }
+    },
+    {
+      "id": "point-lisas",
+      "name": "Point Lisas",
+      "country": "Trinidad and Tobago",
+      "lat": 10.4,
+      "lon": -61.48,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Trinidad's ammonia and urea estate, the largest ammonia exporter by FAOSTAT 2024.",
+      "source": "USGS Mineral Commodity Summaries 2026, Nitrogen (public domain), https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nitrogen.pdf",
+      "exportsMt": {
+        "fert": {
+          "mt": 3.94,
+          "year": 2024,
+          "label": "Trinidad and Tobago, ammonia exports (country total)",
+          "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Trinidad and Tobago, anhydrous ammonia exports)"
+        }
+      }
+    },
+    {
+      "id": "china-north",
+      "name": "Qingdao / Dalian / Tianjin",
+      "country": "China",
+      "lat": 36.07,
+      "lon": 120.32,
+      "type": "import",
+      "commodities": [
+        "soy",
+        "wheat"
+      ],
+      "note": "North China's crushing and milling ports on the Yellow Sea and Bohai.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (China, mainland imports of soya beans and wheat)"
     },
     {
       "id": "china-east",
@@ -229,10 +1188,63 @@
       "commodities": [
         "soy",
         "corn",
-        "wheat"
+        "fert"
       ],
       "note": "East China's crushing and feed belt along the Yangtze delta.",
-      "source": "Shanghai International Port Group, https://www.portshanghai.com.cn/en/"
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (China, mainland imports of soya beans and maize)"
+    },
+    {
+      "id": "japan",
+      "name": "Tokyo Bay / Kashima",
+      "country": "Japan",
+      "lat": 35.45,
+      "lon": 139.8,
+      "type": "import",
+      "commodities": [
+        "corn",
+        "wheat"
+      ],
+      "note": "Japan imports almost all its feed corn and most of its wheat.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to Japan, maize (corn), exporter-reported)"
+    },
+    {
+      "id": "korea",
+      "name": "Busan / Incheon",
+      "country": "South Korea",
+      "lat": 35.1,
+      "lon": 129.04,
+      "type": "import",
+      "commodities": [
+        "corn"
+      ],
+      "note": "Korea's feed mills import corn from the US, South America and the Black Sea.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to Republic of Korea, maize (corn), exporter-reported)"
+    },
+    {
+      "id": "se-asia",
+      "name": "Jakarta (Tanjung Priok)",
+      "country": "Indonesia",
+      "lat": -6.1,
+      "lon": 106.88,
+      "type": "import",
+      "commodities": [
+        "wheat"
+      ],
+      "note": "Indonesia's main wheat import gateway, for its flour and noodle mills.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Australia exports to Indonesia, wheat, exporter-reported)"
+    },
+    {
+      "id": "vietnam",
+      "name": "Cai Mep / Phu My",
+      "country": "Vietnam",
+      "lat": 10.5,
+      "lon": 107.03,
+      "type": "import",
+      "commodities": [
+        "corn"
+      ],
+      "note": "Southern Vietnam's deep-water ports, for feed corn.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Argentina exports to Viet Nam, maize (corn), exporter-reported)"
     },
     {
       "id": "egypt",
@@ -249,6 +1261,85 @@
       "source": "Alexandria Port Authority, https://www.apa.gov.eg/"
     },
     {
+      "id": "turkey",
+      "name": "Mersin / İskenderun",
+      "country": "Türkiye",
+      "lat": 36.78,
+      "lon": 34.64,
+      "type": "import",
+      "commodities": [
+        "wheat"
+      ],
+      "note": "Türkiye imports Black Sea wheat for its flour and pasta mills, which export much of their output.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Türkiye imports from Russian Federation, wheat, importer-reported)"
+    },
+    {
+      "id": "veracruz",
+      "name": "Veracruz",
+      "country": "Mexico",
+      "lat": 19.2,
+      "lon": -96.13,
+      "type": "import",
+      "commodities": [
+        "corn"
+      ],
+      "note": "Mexico is the largest buyer of US corn (25.33 Mt in 2024, FAOSTAT, US-reported), but most of it crosses the border by rail, so no sea leg is drawn.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to Mexico, maize (corn), exporter-reported)"
+    },
+    {
+      "id": "rotterdam",
+      "name": "Rotterdam",
+      "country": "Netherlands",
+      "lat": 51.95,
+      "lon": 4.05,
+      "type": "import",
+      "commodities": [
+        "soy",
+        "fert"
+      ],
+      "note": "The EU's largest port and a hub for soybeans and fertiliser bound for north-west Europe.",
+      "source": "Port of Rotterdam, https://www.portofrotterdam.com/en"
+    },
+    {
+      "id": "spain",
+      "name": "Tarragona",
+      "country": "Spain",
+      "lat": 41.1,
+      "lon": 1.23,
+      "type": "import",
+      "commodities": [
+        "corn"
+      ],
+      "note": "Spain is the EU's largest corn importer, for its livestock sector; Tarragona is one of its main grain ports.",
+      "source": "Port de Tarragona, https://www.porttarragona.cat/en/"
+    },
+    {
+      "id": "saudi",
+      "name": "Jeddah",
+      "country": "Saudi Arabia",
+      "lat": 21.48,
+      "lon": 39.17,
+      "type": "import",
+      "commodities": [
+        "wheat"
+      ],
+      "note": "Saudi Arabia's Red Sea grain port.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Saudi Arabia imports from Russian Federation, wheat, importer-reported)"
+    },
+    {
+      "id": "iran",
+      "name": "Bandar Imam Khomeini",
+      "country": "Iran",
+      "lat": 30.43,
+      "lon": 49.08,
+      "type": "import",
+      "commodities": [
+        "corn"
+      ],
+      "note": "Iran's main grain import port, at the head of the Persian Gulf.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1005.90.10, partner Iran, customs unit 0817800 PORTO DE SANTOS; exporter-reported)"
+    },
+    {
       "id": "india",
       "name": "Kandla / Mundra",
       "country": "India",
@@ -260,6 +1351,45 @@
       ],
       "note": "India's west-coast ports on the Gulf of Kutch handle a large share of its fertiliser imports.",
       "source": "Deendayal Port Authority (Kandla), https://www.deendayalport.gov.in/"
+    },
+    {
+      "id": "paranagua-imp",
+      "name": "Paranaguá fertiliser terminals",
+      "country": "Brazil",
+      "lat": -25.52,
+      "lon": -48.48,
+      "type": "import",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Brazil's largest fertiliser import port. Brazil imported 14.06 Mt of potash and 8.33 Mt of urea in 2024 (FAOSTAT); the legs use Brazil's import figures for all ports.",
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Brazil MOP and urea imports); Portos do Paraná, https://www.portosdoparana.pr.gov.br/"
+    },
+    {
+      "id": "nola-imp",
+      "name": "New Orleans fertiliser terminals",
+      "country": "United States",
+      "lat": 29.95,
+      "lon": -90.07,
+      "type": "import",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Imported fertiliser is barged up the Mississippi to the Corn Belt. The US imported 5.10 Mt of urea and 2.07 Mt of ammonia in 2024 (FAOSTAT).",
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (US urea and ammonia imports)"
+    },
+    {
+      "id": "casablanca",
+      "name": "Casablanca",
+      "country": "Morocco",
+      "lat": 33.6,
+      "lon": -7.62,
+      "type": "import",
+      "commodities": [
+        "wheat"
+      ],
+      "note": "Morocco imports wheat to cover poor harvests; France is a main supplier.",
+      "source": "Eurostat Comext DS-045409, EU trade since 1988 by HS2-4-6 and CN8 (reuse with acknowledgement; 100 kg shown as Mt), https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table (France exports to Morocco, 2025, product 1001; exporter-reported)"
     }
   ],
   "legs": [
@@ -281,25 +1411,263 @@
       "via": [
         "cape"
       ],
-      "mt": 72.56,
+      "mt": 29.549,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 32–38",
+      "why": "The biggest single grain or oilseed flow on the sea is Brazilian soybeans for China's crushers. Comex Stat splits it by the customs unit that cleared the cargo; this is the Santos share. Brazil's other ports are separate legs. The source does not give the Chinese discharge port, so the line ends at one Chinese hub.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, partner China, customs unit 0817800 PORTO DE SANTOS; exporter-reported)"
+    },
+    {
+      "id": "paranagua-china-soy",
+      "commodity": "soy",
+      "kind": "flow",
+      "from": "paranagua",
+      "to": "china-north",
+      "path": [
+        "paranaguaPt",
+        "capeS",
+        "sunda",
+        "karimata",
+        "scs",
+        "taiwanStr",
+        "ecs",
+        "yellowSea",
+        "qingdaoPt"
+      ],
+      "via": [
+        "cape"
+      ],
+      "mt": 13.17,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 34–39",
+      "why": "Brazilian soybeans for China cleared at Paranaguá; one of five per-port legs of the Brazil → China soy trade. The source does not give the Chinese discharge port.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, partner China, customs unit 0917800 PORTO DE PARANAGUA; exporter-reported)"
+    },
+    {
+      "id": "itaqui-china-soy",
+      "commodity": "soy",
+      "kind": "flow",
+      "from": "itaqui",
+      "to": "china-north",
+      "path": [
+        "saoLuis",
+        "capeSaoRoque",
+        "capeS",
+        "sunda",
+        "karimata",
+        "scs",
+        "taiwanStr",
+        "ecs",
+        "yellowSea",
+        "qingdaoPt"
+      ],
+      "via": [
+        "cape"
+      ],
+      "mt": 13.105,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 36–42",
+      "why": "Brazilian soybeans for China cleared at São Luís (Itaqui); one of five per-port legs of the Brazil → China soy trade. The source does not give the Chinese discharge port.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, partner China, customs unit 0317903 IRF SAO LUIS; exporter-reported)"
+    },
+    {
+      "id": "rio-grande-china-soy",
+      "commodity": "soy",
+      "kind": "flow",
+      "from": "rio-grande",
+      "to": "china-east",
+      "path": [
+        "rioGrandePt",
+        "capeS",
+        "sunda",
+        "karimata",
+        "scs",
+        "taiwanStr",
+        "shanghai"
+      ],
+      "via": [
+        "cape"
+      ],
+      "mt": 8.364,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 32–38",
+      "why": "Brazilian soybeans for China cleared at Rio Grande; one of five per-port legs of the Brazil → China soy trade. The source does not give the Chinese discharge port.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, partner China, customs unit 1017700 PORTO DE RIO GRANDE; exporter-reported)"
+    },
+    {
+      "id": "barcarena-china-soy",
+      "commodity": "soy",
+      "kind": "flow",
+      "from": "barcarena",
+      "to": "china-east",
+      "path": [
+        "paraMouth",
+        "capeSaoRoque",
+        "capeS",
+        "sunda",
+        "karimata",
+        "scs",
+        "taiwanStr",
+        "shanghai"
+      ],
+      "via": [
+        "cape"
+      ],
+      "mt": 6.063,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 35–41",
+      "why": "Brazilian soybeans for China cleared at Belém customs (Vila do Conde, Barcarena); one of five per-port legs of the Brazil → China soy trade. The source does not give the Chinese discharge port.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1201.90.00, partner China, customs unit 0217800 ALF - BELÉM; exporter-reported)"
+    },
+    {
+      "id": "us-china-soy",
+      "commodity": "soy",
+      "kind": "flow",
+      "from": "us-gulf",
+      "to": "china-north",
+      "path": [
+        "usGulfPt",
+        "gom",
+        "yucatan",
+        "carib",
+        "colon",
+        "panamaPac",
+        "pacE",
+        "pacN",
+        "kyushuS",
+        "ecs",
+        "yellowSea",
+        "qingdaoPt"
+      ],
+      "via": [
+        "panama"
+      ],
+      "mt": 27.059,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "disrupted",
+      "statusText": "El Niño drought at Panama: Neopanamax draft cut in steps from 3 Jul 2026 and daily slots cut to 32 from 15 Sep; eased again on 9 Nov.",
+      "statusSource": "Panama Canal Authority, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
+      "days": "≈ 32–37",
+      "why": "US soybeans for China, the second-largest soy flow. FAOSTAT gives the US total for all ports; most of it loads in the Gulf and crosses Panama, the rest leaves the Pacific Northwest. US sales to China collapsed in 2025 during the tariff dispute, so the 2024 figure is the last full year.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to China, mainland, soya beans, exporter-reported)"
+    },
+    {
+      "id": "us-eu-soy",
+      "commodity": "soy",
+      "kind": "flow",
+      "from": "us-gulf",
+      "to": "rotterdam",
+      "partner": "EU-27",
+      "path": [
+        "usGulfPt",
+        "gom",
+        "floridaS",
+        "floridaStr",
+        "floridaExit",
+        "atlW",
+        "natl",
+        "ushant",
+        "channel",
+        "dover",
+        "rotterdamPt"
+      ],
+      "via": [],
+      "mt": 5.557,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 15–17",
+      "why": "EU-27 imports of US soybeans, all EU ports; drawn to Rotterdam. Europe crushes them for animal feed.",
+      "source": "Eurostat Comext DS-045409, EU trade since 1988 by HS2-4-6 and CN8 (reuse with acknowledgement; 100 kg shown as Mt), https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table (EU-27 imports from United States, 2025, product 1201; importer-reported)"
+    },
+    {
+      "id": "argentina-china-soy",
+      "commodity": "soy",
+      "kind": "flow",
+      "from": "rosario",
+      "to": "china-east",
+      "path": [
+        "rosarioPt",
+        "paranaDelta",
+        "riverPlate",
+        "capeS",
+        "sunda",
+        "karimata",
+        "scs",
+        "taiwanStr",
+        "shanghai"
+      ],
+      "via": [
+        "cape"
+      ],
+      "mt": 3.919,
       "year": 2024,
       "reported": "exporter",
       "status2026": "normal",
-      "statusText": "Flowing; Brazil remained China's main soy supplier.",
-      "days": "≈ 35–40",
-      "why": "The largest single grain or oilseed flow on the sea: Brazilian soybeans for China's crushers.",
-      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Brazil → China, soya beans, exporter-reported)"
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 34–39",
+      "why": "Argentina crushes most of its soybeans at home and ships meal and oil; whole beans for China are a smaller trade that leaves the Up-River ports around Rosario.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Argentina exports to China, mainland, soya beans, exporter-reported)"
+    },
+    {
+      "id": "brazil-iran-corn",
+      "commodity": "corn",
+      "kind": "flow",
+      "from": "santos",
+      "to": "iran",
+      "path": [
+        "santos",
+        "capeS",
+        "mozSouth",
+        "mozChannel",
+        "somalia",
+        "qalhat",
+        "gulfOman",
+        "hormuz",
+        "gulfC",
+        "iranPt"
+      ],
+      "via": [
+        "cape",
+        "hormuz"
+      ],
+      "mt": 4.477,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "disrupted",
+      "statusText": "Inbound through Hormuz: the strait has been effectively closed to normal traffic since 28 Feb 2026.",
+      "statusSource": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content",
+      "days": "≈ 25–29",
+      "why": "Iran is Brazil's biggest corn buyer. This is the share cleared at Santos; Paranaguá and other ports ship more.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1005.90.10, partner Iran, customs unit 0817800 PORTO DE SANTOS; exporter-reported)"
     },
     {
       "id": "brazil-egypt-corn",
       "commodity": "corn",
       "kind": "flow",
-      "from": "santos",
+      "from": "barcarena",
       "to": "egypt",
       "path": [
-        "santos",
-        "recife",
+        "paraMouth",
         "capeVerde",
+        "canariesW",
         "iberia",
         "gibraltar",
         "alboran",
@@ -307,15 +1675,224 @@
         "sicily",
         "alexandria"
       ],
+      "via": [
+        "gibraltar"
+      ],
+      "mt": 3.294,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 16–19",
+      "why": "Brazil's second-crop (safrinha) corn ships from July. The northern Arc ports are closest to Europe and North Africa; this is the share cleared by Belém customs (Vila do Conde, Barcarena).",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1005.90.10, partner Egypt, customs unit 0217800 ALF - BELÉM; exporter-reported)"
+    },
+    {
+      "id": "brazil-vietnam-corn",
+      "commodity": "corn",
+      "kind": "flow",
+      "from": "santos",
+      "to": "vietnam",
+      "path": [
+        "santos",
+        "capeS",
+        "sunda",
+        "karimata",
+        "caiMepPt"
+      ],
+      "via": [
+        "cape"
+      ],
+      "mt": 3.256,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 28–33",
+      "why": "Feed corn for Vietnam's livestock industry, cleared at Santos.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (exports 2025, NCM 1005.90.10, partner Vietnam, customs unit 0817800 PORTO DE SANTOS; exporter-reported)"
+    },
+    {
+      "id": "us-japan-corn",
+      "commodity": "corn",
+      "kind": "flow",
+      "from": "us-pnw",
+      "to": "japan",
+      "path": [
+        "pnwPt",
+        "tokyo"
+      ],
       "via": [],
-      "mt": 5.46,
+      "mt": 12.488,
       "year": 2024,
       "reported": "exporter",
       "status2026": "normal",
-      "statusText": "Flowing.",
-      "days": "≈ 18–22",
-      "why": "Brazil's second-crop (safrinha) corn ships from July and competes with Ukraine and the US for Egypt's feed demand.",
-      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Brazil → Egypt, maize, exporter-reported)"
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 12–14",
+      "why": "Japan is the largest buyer of US corn by sea. FAOSTAT gives the US total for all ports; cargoes load in both the Pacific Northwest and the Gulf. Drawn from the PNW.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to Japan, maize (corn), exporter-reported)"
+    },
+    {
+      "id": "us-korea-corn",
+      "commodity": "corn",
+      "kind": "flow",
+      "from": "us-gulf",
+      "to": "korea",
+      "path": [
+        "usGulfPt",
+        "gom",
+        "yucatan",
+        "carib",
+        "colon",
+        "panamaPac",
+        "pacE",
+        "pacN",
+        "kyushuS",
+        "busanPt"
+      ],
+      "via": [
+        "panama"
+      ],
+      "mt": 3.018,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "disrupted",
+      "statusText": "El Niño drought at Panama: Neopanamax draft cut in steps from 3 Jul 2026 and daily slots cut to 32 from 15 Sep; eased again on 9 Nov.",
+      "statusSource": "Panama Canal Authority, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
+      "days": "≈ 30–35",
+      "why": "US corn for South Korea's feed mills. US total for all ports; drawn from the Gulf through Panama.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to Republic of Korea, maize (corn), exporter-reported)"
+    },
+    {
+      "id": "us-spain-corn",
+      "commodity": "corn",
+      "kind": "flow",
+      "from": "us-gulf",
+      "to": "spain",
+      "path": [
+        "usGulfPt",
+        "gom",
+        "floridaS",
+        "floridaStr",
+        "floridaExit",
+        "atlW",
+        "natl",
+        "iberia",
+        "gibraltar",
+        "alboran",
+        "balearicS",
+        "tarragonaPt"
+      ],
+      "via": [
+        "gibraltar"
+      ],
+      "mt": 3.265,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 15–18",
+      "why": "Spain is the EU's largest corn importer; Spanish imports of US corn, all Spanish ports, drawn to Tarragona.",
+      "source": "Eurostat Comext DS-045409, EU trade since 1988 by HS2-4-6 and CN8 (reuse with acknowledgement; 100 kg shown as Mt), https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table (Spain imports from United States, 2025, product 1005; importer-reported)"
+    },
+    {
+      "id": "argentina-vietnam-corn",
+      "commodity": "corn",
+      "kind": "flow",
+      "from": "rosario",
+      "to": "vietnam",
+      "path": [
+        "rosarioPt",
+        "paranaDelta",
+        "riverPlate",
+        "capeS",
+        "sunda",
+        "karimata",
+        "caiMepPt"
+      ],
+      "via": [
+        "cape"
+      ],
+      "mt": 6.814,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 29–34",
+      "why": "Argentina's largest corn market. Vietnam does not report this flow to FAO, so the figure is Argentina's.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Argentina exports to Viet Nam, maize (corn), exporter-reported)"
+    },
+    {
+      "id": "ukraine-china-corn",
+      "commodity": "corn",
+      "kind": "flow",
+      "from": "chornomorsk",
+      "to": "china-east",
+      "path": [
+        "chornomorskPt",
+        "bosporus",
+        "marmaraSea",
+        "dardanelles",
+        "aegean",
+        "kasos",
+        "portSaid",
+        "suez",
+        "redSea",
+        "babelmandeb",
+        "gulfAden",
+        "sriLanka",
+        "aceh",
+        "malacca",
+        "singapore",
+        "scs",
+        "taiwanStr",
+        "shanghai"
+      ],
+      "via": [
+        "turkish",
+        "suez",
+        "redsea",
+        "malacca"
+      ],
+      "mt": 3.511,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "disrupted",
+      "statusText": "Shipowners suspended calls at Ukraine's Black Sea ports from 23 Jul 2026 after Russian strikes; Ukraine's grain exports were well down on a year earlier by late November.",
+      "statusSource": "Al-Monitor, Jul 2026, https://www.al-monitor.com/originals/2026/07/shipowners-halt-vessel-calls-farm-exports-ukraines-black-sea-ports-minister-says ; Baird Maritime (Reuters), 26 Nov 2026, https://www.bairdmaritime.com/security/incidents/acts-of-war/russia-attacks-two-foreign-grain-vessels-near-ukraines-odessa",
+      "days": "≈ 25–29",
+      "why": "Ukrainian corn for China, via the Bosporus, Suez and the Red Sea.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Ukraine exports to China, mainland, maize (corn), exporter-reported)"
+    },
+    {
+      "id": "ukraine-spain-corn",
+      "commodity": "corn",
+      "kind": "flow",
+      "from": "chornomorsk",
+      "to": "spain",
+      "path": [
+        "chornomorskPt",
+        "bosporus",
+        "marmaraSea",
+        "dardanelles",
+        "aegean",
+        "kythira",
+        "sicily",
+        "balearicS",
+        "tarragonaPt"
+      ],
+      "via": [
+        "turkish"
+      ],
+      "mt": 1.703,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "disrupted",
+      "statusText": "Shipowners suspended calls at Ukraine's Black Sea ports from 23 Jul 2026 after Russian strikes; Ukraine's grain exports were well down on a year earlier by late November.",
+      "statusSource": "Al-Monitor, Jul 2026, https://www.al-monitor.com/originals/2026/07/shipowners-halt-vessel-calls-farm-exports-ukraines-black-sea-ports-minister-says ; Baird Maritime (Reuters), 26 Nov 2026, https://www.bairdmaritime.com/security/incidents/acts-of-war/russia-attacks-two-foreign-grain-vessels-near-ukraines-odessa",
+      "days": "≈ 6–7",
+      "why": "Spanish imports of Ukrainian corn, all Spanish ports. EU imports from Ukraine also cross the land border by rail and road; this Spanish figure is seaborne.",
+      "source": "Eurostat Comext DS-045409, EU trade since 1988 by HS2-4-6 and CN8 (reuse with acknowledgement; 100 kg shown as Mt), https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table (Spain imports from Ukraine, 2025, product 1005; importer-reported)"
     },
     {
       "id": "russia-egypt-wheat",
@@ -335,14 +1912,485 @@
       "via": [
         "turkish"
       ],
-      "mt": 9.01,
+      "mt": 9.012,
+      "estimate": true,
       "year": 2024,
       "reported": "importer",
       "status2026": "disrupted",
-      "statusText": "Black Sea shipping faces war risk (seed text; sourced in a later step).",
-      "days": "≈ 4–6",
-      "why": "Russia is Egypt's main wheat supplier. Russia does not report bilateral trade to FAO, so this is Egypt's import figure.",
-      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Egypt imports from Russia, wheat, importer-reported)"
+      "statusText": "Black Sea war risk: a Ukrainian strike on 12 Aug 2026 halted Novorossiysk's two biggest grain terminals.",
+      "statusSource": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port",
+      "days": "≈ 4–5",
+      "why": "Russia is Egypt's main wheat supplier. Russia does not report bilateral trade to FAO, so this is Egypt's import side, and FAO marks it as imputed (an estimate).",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Egypt imports from Russian Federation, wheat, importer-reported; FAO flag I (imputed))"
+    },
+    {
+      "id": "russia-turkey-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "novorossiysk",
+      "to": "turkey",
+      "path": [
+        "novorossiysk",
+        "bosporus",
+        "marmaraSea",
+        "dardanelles",
+        "aegean",
+        "kasos",
+        "lyciaS",
+        "cyprusN",
+        "mersinPt"
+      ],
+      "via": [
+        "turkish"
+      ],
+      "mt": 4.747,
+      "year": 2024,
+      "reported": "importer",
+      "status2026": "disrupted",
+      "statusText": "Black Sea war risk: a Ukrainian strike on 12 Aug 2026 halted Novorossiysk's two biggest grain terminals.",
+      "statusSource": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port",
+      "days": "≈ 4–5",
+      "why": "Türkiye mills Russian wheat into flour and pasta, much of it for re-export. Türkiye's import figure; drawn to Mersin, though Marmara ports take a share.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Türkiye imports from Russian Federation, wheat, importer-reported)"
+    },
+    {
+      "id": "russia-saudi-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "novorossiysk",
+      "to": "saudi",
+      "path": [
+        "novorossiysk",
+        "bosporus",
+        "marmaraSea",
+        "dardanelles",
+        "aegean",
+        "kasos",
+        "portSaid",
+        "suez",
+        "jeddahPt"
+      ],
+      "via": [
+        "turkish",
+        "suez"
+      ],
+      "mt": 2.056,
+      "year": 2024,
+      "reported": "importer",
+      "status2026": "disrupted",
+      "statusText": "Black Sea war risk: a Ukrainian strike on 12 Aug 2026 halted Novorossiysk's two biggest grain terminals.",
+      "statusSource": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port",
+      "days": "≈ 6–7",
+      "why": "Saudi Arabia's wheat imports from Russia, Saudi-reported; drawn to Jeddah on the Red Sea.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Saudi Arabia imports from Russian Federation, wheat, importer-reported)"
+    },
+    {
+      "id": "ukraine-indonesia-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "chornomorsk",
+      "to": "se-asia",
+      "path": [
+        "chornomorskPt",
+        "bosporus",
+        "marmaraSea",
+        "dardanelles",
+        "aegean",
+        "kasos",
+        "portSaid",
+        "suez",
+        "redSea",
+        "babelmandeb",
+        "gulfAden",
+        "sriLanka",
+        "sumatraW",
+        "sunda",
+        "javaW",
+        "jakartaPt"
+      ],
+      "via": [
+        "turkish",
+        "suez",
+        "redsea"
+      ],
+      "mt": 2.516,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "disrupted",
+      "statusText": "Shipowners suspended calls at Ukraine's Black Sea ports from 23 Jul 2026 after Russian strikes; Ukraine's grain exports were well down on a year earlier by late November.",
+      "statusSource": "Al-Monitor, Jul 2026, https://www.al-monitor.com/originals/2026/07/shipowners-halt-vessel-calls-farm-exports-ukraines-black-sea-ports-minister-says ; Baird Maritime (Reuters), 26 Nov 2026, https://www.bairdmaritime.com/security/incidents/acts-of-war/russia-attacks-two-foreign-grain-vessels-near-ukraines-odessa",
+      "days": "≈ 19–22",
+      "why": "Indonesia, one of the largest wheat importers, buys Black Sea wheat for noodles and bread.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Ukraine exports to Indonesia, wheat, exporter-reported)"
+    },
+    {
+      "id": "australia-indonesia-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "kwinana",
+      "to": "se-asia",
+      "path": [
+        "kwinanaPt",
+        "sunda",
+        "javaW",
+        "jakartaPt"
+      ],
+      "via": [],
+      "mt": 3.457,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 5–6",
+      "why": "Western Australia's wheat is a short voyage from Java; Indonesia is Australia's biggest wheat market.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Australia exports to Indonesia, wheat, exporter-reported)"
+    },
+    {
+      "id": "australia-china-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "kwinana",
+      "to": "china-north",
+      "path": [
+        "kwinanaPt",
+        "nwCape",
+        "lombok",
+        "makassar",
+        "celebes",
+        "sangihe",
+        "philSea",
+        "ecs",
+        "yellowSea",
+        "qingdaoPt"
+      ],
+      "via": [],
+      "mt": 3.23,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 14–16",
+      "why": "Australian wheat for China. Australia total for all ports; drawn from Kwinana.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Australia exports to China, mainland, wheat, exporter-reported)"
+    },
+    {
+      "id": "canada-china-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "vancouver",
+      "to": "china-north",
+      "path": [
+        "vancouverPt",
+        "haro",
+        "juanDeFuca",
+        "pacNW",
+        "kyushuS",
+        "ecs",
+        "yellowSea",
+        "qingdaoPt"
+      ],
+      "via": [],
+      "mt": 2.116,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 18–21",
+      "why": "Prairie wheat railed to Vancouver and shipped across the North Pacific.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Canada exports to China, mainland, wheat, exporter-reported)"
+    },
+    {
+      "id": "us-japan-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "us-pnw",
+      "to": "japan",
+      "path": [
+        "pnwPt",
+        "pacNW",
+        "tokyo"
+      ],
+      "via": [],
+      "mt": 2.239,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 13–15",
+      "why": "Japan buys US wheat through government tenders; most of it loads in the Pacific Northwest.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to Japan, wheat, exporter-reported)"
+    },
+    {
+      "id": "france-morocco-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "rouen",
+      "to": "casablanca",
+      "path": [
+        "rouenPt",
+        "channel",
+        "ushant",
+        "finisterre",
+        "iberia",
+        "casablancaPt"
+      ],
+      "via": [],
+      "mt": 2.862,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 4–5",
+      "why": "France's largest wheat market outside the EU; French exports for all ports, drawn from Rouen, Europe's biggest grain export port.",
+      "source": "Eurostat Comext DS-045409, EU trade since 1988 by HS2-4-6 and CN8 (reuse with acknowledgement; 100 kg shown as Mt), https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table (France exports to Morocco, 2025, product 1001; exporter-reported)"
+    },
+    {
+      "id": "romania-saudi-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "constanta",
+      "to": "saudi",
+      "path": [
+        "constantaPt",
+        "bosporus",
+        "marmaraSea",
+        "dardanelles",
+        "aegean",
+        "kasos",
+        "portSaid",
+        "suez",
+        "jeddahPt"
+      ],
+      "via": [
+        "turkish",
+        "suez"
+      ],
+      "mt": 1.614,
+      "year": 2025,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 5–6",
+      "why": "EU wheat from the Black Sea: Romania ships through Constanța and the Bosporus.",
+      "source": "Eurostat Comext DS-045409, EU trade since 1988 by HS2-4-6 and CN8 (reuse with acknowledgement; 100 kg shown as Mt), https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table (Romania exports to Saudi Arabia, 2025, product 1001; exporter-reported)"
+    },
+    {
+      "id": "russia-brazil-potash",
+      "commodity": "fert",
+      "kind": "flow",
+      "from": "st-petersburg",
+      "to": "paranagua-imp",
+      "path": [
+        "stPetePt",
+        "gulfFinland",
+        "balticE",
+        "balticS",
+        "oresund",
+        "kattegat",
+        "skagerrak",
+        "northSea",
+        "dover",
+        "channel",
+        "ushant",
+        "finisterre",
+        "iberia",
+        "canariesW",
+        "capeVerde",
+        "capeSaoRoque",
+        "abrolhos",
+        "caboFrio",
+        "santos",
+        "paranaguaPt"
+      ],
+      "via": [],
+      "mt": 6.196,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 21–24",
+      "why": "Brazil imports most of the potash its soy and corn fields need, and Russia is its largest supplier. Brazil's import figure for all Brazilian ports, drawn to Paranaguá.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (imports 2025, NCM 3104.20.90 (potassium chloride), origin Russia; importer-reported)"
+    },
+    {
+      "id": "canada-brazil-potash",
+      "commodity": "fert",
+      "kind": "flow",
+      "from": "vancouver",
+      "to": "paranagua-imp",
+      "path": [
+        "vancouverPt",
+        "haro",
+        "juanDeFuca",
+        "offBaja",
+        "pacE",
+        "panamaPac",
+        "colon",
+        "carib",
+        "caribE",
+        "grenadaPass",
+        "capeSaoRoque",
+        "abrolhos",
+        "caboFrio",
+        "santos",
+        "paranaguaPt"
+      ],
+      "via": [
+        "panama"
+      ],
+      "mt": 4.965,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "disrupted",
+      "statusText": "El Niño drought at Panama: Neopanamax draft cut in steps from 3 Jul 2026 and daily slots cut to 32 from 15 Sep; eased again on 9 Nov.",
+      "statusSource": "Panama Canal Authority, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/ ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
+      "days": "≈ 27–31",
+      "why": "Saskatchewan potash railed to Vancouver and shipped through Panama to Brazil. Brazil's import figure, all ports.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (imports 2025, NCM 3104.20.90 (potassium chloride), origin Canada; importer-reported)"
+    },
+    {
+      "id": "oman-brazil-urea",
+      "commodity": "fert",
+      "kind": "flow",
+      "from": "sur",
+      "to": "paranagua-imp",
+      "path": [
+        "qalhat",
+        "somalia",
+        "mozChannel",
+        "mozSouth",
+        "capeS",
+        "paranaguaPt"
+      ],
+      "via": [
+        "cape"
+      ],
+      "mt": 1.202,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 23–27",
+      "why": "Oman's urea plants at Sur lie outside the Strait of Hormuz. Brazil's import figure, all ports.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (imports 2025, NCM 3102.10.10 (urea), origin Oman; importer-reported)"
+    },
+    {
+      "id": "qatar-brazil-urea",
+      "commodity": "fert",
+      "kind": "flow",
+      "from": "mesaieed",
+      "to": "paranagua-imp",
+      "path": [
+        "mesaieed",
+        "gulfC",
+        "hormuz",
+        "gulfOman",
+        "qalhat",
+        "somalia",
+        "mozChannel",
+        "mozSouth",
+        "capeS",
+        "paranaguaPt"
+      ],
+      "via": [
+        "hormuz",
+        "cape"
+      ],
+      "mt": 0.991,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "halted",
+      "statusText": "Halted: Hormuz effectively closed to Gulf exports from 28 Feb 2026 and QAFCO shut on 4 Mar; Gulf fertiliser shipments were still largely halted in September.",
+      "statusSource": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz",
+      "days": "≈ 25–29",
+      "why": "Qatari urea for Brazil's farms; Brazil's import figure, all ports.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (imports 2025, NCM 3102.10.10 (urea), origin Qatar; importer-reported)"
+    },
+    {
+      "id": "saudi-brazil-map",
+      "commodity": "fert",
+      "kind": "flow",
+      "from": "ras-al-khair",
+      "to": "paranagua-imp",
+      "path": [
+        "rasAlKhairPt",
+        "gulfC",
+        "hormuz",
+        "gulfOman",
+        "qalhat",
+        "somalia",
+        "mozChannel",
+        "mozSouth",
+        "capeS",
+        "paranaguaPt"
+      ],
+      "via": [
+        "hormuz",
+        "cape"
+      ],
+      "mt": 0.778,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "halted",
+      "statusText": "Halted: Hormuz effectively closed to Gulf exports from 28 Feb 2026; Gulf fertiliser shipments were still largely halted in September.",
+      "statusSource": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz",
+      "days": "≈ 25–29",
+      "why": "Saudi monoammonium phosphate (MAP) for Brazil; Brazil's import figure, all ports.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (imports 2025, NCM 3105.40.00 (MAP), origin Saudi Arabia; importer-reported)"
+    },
+    {
+      "id": "morocco-brazil-map",
+      "commodity": "fert",
+      "kind": "flow",
+      "from": "jorf-lasfar",
+      "to": "paranagua-imp",
+      "path": [
+        "jorfPt",
+        "canariesW",
+        "capeVerde",
+        "capeSaoRoque",
+        "abrolhos",
+        "caboFrio",
+        "santos",
+        "paranaguaPt"
+      ],
+      "via": [],
+      "mt": 0.708,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 13–15",
+      "why": "Moroccan MAP from OCP's Jorf Lasfar complex; Brazil's import figure, all ports.",
+      "source": "Comex Stat, MDIC Brazil (CC BY-ND 3.0; figure as returned by the API, kg shown as Mt), https://comexstat.mdic.gov.br/ (imports 2025, NCM 3105.40.00 (MAP), origin Morocco; importer-reported)"
+    },
+    {
+      "id": "russia-eu-urea",
+      "commodity": "fert",
+      "kind": "flow",
+      "from": "ust-luga",
+      "to": "rotterdam",
+      "partner": "EU-27",
+      "path": [
+        "ustLugaPt",
+        "gulfFinland",
+        "balticE",
+        "balticS",
+        "oresund",
+        "kattegat",
+        "skagerrak",
+        "northSea",
+        "rotterdamPt"
+      ],
+      "via": [],
+      "mt": 1.905,
+      "year": 2025,
+      "reported": "importer",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 4–5",
+      "why": "EU-27 imports of Russian urea, all EU ports; drawn from Ust-Luga to Rotterdam. EU tariffs on Russian and Belarusian fertilisers rise in steps from July 2025.",
+      "source": "Eurostat Comext DS-045409, EU trade since 1988 by HS2-4-6 and CN8 (reuse with acknowledgement; 100 kg shown as Mt), https://ec.europa.eu/eurostat/databrowser/view/DS-045409/default/table (EU-27 imports from Russia, 2025, product 3102.10 (urea); importer-reported)"
     },
     {
       "id": "qatar-india-urea",
@@ -362,10 +2410,117 @@
       ],
       "reported": "exporter",
       "status2026": "halted",
-      "statusText": "Halted: Hormuz closed on 28 Feb 2026 and QAFCO shut on 4 Mar 2026.",
-      "days": "≈ 3–5",
-      "why": "Main trade direction for Gulf urea: India is one of the largest buyers. No publishable bilateral tonnage exists, so the leg carries no number; Qatar exported 5.36 Mt of urea in 2024.",
-      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Qatar urea exports); FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content (destinations)"
+      "statusText": "Halted: Hormuz effectively closed to Gulf exports from 28 Feb 2026 and QAFCO shut on 4 Mar; Gulf fertiliser shipments were still largely halted in September.",
+      "statusSource": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz",
+      "days": "≈ 3–4",
+      "why": "Main trade direction for Gulf urea: India imported 6.52 Mt of urea in 2024 and Qatar exported 5.36 Mt (FAOSTAT). No publishable bilateral tonnage exists, so the leg carries no number.",
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Qatar urea exports; India urea imports); FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content (destinations); Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline (QAFCO shutdown)"
+    },
+    {
+      "id": "saudi-india-dap",
+      "commodity": "fert",
+      "kind": "direction",
+      "from": "ras-al-khair",
+      "to": "india",
+      "path": [
+        "rasAlKhairPt",
+        "gulfC",
+        "hormuz",
+        "gulfOman",
+        "kandla"
+      ],
+      "via": [
+        "hormuz"
+      ],
+      "reported": "exporter",
+      "status2026": "halted",
+      "statusText": "Halted: Hormuz effectively closed to Gulf exports from 28 Feb 2026; Gulf fertiliser shipments were still largely halted in September.",
+      "statusSource": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content ; IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz",
+      "days": "≈ 4–5",
+      "why": "Main trade direction for Saudi phosphate: India is the largest DAP importer (4.62 Mt in 2024) and Saudi Arabia exported 3.90 Mt of DAP (FAOSTAT). No publishable bilateral tonnage.",
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Saudi Arabia DAP exports; India DAP imports)"
+    },
+    {
+      "id": "morocco-india-dap",
+      "commodity": "fert",
+      "kind": "direction",
+      "from": "jorf-lasfar",
+      "to": "india",
+      "path": [
+        "jorfPt",
+        "gibraltar",
+        "alboran",
+        "balearicS",
+        "sicily",
+        "medE",
+        "portSaid",
+        "suez",
+        "redSea",
+        "babelmandeb",
+        "gulfAden",
+        "arabSea",
+        "kandla"
+      ],
+      "via": [
+        "gibraltar",
+        "suez",
+        "redsea"
+      ],
+      "reported": "exporter",
+      "status2026": "disrupted",
+      "statusText": "Via the Red Sea, where Houthi threats returned in March 2026.",
+      "statusSource": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/",
+      "days": "≈ 15–18",
+      "why": "Main trade direction for Moroccan phosphate: Morocco is the largest DAP exporter (7.83 Mt in 2024) and India the largest importer (4.62 Mt) (FAOSTAT). No publishable bilateral tonnage.",
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Morocco DAP exports; India DAP imports)"
+    },
+    {
+      "id": "canada-china-potash",
+      "commodity": "fert",
+      "kind": "direction",
+      "from": "vancouver",
+      "to": "china-east",
+      "path": [
+        "vancouverPt",
+        "haro",
+        "juanDeFuca",
+        "pacNW",
+        "kyushuS",
+        "ecs",
+        "shanghai"
+      ],
+      "via": [],
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "No 2026 disruption mapped on this route.",
+      "days": "≈ 17–19",
+      "why": "Main trade direction for Canadian potash in Asia: Canada exported 22.88 Mt of potassium chloride in 2024 and China imported 12.78 Mt (FAOSTAT). No publishable bilateral tonnage.",
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Canada MOP exports; China, mainland MOP imports)"
+    },
+    {
+      "id": "trinidad-us-ammonia",
+      "commodity": "fert",
+      "kind": "direction",
+      "from": "point-lisas",
+      "to": "nola-imp",
+      "path": [
+        "pointLisasPt",
+        "dragonsMouth",
+        "caribE",
+        "carib",
+        "yucatan",
+        "gom",
+        "usGulfPt",
+        "nolaPt"
+      ],
+      "via": [],
+      "reported": "importer",
+      "status2026": "disrupted",
+      "statusText": "Reduced: Nutrien began shutting its Trinidad nitrogen complex in October 2025 (port access and gas supply).",
+      "statusSource": "USGS Mineral Commodity Summaries 2026, Nitrogen (public domain), https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nitrogen.pdf",
+      "days": "≈ 7–8",
+      "why": "Trinidad and Tobago supplied 47% of US ammonia imports in 2021–24 (USGS); the US imported 2.07 Mt of ammonia in 2024 (FAOSTAT). No publishable bilateral tonnage for 2024–25.",
+      "source": "USGS Mineral Commodity Summaries 2026, Nitrogen (public domain), https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nitrogen.pdf (US import sources); FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (US ammonia imports)"
     }
   ],
   "regions": [],
@@ -398,45 +2553,94 @@
     {
       "name": "PERSIAN GULF",
       "lat": 27.4,
-      "lon": 51.0
+      "lon": 51
     },
     {
       "name": "ARABIAN SEA",
       "lat": 15.5,
-      "lon": 63.0
+      "lon": 63
     },
     {
       "name": "INDIAN OCEAN",
-      "lat": -15.0,
-      "lon": 78.0
+      "lat": -15,
+      "lon": 78
     },
     {
       "name": "SOUTH CHINA SEA",
       "lat": 13.5,
-      "lon": 114.0
+      "lon": 114
     },
     {
       "name": "EAST CHINA SEA",
-      "lat": 29.0,
+      "lat": 29,
       "lon": 125.8
     },
     {
       "name": "ATLANTIC OCEAN",
-      "lat": 30.0,
-      "lon": -45.0
+      "lat": 30,
+      "lon": -45
     },
     {
       "name": "MEDITERRANEAN",
       "lat": 34.5,
-      "lon": 18.0
+      "lon": 18
     },
     {
       "name": "BLACK SEA",
       "lat": 43.2,
       "lon": 34.3
+    },
+    {
+      "name": "PACIFIC OCEAN",
+      "lat": 20,
+      "lon": -140
+    },
+    {
+      "name": "SOUTH ATLANTIC",
+      "lat": -25,
+      "lon": -20
+    },
+    {
+      "name": "BALTIC SEA",
+      "lat": 57.5,
+      "lon": 19.5,
+      "small": true
     }
   ],
-  "extraLanes": [],
+  "extraLanes": [
+    [
+      "klaipedaPt",
+      "balticE"
+    ],
+    [
+      "jubailPt",
+      "gulfC"
+    ],
+    [
+      "ruwaisPt",
+      "gulfC"
+    ],
+    [
+      "gom",
+      "veracruzPt"
+    ],
+    [
+      "tokyo",
+      "kyushuS"
+    ],
+    [
+      "pnwPt",
+      "juanDeFuca"
+    ],
+    [
+      "caiMepPt",
+      "scs"
+    ],
+    [
+      "gulfOman",
+      "arabSea"
+    ]
+  ],
   "primer": {
     "chain": [],
     "calendar": [],

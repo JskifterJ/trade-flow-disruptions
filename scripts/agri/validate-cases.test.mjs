@@ -1,5 +1,6 @@
 // Unit cases for validateAgri / agriRouter: each mutates a deep copy of data/agri.json and
-// expects one error substring. Run: node --test scripts/agri/
+// expects one error substring. Legs and hubs are picked by kind/id, not by position, so the
+// cases survive content changes. Run: node --test scripts/agri/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,44 +9,36 @@ import { validateAgri, agriRouter, collect } from '../validate.mjs';
 const BASE = JSON.parse(fs.readFileSync(new URL('../../data/agri.json', import.meta.url), 'utf8'));
 const copy = () => structuredClone(BASE);
 const errorsOf = (D) => collect(() => validateAgri(D)).errors;
+const flowLeg = (D) => D.legs.find((l) => l.kind === 'flow');
+const directionLeg = (D) => D.legs.find((l) => l.kind === 'direction');
+// US Gulf → China is cut off only when every passage out of the Atlantic towards Asia is closed:
+// Panama, the Cape, and the Red Sea (the Suez route reaches Asia through Bab-el-Mandeb).
+const US_CHINA_CLOSED = ['panama', 'cape', 'redsea'];
 
-// Adds a US Gulf export hub, with its own leg to China. `bypass` adds a lane that avoids Panama and the Cape.
-function withUsGulf(D, { bypass = false } = {}) {
-  D.points.nola = [29.0, -89.0, 'Off New Orleans'];
-  D.points.colon = [9.4, -79.9, 'Colon, Panama'];
-  D.points.panamaPac = [8.9, -79.5, 'Panama Pacific side'];
-  D.points.pacMid = [28.0, -160.0, 'Mid Pacific'];
-  D.points.atl = [-5.0, -20.0, 'South Atlantic'];
-  D.hubs.push({ id: 'us-gulf', name: 'US Gulf', country: 'United States', lat: 29.1, lon: -89.1, type: 'export', commodities: ['soy'], note: 'test hub', source: 'test' });
-  D.legs.push({ id: 'usgulf-china-soy', commodity: 'soy', kind: 'flow', from: 'us-gulf', to: 'china-east',
-    path: ['nola', 'colon', 'panamaPac', 'pacMid', 'shanghai'], via: [], mt: 1, year: 2024, reported: 'exporter', status2026: 'normal',
-    statusText: 'test', days: '≈ 30', why: 'test', source: 'test' });
-  D.extraLanes.push(['nola', 'atl', 'capeS']);
-  if (bypass) D.extraLanes.push(['nola', 'pacMid']);
-  return D;
-}
-
-test('seed data is valid and fully routable', () => {
+test('data/agri.json is valid, has 30–40 legs and is fully routable', () => {
   const { result, errors } = collect(() => validateAgri(copy()));
   assert.deepEqual(errors, []);
-  assert.equal(result.legs, 4);
+  assert.ok(result.legs >= 30 && result.legs <= 40, `${result.legs} legs`);
+  assert.ok(result.flowLegs > 0 && result.directionLegs > 0);
   assert.ok(result.routable > 0);
 });
 
 const cases = [
-  ['flow leg without mt', (D) => { delete D.legs[0].mt; }, 'needs mt'],
-  ['direction leg with mt', (D) => { D.legs[3].mt = 5; }, 'direction legs carry no mt'],
-  ['leg from is not a hub', (D) => { D.legs[0].from = 'nowhere'; }, 'unknown hub'],
-  ['leg via is not a chokepoint', (D) => { D.legs[0].via = ['nowhere']; }, 'unknown chokepoint'],
-  ['leg without reported', (D) => { delete D.legs[0].reported; }, 'reported'],
-  ['leg reported with a bad value', (D) => { D.legs[0].reported = 'customs'; }, 'reported'],
+  ['flow leg without mt', (D) => { delete flowLeg(D).mt; }, 'needs mt'],
+  ['direction leg with mt', (D) => { directionLeg(D).mt = 5; }, 'direction legs carry no mt'],
+  ['leg from is not a hub', (D) => { flowLeg(D).from = 'nowhere'; }, 'unknown hub'],
+  ['leg via is not a chokepoint', (D) => { flowLeg(D).via = ['nowhere']; }, 'unknown chokepoint'],
+  ['leg without reported', (D) => { delete flowLeg(D).reported; }, 'reported'],
+  ['leg reported with a bad value', (D) => { flowLeg(D).reported = 'customs'; }, 'reported'],
   ['duplicate leg slug', (D) => { D.legs[1].id = D.legs[0].id; }, 'duplicate'],
   ['event without source', (D) => { delete D.events[0].source; }, 'source'],
   ['hub lat 95', (D) => { D.hubs[0].lat = 95; }, 'lat'],
+  ['hub commodities not a list', (D) => { D.hubs.find((h) => h.type === 'export').commodities = 'soy'; }, 'commodities must be a non-empty list'],
   ['unsourced voyage.routeRates row', (D) => { D.voyage.routeRates.push({ from: 'santos', to: 'china-east', usdPerT: 30, date: '2026-01-01' }); }, 'source'],
-  ['unknown path point', (D) => { D.legs[0].path.push('atlantis'); }, 'unknown point'],
+  ['unknown path point', (D) => { flowLeg(D).path.push('atlantis'); }, 'unknown point'],
   ['bad event date', (D) => { D.events[0].date = '28/02/2026'; }, 'date'],
-  ['US Gulf → China still routable with Panama and the Cape closed', (D) => withUsGulf(D, { bypass: true }), 'should be cut off'],
+  // a lane straight from the US Gulf into the Pacific bypasses every closed passage
+  ['US Gulf → China still routable with its passages closed', (D) => { D.extraLanes.push(['usGulfPt', 'pacN']); }, 'should be cut off'],
 ];
 for (const [name, mutate, expected] of cases) {
   test(name, () => {
@@ -53,17 +46,20 @@ for (const [name, mutate, expected] of cases) {
     mutate(D);
     const errs = errorsOf(D);
     assert.ok(errs.some((e) => e.includes(expected)), `expected an error containing "${expected}", got ${JSON.stringify(errs)}`);
+    assert.ok(!errs.some((e) => e.includes('crashed')));
   });
 }
 
-test('US Gulf → China is cut off with Panama and the Cape closed, routable otherwise', () => {
-  const D = withUsGulf(copy());
-  assert.deepEqual(errorsOf(D), []);
+test('the US Gulf → China cut-off check runs on the real data', () => {
+  const D = copy();
+  assert.ok(D.hubs.some((h) => h.id === 'us-gulf') && D.hubs.some((h) => h.id === 'china-east'), 'hubs us-gulf and china-east must exist, or the check is skipped');
   const R = agriRouter(D);
-  assert.ok(R.shortest('us-gulf', 'china-east', new Set()));
-  assert.ok(R.shortest('us-gulf', 'china-east', new Set(['panama'])), 'the Cape lane still works');
+  assert.ok(R.shortest('us-gulf', 'china-east', new Set()), 'routable with everything open');
+  assert.ok(R.shortest('us-gulf', 'china-east', new Set(['panama'])), 'the Cape route still works');
   assert.ok(R.shortest('us-gulf', 'china-east', new Set(['cape'])), 'Panama still works');
-  assert.equal(R.shortest('us-gulf', 'china-east', new Set(['panama', 'cape'])), null);
+  const viaSuez = R.shortest('us-gulf', 'china-east', new Set(['panama', 'cape']));
+  assert.ok(viaSuez && viaSuez.nodes.includes('suez') && viaSuez.nodes.includes('babelmandeb'), 'with Panama and the Cape closed the only way is Suez and the Red Sea');
+  assert.equal(R.shortest('us-gulf', 'china-east', new Set(US_CHINA_CLOSED)), null);
 });
 
 test('agriRouter: Hormuz closed cuts Mesaieed off from India; open route has nm and nodes', () => {

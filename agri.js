@@ -57,6 +57,12 @@ const CHOKE_NODES = {
 
 const fmt = (v) => (v >= 10 ? d3.format('.0f')(v) : d3.format('.1f')(v));
 const fmtMt = (v) => d3.format(',.1f')(v);
+// a leg's tonnage as shown: "≈" where the source marks the figure as an estimate (e.g. FAO imputed)
+const legMt = (l) => `${l.estimate ? '≈ ' : ''}${fmtMt(legValue(l))} Mt`;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// source strings carry their URLs inline; render those as links
+const linkify = (t) => esc(t).replace(/https?:\/\/[^\s;,)]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+function srcLine(el, label, text) { el.append('span').attr('class', 'src').html(`${esc(label)}${linkify(text)}`); }
 
 let D = null;
 let HUB = new Map(); // hub id -> hub
@@ -163,9 +169,18 @@ const legStroke = (l) => (l.kind === 'flow' ? legWidth(legValue(l)) : 1.3);
 const halted = (l) => state.scenario === '2026' && l.status2026 === 'halted';
 const legColor = (l) => (halted(l) ? STATUS.halted.c : COMMODITY[l.commodity].c);
 const legDash = (l) => (halted(l) ? '6,4' : l.kind === 'direction' ? '5,4' : null);
-const legTitle = (l) => `${HUB.get(l.from).country} → ${HUB.get(l.to).country} ${COMMODITY[l.commodity].label.toLowerCase()}`;
+// "Brazil → China soy"; partner overrides the import hub's country (EU-27 totals drawn to Rotterdam),
+// and legs that would share a title (Brazil → China soy from five ports) add their export hub.
+const legBaseTitle = (l) => `${HUB.get(l.from).country} → ${l.partner || HUB.get(l.to).country} ${COMMODITY[l.commodity].label.toLowerCase()}`;
+let SAME_TITLE = new Set();
+const legTitle = (l) => {
+  const t = legBaseTitle(l);
+  return SAME_TITLE.has(t) ? t.replace(' → ', ` (${HUB.get(l.from).name.replace(/\s*\(.*?\)/g, '')}) → `) : t;
+};
 const hubColor = (h) => (state.commodity !== 'all' ? COMMODITY[state.commodity].c : h.commodities.length === 1 ? COMMODITY[h.commodities[0]].c : C.hubMulti);
 const chokeName = (id) => D.chokepoints.find((c) => c.id === id).name;
+// Legs through a chokepoint. No tonnage sum is shown: legs mix years, reporting sides and
+// sources, and Comex Stat figures may not be summed (CC BY-ND); mt is only used for sorting.
 function chokeExposure(id) {
   const legs = visibleLegs().filter((l) => l.via.includes(id));
   return { legs, mt: d3.sum(legs, (l) => legValue(l) || 0) };
@@ -316,7 +331,7 @@ function buildTexts() {
 function updateLegTexts() {
   gText.selectAll('text').filter((d) => d.kind === 'leg').each(function (d) {
     const l = D.legs.find((x) => x.id === d.id);
-    d3.select(this).text(`${fmtMt(legValue(l))} Mt`).attr('fill', halted(l) ? STATUS.halted.c : COMMODITY[l.commodity].c);
+    d3.select(this).text(legMt(l)).attr('fill', halted(l) ? STATUS.halted.c : COMMODITY[l.commodity].c);
     this.__w = null;
   });
 }
@@ -409,8 +424,7 @@ function render() {
 // --------------------------------------------------------------- tooltips
 const pill = (c, text) => `<span class="pill" style="color:${c};border-color:${c}">${text}</span>`;
 function legFigure(l) {
-  const v = legValue(l);
-  return l.kind === 'flow' ? `<b>${fmtMt(v)} Mt</b> (${l.year}, ${l.reported}-reported)` : `<b>${LEG_KIND.direction.label}</b>, no publishable tonnage`;
+  return l.kind === 'flow' ? `<b>${legMt(l)}</b> (${l.year}, ${l.reported}-reported)` : `<b>${LEG_KIND.direction.label}</b>, no publishable tonnage`;
 }
 function legTip(l) {
   const st = STATUS[l.status2026];
@@ -418,13 +432,13 @@ function legTip(l) {
     (state.scenario === '2026' ? `<br><span style="color:${st.c}">2026: ${st.label}</span>` : '');
 }
 function hubTip(h) {
-  const ex = h.exportsMt ? Object.entries(h.exportsMt).map(([c, x]) => `<br>${COMMODITY[c].label} exports ${x.year}: <b>${fmtMt(x.mt)} Mt</b>`).join('') : '';
+  const ex = h.exportsMt ? Object.entries(h.exportsMt).map(([c, x]) => `<br>${esc(x.label || `${COMMODITY[c].label} exports`)} ${x.year}: <b>${fmtMt(x.mt)} Mt</b>`).join('') : '';
   return `<b>${h.name}</b> · ${h.country}<br>${HUB_TYPE[h.type].label}: ${h.commodities.map((c) => COMMODITY[c].label).join(', ')}${ex}`;
 }
 function chokeTip(c) {
   const e = chokeExposure(c.id), st = STATUS[c.status2026];
   return `<b>${c.name}</b><br>${e.legs.length} mapped leg${e.legs.length === 1 ? '' : 's'} through it` +
-    (e.mt ? `, ${fmtMt(e.mt)} Mt` : '') + `<br><span style="color:${st.c}">2026: ${st.label}</span>`;
+    `<br><span style="color:${st.c}">2026: ${st.label}</span>`;
 }
 function eventTip(d) {
   const t = EVENT[d.type];
@@ -613,13 +627,13 @@ function renderList() {
   if (state.tab === 'legs') {
     const legs = visibleLegs().sort((x, y) => (legValue(y) || 0) - (legValue(x) || 0));
     const flows = legs.filter((l) => l.kind === 'flow');
-    list.append('div').attr('class', 'group-label').text(`${legs.length} legs${filterNote} · ${fmtMt(d3.sum(flows, legValue))} Mt on ${flows.length} legs with a tonnage`);
+    list.append('div').attr('class', 'group-label').text(`${legs.length} legs${filterNote} · ${flows.length} with a tonnage, ${legs.length - flows.length} direction only`);
     const max = d3.max(flows, legValue) || 1;
     legs.forEach((l) => {
       const v = legValue(l), cc = COMMODITY[l.commodity].c, st = STATUS[l.status2026];
       const r = list.append('div').attr('class', 'row').classed('on', on('leg', l.id)).on('click', () => select('leg', l.id));
       r.append('div').attr('class', 't').text(legTitle(l));
-      r.append('div').attr('class', 'n').text(l.kind === 'flow' ? `${fmtMt(v)} Mt` : 'direction');
+      r.append('div').attr('class', 'n').text(l.kind === 'flow' ? legMt(l) : 'direction');
       const sub = r.append('div').attr('class', 'sub');
       sub.append('div').attr('class', 'bar').append('i').style('width', (l.kind === 'flow' ? 100 * v / max : 0) + '%').style('background', cc);
       if (now) sub.append('span').attr('class', 'pill').style('color', st.c).style('border-color', st.c).text(st.label);
@@ -646,7 +660,7 @@ function renderList() {
       const st = STATUS[c.status2026];
       const r = list.append('div').attr('class', 'row').classed('on', on('choke', c.id)).on('click', () => select('choke', c.id));
       r.append('div').attr('class', 't').text(c.name);
-      r.append('div').attr('class', 'n').text(e.mt ? `${fmtMt(e.mt)} Mt` : `${e.legs.length} leg${e.legs.length === 1 ? '' : 's'}`);
+      r.append('div').attr('class', 'n').text(`${e.legs.length} leg${e.legs.length === 1 ? '' : 's'}`);
       const sub = r.append('div').attr('class', 'sub');
       if (now) sub.append('span').attr('class', 'pill').style('color', st.c).style('border-color', st.c).text(st.label);
       else sub.append('span').text(`${e.legs.length} mapped leg${e.legs.length === 1 ? '' : 's'}`);
@@ -679,33 +693,36 @@ function renderDetailBody(el, a) {
     el.append('h4').text(legTitle(l));
     el.append('div').style('font-size', '11.5px').html(`${pill(cc.c, cc.label)} ${HUB.get(l.from).name} → ${HUB.get(l.to).name}`);
     el.append('div').attr('class', 'fig').html(l.kind === 'flow'
-      ? `<div><b>${fmtMt(legValue(l))} Mt</b>${l.year}, ${l.reported}-reported</div><div><b>${l.days}</b>days at sea</div>`
+      ? `<div><b>${legMt(l)}</b>${l.year}, ${l.reported}-reported${l.estimate ? ' (estimate)' : ''}</div><div><b>${l.days}</b>days at sea</div>`
       : `<div><b>${LEG_KIND.direction.label}</b>no publishable bilateral tonnage</div><div><b>${l.days}</b>days at sea</div>`);
     el.append('div').text(l.why);
     el.append('div').style('margin-top', '6px').style('font-size', '11.5px')
       .html(`<b style="color:var(--ink)">Load:</b> ${w[0].name} → <b style="color:var(--ink)">Discharge:</b> ${w[w.length - 1].name}` +
         (l.via.length ? ` · <b style="color:var(--ink)">Via:</b> ${l.via.map(chokeName).join(', ')}` : ' · no major chokepoint'));
-    el.append('div').attr('class', 'stat').style('border-color', st.c).html(`<b style="color:${st.c}">2026: ${st.label}</b><br>${l.statusText}`);
-    el.append('span').attr('class', 'src').text('Source: ' + l.source);
+    el.append('div').attr('class', 'stat').style('border-color', st.c).html(`<b style="color:${st.c}">2026: ${st.label}</b><br>${esc(l.statusText)}`);
+    srcLine(el, 'Source: ', l.source);
+    if (l.statusSource) srcLine(el, '2026 status: ', l.statusSource);
   } else if (a.kind === 'hub') {
     const h = D.hubs.find((x) => x.id === a.id);
     el.append('h4').text(h.name);
     el.append('div').style('font-size', '11.5px').html(`${h.country} · ${HUB_TYPE[h.type].label} · ${h.commodities.map((c) => pill(COMMODITY[c].c, COMMODITY[c].label)).join(' ')}`);
+    // hub totals: sourced figures only (a sum of the hub's legs would mix years and sources)
     if (h.exportsMt) {
-      el.append('div').attr('class', 'fig').html(Object.entries(h.exportsMt).map(([c, x]) => `<div><b>${fmtMt(x.mt)} Mt</b>${COMMODITY[c].label} exports, ${x.year}</div>`).join(''));
+      el.append('div').attr('class', 'fig').html(Object.entries(h.exportsMt).map(([c, x]) => `<div><b>${fmtMt(x.mt)} Mt</b>${esc(x.label || `${COMMODITY[c].label} exports`)}, ${x.year}</div>`).join(''));
     }
     el.append('div').style('margin-top', '6px').text(h.note);
-    const legs = [...(activeLegIds() || [])].map((id) => legTitle(D.legs.find((l) => l.id === id)));
+    const legs = [...(activeLegIds() || [])].map((id) => D.legs.find((l) => l.id === id))
+      .map((l) => legTitle(l) + (l.kind === 'flow' ? ` (${legMt(l)}, ${l.year})` : ` (${LEG_KIND.direction.label})`));
     if (legs.length) el.append('div').style('margin-top', '8px').style('font-size', '11.5px').text('Legs on the map: ' + legs.join(' · '));
-    el.append('span').attr('class', 'src').text('Source: ' + h.source);
-    if (h.exportsMt) Object.entries(h.exportsMt).forEach(([c, x]) => el.append('span').attr('class', 'src').text(`${COMMODITY[c].label} exports: ${x.source}`));
+    srcLine(el, 'Source: ', h.source);
+    if (h.exportsMt) Object.entries(h.exportsMt).forEach(([c, x]) => srcLine(el, `${x.label || `${COMMODITY[c].label} exports`}: `, x.source));
   } else {
     const c = D.chokepoints.find((x) => x.id === a.id), e = chokeExposure(c.id), st = STATUS[c.status2026];
     el.append('h4').text(c.name);
     el.append('div').text(c.why);
-    el.append('div').attr('class', 'stat').style('border-color', st.c).html(`<b style="color:${st.c}">2026: ${st.label}</b><br>${c.statusText}`);
-    if (e.legs.length) el.append('div').style('margin-top', '8px').style('font-size', '11.5px').text('Legs through here: ' + e.legs.map((l) => legTitle(l) + (l.kind === 'flow' ? ` (${fmtMt(legValue(l))} Mt)` : '')).join(' · '));
-    el.append('span').attr('class', 'src').text('Source: ' + c.source);
+    el.append('div').attr('class', 'stat').style('border-color', st.c).html(`<b style="color:${st.c}">2026: ${st.label}</b><br>${esc(c.statusText)}`);
+    if (e.legs.length) el.append('div').style('margin-top', '8px').style('font-size', '11.5px').text('Legs through here: ' + e.legs.map((l) => legTitle(l) + (l.kind === 'flow' ? ` (${legMt(l)}, ${l.year})` : '')).join(' · '));
+    srcLine(el, 'Source: ', c.source);
   }
 }
 
@@ -941,6 +958,8 @@ Promise.all([
 ]).then(([world, data]) => {
   D = data;
   HUB = new Map(D.hubs.map((h) => [h.id, h]));
+  const titles = D.legs.map(legBaseTitle);
+  SAME_TITLE = new Set(titles.filter((t, i) => titles.indexOf(t) !== i));
   D.legs.forEach((l) => { resolve(l.path); if (l.path2026) resolve(l.path2026); }); // validate point names early
   setWorld(world);
   updateScreenScale();

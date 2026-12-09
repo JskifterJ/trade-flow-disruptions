@@ -1,0 +1,32 @@
+{
+  "sources": {
+    "comex": {
+      "url": "https://api-comexstat.mdic.gov.br/general",
+      "fetchedAt": "2026-12-09T18:31:54.303Z",
+      "rows": 21,
+      "licence": "CC BY-ND 3.0 (MDIC Comex Stat; figures shown as returned)",
+      "status": "ok"
+    },
+    "eurostat": {
+      "url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409",
+      "fetchedAt": "2026-12-09T18:31:54.303Z",
+      "rows": 6,
+      "licence": "Eurostat reuse with acknowledgement, https://ec.europa.eu/eurostat/web/main/help/copyright-notice",
+      "status": "ok"
+    },
+    "faostat-tm": {
+      "url": "https://bulks-faostat.fao.org/production/Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip",
+      "fetchedAt": "2026-12-09T18:31:54.303Z",
+      "rows": 52410630,
+      "licence": "CC BY 4.0 (FAO)",
+      "status": "ok"
+    },
+    "faostat-rfb": {
+      "url": "https://bulks-faostat.fao.org/production/Inputs_FertilizersProduct_E_All_Data_(Normalized).zip",
+      "fetchedAt": "2026-12-09T18:31:54.303Z",
+      "rows": 312305,
+      "licence": "CC BY 4.0 (FAO)",
+      "status": "ok"
+    }
+  }
+}
