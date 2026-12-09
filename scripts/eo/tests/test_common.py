@@ -135,3 +135,12 @@ def test_fetch_flags_http_errors_and_empty_bodies(monkeypatch):
     monkeypatch.setattr(common.urllib.request, 'urlopen', lambda req, timeout: Resp(b''))
     with pytest.raises(common.Flag, match='empty response'):
         common.fetch('https://example.org/empty')
+
+
+def test_run_flag_before_any_fetch_keeps_previous_url(paths):
+    paths['manifest'].write_text(json.dumps({'sources': {'eo_test': {'url': 'https://example.org/old', 'fetchedAt': '2026-11-12T00:00:00Z', 'rows': 7, 'licence': 'PD', 'status': 'ok'}}}))
+
+    def build():
+        raise common.Flag('HTTP 503 for the directory listing')
+    assert common.run('eo_test', 'test', 'PD', build, paths=paths, date='2026-12-09') == 1
+    assert json.loads(paths['manifest'].read_text())['sources']['eo_test']['url'] == 'https://example.org/old'

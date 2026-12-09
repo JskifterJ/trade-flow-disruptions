@@ -27,7 +27,7 @@
     },
     "source": "Copernicus Emergency Management Service, Global Drought Observatory (GDO), fAPAR anomaly (VIIRS), 10-day map 2026-11-21, https://drought.emergency.copernicus.eu",
     "licence": "CC BY 4.0 (Copernicus Emergency Management Service, JRC)",
-    "fetchedAt": "2026-12-09T21:45:48.271Z"
+    "fetchedAt": "2026-12-09T22:12:03.551Z"
   },
   "gdo_smang": {
     "file": "gdo_smang.png",
@@ -57,7 +57,7 @@
     },
     "source": "Copernicus Emergency Management Service, Global Drought Observatory (GDO), Soil Moisture Index Anomaly, 10-day map 2026-11-21, https://drought.emergency.copernicus.eu",
     "licence": "CC BY 4.0 (Copernicus Emergency Management Service, JRC)",
-    "fetchedAt": "2026-12-09T21:45:48.819Z"
+    "fetchedAt": "2026-12-09T22:12:04.051Z"
   },
   "vhi": {
     "file": "vhi.png",
@@ -70,10 +70,11 @@
         "#ebe6e0",
         "#7370b8"
       ],
-      "label": "Vegetation Health Index on cropland (0-100; 50 about normal, under 40 stress), week 2026-W48"
+      "label": "Vegetation Health Index on cropland (0-100; 50 about normal, under 40 stress), week 2026-W48",
+      "mask": "cells with at least 10% cropland in MODIS land cover 2024 or 11% in SEDAC Croplands 2000"
     },
-    "source": "NOAA STAR Blended Vegetation Health Product, weekly 4 km VHI (Kogan et al.; experimental) https://www.star.nesdis.noaa.gov/pub/corp/scsb/wguo/data/Blended_VH_4km/geo_TIFF/ ; cropland mask: Ramankutty et al. 2010, Global Agricultural Lands: Croplands, 2000, NASA SEDAC https://doi.org/10.7927/H4C8276G (imagery from NASA GIBS)",
-    "licence": "public domain (NOAA STAR, US Government work; STAR labels it experimental); cropland mask: free use with attribution (SEDAC use constraints)",
-    "fetchedAt": "2026-12-09T21:45:44.263Z"
+    "source": "NOAA STAR Blended Vegetation Health Product, weekly 4 km VHI (Kogan et al.; experimental) https://www.star.nesdis.noaa.gov/pub/corp/scsb/wguo/data/Blended_VH_4km/geo_TIFF/ ; cropland mask: MODIS/Terra+Aqua Land Cover Type MCD12Q1 v061 (Friedl & Sulla-Menashe), NASA LP DAAC https://doi.org/10.5067/MODIS/MCD12Q1.061, and Ramankutty et al. 2010, Global Agricultural Lands: Croplands, 2000, NASA SEDAC https://doi.org/10.7927/H4C8276G; imagery from NASA GIBS https://gibs.earthdata.nasa.gov",
+    "licence": "public domain (NOAA STAR, US Government work; STAR labels it experimental); cropland masks: MCD12Q1 NASA open data, no use restrictions (NASA LP DAAC); SEDAC Croplands 2000 free use with attribution",
+    "fetchedAt": "2026-12-09T22:11:36.248Z"
   }
 }

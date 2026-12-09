@@ -21,7 +21,7 @@ from PIL import Image
 
 import common
 from common import Flag
-from vhi_png import RAMP, ALPHA_NEUTRAL, ALPHA_END, hex_rgb
+from vhi_png import RAMP, ALPHA_NEUTRAL, ALPHA_END, hex_rgb, last_date
 
 WMS = 'https://drought.emergency.copernicus.eu/api/wms'
 CAPS = f'{WMS}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetCapabilities'
@@ -53,10 +53,7 @@ def latest_date(caps, layer):
     m = re.search(rf'<Name>{layer}</Name>.*?<Extent name="time"[^>]*>([^<]+)</Extent>', caps, re.S)
     if not m:
         raise Flag(f'GetCapabilities has no time extent for layer {layer} (source shape changed?)')
-    end = m.group(1).split('/')[1] if '/' in m.group(1) else m.group(1).split(',')[-1]
-    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', end.strip()):
-        raise Flag(f'unexpected time extent for {layer}: {m.group(1)}')
-    return end.strip()
+    return last_date(m.group(1), layer)
 
 
 def recolour(png_bytes, gdo_colors):

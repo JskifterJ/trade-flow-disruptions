@@ -226,6 +226,18 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **FLAGs:** none.
 - **Verified (live, 2026-12-09):** VHI 2026 week 48 (as of 2026-11-23), 27,585 cropland cells; GDO fpanv and smang
   10-day maps of 2026-11-21. PNGs 23.5 to 31.8 kB.
+- **Task 11 fix round 1 (crop-health cropland mask):** SEDAC Croplands 2000 alone left most of Brazil's soy frontier
+  blank. The mask is now the union of MODIS land cover MCD12Q1 v061 (IGBP, newest year 2024, via NASA GIBS
+  `MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual` at 8192x4096, block-averaged: class 12 croplands full, class 14
+  mosaic half, >= 10 %; colour map `MODIS_IGBP_Land_Cover_Type.xml` as linked in the GIBS WMTS capabilities; NASA
+  open data, no use restrictions, doi:10.5067/MODIS/MCD12Q1.061) and SEDAC 2000 (>= 11 %), because MODIS alone maps
+  most of the Buenos Aires pampas as grassland (marker area 93 % -> 29 %). Either source failing is a FLAG.
+  Non-transparent share of vhi.png, before -> after: Mato Grosso soy belt (-59..-52, -17..-11) 13 % -> 33 %; Goias
+  (-53..-46, -19..-13) 20 % -> 37 %; western Bahia (-46.5..-43.5, -14..-10) 19 % -> 37 %; Parana 64 % -> 78 %; Rio
+  Grande do Sul 40 % -> 49 %; Iowa 100 % -> 100 %; Buenos Aires 87 % -> 89 %. Within 1 deg of the region markers:
+  Mato Grosso 26 % -> 71 %, Goias 21 % -> 33 %, Buenos Aires 93 % -> 93 %, none lower than before. In MODIS 2024 only
+  about 10 % of the central Mato Grosso box is cropland, so gaps there are real, and the legend says so. Live run
+  2026-12-09: 31,215 cropland cells (MODIS 19,523, SEDAC 27,585); vhi.png 30.9 kB. FLAGs: none.
 
 ## 2026-11-30 · Weekly refresh
 - **Changed:**

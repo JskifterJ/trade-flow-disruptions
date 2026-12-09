@@ -161,6 +161,8 @@ def run(source_id, layer_id, licence, build, paths=None, date=None, max_bytes=MA
     except Exception as e:  # every failure is a FLAG (logged, manifest, exit 1), never swallowed
         note = str(e) if isinstance(e, Flag) else f'{type(e).__name__}: {e}'
         prev = read_manifest(paths['manifest'])['sources'].get(source_id, {})
+        if url == '(not reached)':
+            url = prev.get('url', url)  # failed before build() named its URLs: keep the last known source
         update_manifest(source_id, {'url': url, 'fetchedAt': prev.get('fetchedAt', fetched_at), 'lastAttempt': fetched_at,
                                     'rows': prev.get('rows', 0), 'licence': licence, 'status': 'flag', 'note': note},
                         paths['manifest'])

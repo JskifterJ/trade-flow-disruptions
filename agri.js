@@ -811,7 +811,7 @@ function renderLayerLegend() {
     key = `${g.min}<i class="ramp" style="background:linear-gradient(90deg,${stops.join(',')})"></i>${g.max}.`;
   }
   const note = state.layer === 'vhi'
-    ? ' Same colours as the crop-region markers, but on the 0–100 index (50 ≈ normal) rather than as a difference from the same-week mean. Cropland as mapped for 2000, so newer fields (parts of Mato Grosso) are missing.'
+    ? ` Same colours as the crop-region markers, but on the 0–100 index (50 ≈ normal) rather than as a difference from the same-week mean. Drawn only on ${g.mask || 'cropland'}, so where fields are scattered among pasture and savanna (much of central Brazil) the map has gaps.`
     : ' Brown: below normal; violet: above; faint: within ±1.';
   L.attr('hidden', null).html(`<span><b>${esc(LAYER_NAME[state.layer])}</b>: ${esc(g.label)}: ${key}${esc(note)}</span>` +
     `<span class="src"><span class="asof">as of ${esc(m.date)}</span> · ${linkify(m.source)} · ${esc(m.licence)}</span>`);
