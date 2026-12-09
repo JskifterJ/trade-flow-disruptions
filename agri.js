@@ -1176,8 +1176,9 @@ function priceChart(group) {
   const yMax = d3.max(pts.flatMap((mp) => [...mp.values()]));
   const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [from, to], [0, yMax * 1.05], 'US$/t', fmtUsd, { top: 62, left: 42 });
   s.attr('role', 'img').attr('aria-label', `${g.title}: monthly prices in US dollars per tonne, ${PRICE_FROM} to ${P.latest}. The same numbers are in the table below.`);
-  const breaks = [...new Map(ser.filter((o) => o.s.break && o.s.break.month > PRICE_FROM).map((o) => [o.s.break.month, o.s.break])).values()];
-  const marks = [...eventMarks(), ...breaks.map((b) => ({ date: parseMonth(b.month), label: 'basis change †', dotted: true, row: 3 }))];
+  // every break gets a note; one at or before the first month shown has no mark to draw (it is the left edge)
+  const breaks = [...new Map(ser.filter((o) => o.s.break).map((o) => [o.s.break.month, o.s.break])).values()];
+  const marks = [...eventMarks(), ...breaks.filter((b) => b.month > PRICE_FROM).map((b) => ({ date: parseMonth(b.month), label: 'basis change †', dotted: true, row: 3 }))];
   addMarks(s, x, m, h, marks);
   ser.forEach((o, i) => {
     const mp = pts[i], data = months.filter((d) => mp.has(d.month));

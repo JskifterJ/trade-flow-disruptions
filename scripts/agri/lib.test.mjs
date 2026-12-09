@@ -330,3 +330,19 @@ test('readXlsx throws on a missing sheet and on a non-zip', () => {
   assert.throws(() => readXlsx(makeXlsx(), 'Nope'), /sheet "Nope" not in workbook/);
   assert.throws(() => readXlsx(Buffer.from('<html/>'), 'x'), /not a zip/i);
 });
+
+test('a body that stalls after the headers is a FLAG after the timeout', async () => {
+  const s = sandbox();
+  const stall = (u, o) => {
+    const keep = setTimeout(() => {}, 2000); // AbortSignal.timeout is unref'd; hold the loop open
+    const body = new ReadableStream({ start(c) { o.signal.addEventListener('abort', () => { clearTimeout(keep); c.error(o.signal.reason); }); } });
+    return Promise.resolve(new Response(body));
+  };
+  await withFetch(stall, async (code) => {
+    const r = await fetchOrFlag(base(s, { timeoutMs: 20 }));
+    assert.equal(r.status, 'flag');
+    assert.match(r.note, /timed? ?out|abort/i);
+    assert.equal(code(), 1);
+  });
+  assert.equal(JSON.parse(fs.readFileSync(s.manifestPath, 'utf8')).sources.demo.status, 'flag');
+});

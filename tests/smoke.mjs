@@ -502,11 +502,19 @@ async function testAgri(vp) {
   const afford = Number(await page.locator('#ch-afford path.line-afford').getAttribute('data-points'));
   check(afford > 300, `${tag}: affordability chart has ${afford} points, needs > 300`);
   check(await page.locator('#ch-afford line.median').count() === 1, `${tag}: affordability chart lacks the median line`);
-  const lastPrice = (id) => prices.series[id].points.at(-1);
-  check(lastPrice('urea')[0] === prices.latest && lastPrice('urea')[1] === 414.4 && lastPrice('maize')[1] === 211.8 && lastPrice('soybeans')[1] === 508, `${tag}: prices.json latest values changed (urea ${lastPrice('urea')}); update this check when the source month moves`);
+  const d3fmt = (v) => Math.round(v).toLocaleString('en-US');
+  // page-vs-file consistency (not value pins: the data moves every month)
+  const lastU = prices.series.urea.points.at(-1), lastM = prices.series.maize.points.at(-1);
+  check(lastU[0] === prices.latest && lastM[0] === prices.latest && lastU[1] > 0 && lastM[1] > 0, `${tag}: urea and maize should both reach ${prices.latest}`);
+  const ratio = (lastU[1] / lastM[1]).toFixed(2);
+  check((await page.locator('#cap-afford').innerText()).includes(`: ${ratio};`), `${tag}: affordability caption lacks the latest ratio ${ratio}`);
+  const kclNote = await page.locator('#ch-price-fertiliser .flagnote').allInnerTexts();
+  check(kclNote.some((t) => /Jan 2020.*Vancouver/.test(t)) && kclNote.some((t) => /Mar 2022.*Black Sea/.test(t)), `${tag}: fertiliser notes lack the potash (Jan 2020) and urea (Mar 2022) basis changes`);
   check(await page.locator('#prices details.tview').count() === 4, `${tag}: each of the 4 price cards needs a table view`);
   await page.locator('#card-afford details.tview summary').click();
   check((await page.locator('#card-afford table.tv tbody tr').first().innerText()).startsWith(prices.latest), `${tag}: affordability table should start at the latest month`);
+  const cells = await page.locator('#card-afford table.tv tbody tr').first().locator('td').allInnerTexts();
+  check(cells[1] === d3fmt(lastU[1]) && cells[2] === lastM[1].toFixed(1) && cells[3] === ratio, `${tag}: affordability table first row ${cells} disagrees with prices.json`);
   await page.locator('#ch-price-fertiliser .hit').hover({ position: { x: 200, y: 100 } });
   check(/\$/.test(await page.locator('#tip').innerText()) && /Urea/.test(await page.locator('#tip').innerText()), `${tag}: hovering the fertiliser chart shows no values`);
   await page.mouse.move(0, 0);

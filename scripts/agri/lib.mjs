@@ -93,10 +93,13 @@ export async function fetchOrFlag({ id, url, licence, parse, out, minRows = 1, b
   const bodies = [];
   let modified = null;
   for (const u of urls) {
-    let res;
-    try { res = await fetch(u, { signal: AbortSignal.timeout(timeoutMs) }); } catch (e) { return flag(`${u}: ${e.message}`); }
-    if (!res.ok) return flag(`HTTP ${res.status} for ${u}`);
-    const buf = Buffer.from(await res.arrayBuffer());
+    let res, buf;
+    try {
+      const signal = AbortSignal.timeout(timeoutMs); // covers the body read too: a server that stalls after the headers is a FLAG
+      res = await fetch(u, { signal });
+      if (!res.ok) return flag(`HTTP ${res.status} for ${u}`);
+      buf = Buffer.from(await res.arrayBuffer());
+    } catch (e) { return flag(`${u}: ${e.message}`); }
     if (!buf.length || (!binary && !buf.toString('utf8').trim())) return flag(`empty response from ${u}`);
     bodies.push(binary ? buf : buf.toString('utf8'));
     const lm = Date.parse(res.headers.get('last-modified') ?? '');
