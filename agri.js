@@ -283,13 +283,13 @@ function styleLegs() {
 
 // ------------------------------------------------------------- crop regions
 // Region markers are coloured by VHI minus the same-week mean of 1982-2025 (data/agri/vhi.json, NOAA STAR, cropland
-// mean). Diverging scale centred on 0, clamped at +-10 VHI points: burnt orange (poorer than normal) through a
-// near-white neutral to teal (better than normal), colour-blind safe (orange/teal differ in lightness and hue) and
-// at least 3:1 against the ocean and land fills. Circles with a white ring, so they are not mistaken for the
+// mean). Diverging scale centred on 0, clamped at +-10 VHI points: clay brown (poorer than normal) through a
+// warm near-white neutral to blue-violet (better than normal). Both ends sit outside the commodity, status, event
+// and chokepoint palettes (Lab distance, also under simulated deuteranopia) and give >= 3:1 against the ocean. Circles with a white ring, so they are not mistaken for the
 // commodity-coloured hubs (triangles, squares) or the amber chokepoint diamonds; grey = no data.
 const VHI = { data: null }, USDM = { data: null };
 const VHI_SPAN = 10;
-const vhiScale = d3.scaleLinear().domain([-VHI_SPAN, 0, VHI_SPAN]).range(['#d9622b', '#e9edf0', '#27b3a5']).interpolate(d3.interpolateRgb).clamp(true);
+const vhiScale = d3.scaleLinear().domain([-VHI_SPAN, 0, VHI_SPAN]).range(['#a0654a', '#ebe6e0', '#7370b8']).interpolate(d3.interpolateRgb).clamp(true);
 const vhiColor = (delta) => (delta == null || !Number.isFinite(delta) ? '#5d6f82' : d3.color(vhiScale(delta)).formatHex());
 const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`;
 // ISO week "YYYY-Www" → UTC date of its Monday
@@ -335,13 +335,13 @@ function vhiChart(box, id, { w, h, axes }) {
   const line = d3.line().x((d) => x(d.date)).y((d) => y(d.v));
   s.append('path').attr('class', 'normal').attr('fill', 'none').attr('stroke', C.soft).attr('stroke-width', 1.1).attr('stroke-dasharray', '4 3').attr('d', line(norm));
   s.append('path').attr('class', 'line line-prev').attr('data-points', prev.length).attr('fill', 'none').attr('stroke', '#5d6f82').attr('stroke-width', 1.1).attr('d', line(prev));
-  s.append('path').attr('class', 'line line-cur').attr('data-points', cur.length).attr('fill', 'none').attr('stroke', '#86ebe3').attr('stroke-width', axes ? 2 : 1.6).attr('stroke-linejoin', 'round').attr('d', line(cur));
-  s.append('circle').attr('cx', x(cur.at(-1).date)).attr('cy', y(cur.at(-1).v)).attr('r', axes ? 3 : 2.3).attr('fill', '#86ebe3');
+  s.append('path').attr('class', 'line line-cur').attr('data-points', cur.length).attr('fill', 'none').attr('stroke', '#f1f4f7').attr('stroke-width', axes ? 2.4 : 2).attr('stroke-linejoin', 'round').attr('d', line(cur));
+  s.append('circle').attr('cx', x(cur.at(-1).date)).attr('cy', y(cur.at(-1).v)).attr('r', axes ? 3 : 2.3).attr('fill', '#f1f4f7');
   const nAt = new Map(g.normal);
   s.append('rect').attr('class', 'hit').attr('x', 0).attr('y', 0).attr('width', w).attr('height', h).attr('fill', 'transparent')
     .on('mousemove', (e) => {
       const d = cur[d3.bisector((q) => q.date).center(cur, x.invert(d3.pointer(e)[0]))], n = nAt.get(Number(d.wk.slice(6)));
-      showTip(e, `<b>${esc(regionOf(id).name)}, ${esc(d.wk)}</b> (week of ${fmtDay(d.date)})<br><span style="color:#86ebe3">●</span> VHI ${d.v.toFixed(1)}${n == null ? '' : `<br>${VHI.data.normalYears} mean for this week ${n.toFixed(1)} (${signed(d.v - n)})`}`);
+      showTip(e, `<b>${esc(regionOf(id).name)}, ${esc(d.wk)}</b> (week of ${fmtDay(d.date)})<br><span style="color:#f1f4f7">●</span> VHI ${d.v.toFixed(1)}${n == null ? '' : `<br>${VHI.data.normalYears} mean for this week ${n.toFixed(1)} (${signed(d.v - n)})`}`);
     }).on('mouseleave', hideTip);
   return s;
 }
@@ -356,7 +356,7 @@ function regionDetail(el, r) {
   const box = el.append('div').attr('class', 'spark').attr('id', 'region-chart');
   const w = Math.max(220, Math.min(400, (el.node().clientWidth || 320) - 4));
   vhiChart(box.node(), r.id, { w, h: 150, axes: true }).attr('role', 'img').attr('aria-label', `${r.name}: weekly VHI for ${st.year} (solid), ${st.year - 1} (grey) and the ${VHI.data.normalYears} mean (dashed). Latest ${st.wk}: ${st.v.toFixed(1)}.`);
-  box.append('div').attr('class', 'cap').html(`Weekly VHI ${st.year} (aqua), ${st.year - 1} (grey), mean of the same week ${esc(VHI.data.normalYears)} (dashed). <span class="asof">as of ${esc(weekLabelDate(st.wk))}</span> (week ${esc(st.wk)}). ${esc(vhiNote)}`);
+  box.append('div').attr('class', 'cap').html(`Weekly VHI ${st.year} (white), ${st.year - 1} (grey), mean of the same week ${esc(VHI.data.normalYears)} (dashed). <span class="asof">as of ${esc(weekLabelDate(st.wk))}</span> (week ${esc(st.wk)}). ${esc(vhiNote)}`);
   srcLine(el, 'Source: ', `${vhiSourceText()}. ${VHI.data.licence}`);
 }
 
@@ -1661,7 +1661,7 @@ function vhiGrid() {
     vhiChart(m.node(), r.id, { w, h: 64, axes: false }).attr('role', 'img').attr('aria-label', `${r.name}: weekly VHI ${st.year} against the ${V.normalYears} mean; latest ${st.wk} ${st.v.toFixed(1)}${st.delta == null ? '' : `, ${signed(st.delta)} against normal`}.`);
     m.append('div').attr('class', 'mini-cap').html(`${st.wk}: VHI ${st.v.toFixed(1)}${st.delta == null ? '' : `, <b style="color:${vhiColor(st.delta)}">${signed(st.delta)}</b> vs normal`}`);
   });
-  d3.select('#cap-vhi-grid').html(`Latest calendar year (aqua) against the year before (grey) and the mean of the same week ${esc(V.normalYears)} (dashed); each small chart has its own vertical scale. Figures are the latest published week per region (<span class="asof">as of ${esc(V.asOf)}</span>, the newest week's Monday). ${esc(vhiNote)}`);
+  d3.select('#cap-vhi-grid').html(`Latest calendar year (white) against the year before (grey) and the mean of the same week ${esc(V.normalYears)} (dashed); each small chart has its own vertical scale. Figures are the latest published week per region (<span class="asof">as of ${esc(V.asOf)}</span>, the newest week's Monday). ${esc(vhiNote)}`);
   chartFoot(id, V.asOf, vhiSourceText(), `${V.licence}`);
   const latest = have.map(({ r, st }) => [r.name, st.wk, st.v.toFixed(2), st.normal?.toFixed(2) ?? null, st.delta == null ? null : signed(st.delta)]);
   const years = [...new Set(have.map((h) => h.st.year))].sort().reverse();
@@ -1679,7 +1679,7 @@ function usdmChart() {
   const byDay = new Map();
   states.forEach((s) => s.pts.forEach((p) => { const o = byDay.get(p.day) ?? { date: p.date, day: p.day, vals: {} }; o.vals[s.abbr] = p.v; byDay.set(p.day, o); }));
   const mean = [...byDay.values()].filter((o) => Object.keys(o.vals).length === states.length).sort((a, b) => a.date - b.date).map((o) => ({ ...o, v: d3.mean(Object.values(o.vals)) }));
-  const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [mean[0].date, mean.at(-1).date], [0, 100], '% in drought', (d) => d, { top: 34, left: 40 });
+  const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [mean[0].date, mean.at(-1).date], [0, 100], '%', (d) => d, { top: 34, left: 40 });
   s.attr('role', 'img').attr('aria-label', `Share of six Corn Belt states in drought of category D1 or worse, weekly, ${mean[0].day} to ${mean.at(-1).day}. Latest ${mean.at(-1).day}, mean of the six states ${mean.at(-1).v.toFixed(1)} percent. The same numbers are in the table below.`);
   const line = d3.line().x((d) => x(d.date)).y((d) => y(d.v));
   states.forEach((st) => s.append('path').attr('class', 'usdm-state').attr('data-points', st.pts.length).attr('fill', 'none').attr('stroke', '#7f93a8').attr('stroke-width', 1).attr('opacity', 0.7).attr('d', line(st.pts)));

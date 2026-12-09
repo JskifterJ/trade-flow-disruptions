@@ -5,7 +5,7 @@
 // alphabetical list and a re-numbering would silently show another region.
 // The file keeps, per region, the weeks of the last three calendar years and the same-week mean of 1982–2025
 // (the 44 complete years from the start of the record to the last full year before the page was built).
-// VHI is NOAA's own scaling against that region's record: 0–100, below 40 is stress, below 20 severe.
+// VHI runs 0–100 (lower = poorer cropland vegetation health); NOAA labels these products experimental.
 // Usage: node scripts/agri/vhi.mjs   (or npm run agri:fetch)
 import fs from 'node:fs';
 import path from 'node:path';
