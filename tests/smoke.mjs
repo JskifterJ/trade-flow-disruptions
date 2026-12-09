@@ -549,6 +549,42 @@ async function testAgri(vp) {
   await page.locator('#freight').scrollIntoViewIfNeeded();
   await page.locator('#freight').screenshot({ path: `${SHOTS}/${tag}-freight.png` });
 
+  // section 5, "Chokepoint traffic and the BSGI": one mini chart per chokepoint (page vs file, no pinned values), BSGI bars
+  const cp = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/chokepoints.json'), 'utf8'));
+  const bsgi = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/bsgi.json'), 'utf8'));
+  const trIds = await page.locator('#traffic .chart').evaluateAll((els) => els.map((e) => e.id));
+  check(JSON.stringify(trIds) === JSON.stringify(['ch-choke-traffic', 'ch-bsgi-monthly', 'ch-bsgi-commodity']), `${tag}: section 5 charts are ${trIds}`);
+  for (const id of trIds) {
+    check(await page.locator(`#${id} .asof`).count() === 1 && /\d{4}-\d\d-\d\d/.test(await page.locator(`#${id} .asof`).innerText()), `${tag}: #${id} lacks an ISO as-of date`);
+  }
+  check((await page.locator('#ch-choke-traffic .asof').innerText()).includes(cp.asOf) && /IMF|International Monetary Fund/.test(await page.locator('#ch-choke-traffic .foot').innerText()), `${tag}: traffic chart as-of/source disagrees with chokepoints.json`);
+  check((await page.locator('#ch-bsgi-monthly .asof').innerText()).includes(bsgi.asOf) && /CC BY/.test(await page.locator('#ch-bsgi-monthly .foot').innerText()), `${tag}: BSGI chart as-of/licence disagrees with bsgi.json`);
+  const nMini = Object.keys(cp.chokepoints).length;
+  check(await page.locator('#ch-choke-traffic .mini').count() === nMini + cp.missing.length, `${tag}: expected ${nMini} mini charts (+${cp.missing.length} missing notes)`);
+  for (const id of Object.keys(cp.chokepoints)) {
+    const nComplete = cp.chokepoints[id].weekly.filter((w) => !w[2]).length;
+    check(Number(await page.locator(`#ch-choke-traffic .mini[data-choke="${id}"] path.spark-line`).getAttribute('data-points')) === nComplete, `${tag}: mini chart ${id} should plot ${nComplete} complete weeks`);
+  }
+  check(await page.locator('#ch-choke-traffic .mini line.baseline').count() === nMini, `${tag}: each mini chart needs its 2023 baseline`);
+  check(await page.locator('#ch-bsgi-monthly rect.bsgi-bar').count() >= bsgi.months.length, `${tag}: BSGI bars missing`);
+  check((await page.locator('#cap-bsgi').innerText()).includes((bsgi.total_t / 1e6).toFixed(2)), `${tag}: BSGI caption lacks the file's total`);
+  check(await page.locator('#bars-bsgi-commodity .hb .track').count() === 7, `${tag}: BSGI commodity chart should have 6 + other bars`);
+  check(await page.locator('#traffic details.tview').count() === 3, `${tag}: the three section 5 charts need table views`);
+  await page.locator('#ch-choke-traffic .mini .hit').first().hover({ position: { x: 100, y: 30 } });
+  check(/dry-bulk ships a day/.test(await page.locator('#tip').innerText()), `${tag}: hovering a mini chart shows no values`);
+  await page.mouse.move(0, 0);
+  await page.locator('#traffic').scrollIntoViewIfNeeded();
+  await page.locator('#traffic').screenshot({ path: `${SHOTS}/${tag}-traffic.png` });
+  // chokepoint detail: sparkline from the same file, plus the 2026 status text
+  await page.evaluate(() => { location.hash = '#choke=panama'; });
+  await page.waitForTimeout(600);
+  const agriD = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
+  check(await page.locator('#detail #choke-spark svg path.spark-line').count() === 1, `${tag}: Panama detail has no sparkline`);
+  check((await page.locator('#detail').innerText()).includes(agriD.chokepoints.find((c) => c.id === 'panama').statusText.slice(0, 40)), `${tag}: Panama detail lacks its 2026 status text`);
+  check((await page.locator('#detail #choke-spark .cap').innerText()).includes(cp.asOf), `${tag}: sparkline caption lacks the file's as-of date`);
+  check(Number(await page.locator('#detail #choke-spark path.spark-line').getAttribute('data-points')) === cp.chokepoints.panama.weekly.filter((w) => !w[2]).length, `${tag}: sparkline points disagree with chokepoints.json`);
+  await page.locator('#detail').screenshot({ path: `${SHOTS}/${tag}-choke-detail.png` });
+
   await page.screenshot({ path: `${SHOTS}/${tag}-full.png`, fullPage: true });
   await noOverflow(page, tag, 'end');
   for (const e of errors) failures.push(`${tag}: ${e}`);

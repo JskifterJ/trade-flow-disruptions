@@ -806,6 +806,7 @@ function renderDetailBody(el, a) {
     el.append('div').text(c.why);
     el.append('div').attr('class', 'stat').style('border-color', st.c).html(`<b style="color:${st.c}">2026: ${st.label}</b><br>${esc(c.statusText)}`);
     if (e.legs.length) el.append('div').style('margin-top', '8px').style('font-size', '11.5px').text('Legs through here: ' + e.legs.map((l) => legTitle(l) + (l.kind === 'flow' ? ` (${legMt(l)}, ${l.year})` : '')).join(' · '));
+    chokeSpark(el, c.id);
     srcLine(el, 'Source: ', c.source);
   }
 }
@@ -1321,6 +1322,146 @@ function renderFreight() {
   freightChart(); spreadChart(); fixturesTable();
 }
 
+// ------------------------------------------------------------------ chokepoint traffic, Black Sea Grain Initiative
+// Section 5: weekly dry-bulk transits per chokepoint against its own 2023 mean (data/agri/chokepoints.json,
+// scripts/agri/portwatch.mjs), and the Black Sea Grain Initiative's monthly and by-commodity tonnes
+// (data/agri/bsgi.json, scripts/agri/bsgi.mjs). The same weekly series feeds the sparkline in the chokepoint detail.
+const traffic = { data: null, bsgi: null };
+const fmt1 = d3.format('.1f'), fmtDay = d3.utcFormat('%-d %b %Y');
+const PW_SOURCE = (T) => `International Monetary Fund, PortWatch, Daily Chokepoints Data (dry-bulk ships per day, weekly means computed here from the daily series; complete weeks only), https://portwatch.imf.org/`;
+const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+// complete weeks only: the open last week would read as a collapse
+function chokeSeries(id) {
+  const c = traffic.data?.chokepoints?.[id];
+  return c ? c.weekly.filter((w) => !w[2]).map((w) => ({ week: w[0], date: parseDay(w[0]), v: w[1] })) : null;
+}
+// 2023 mean of the weeks starting in 2023, and the mean of the latest four complete weeks
+function chokeStats(id) {
+  const ser = chokeSeries(id);
+  if (!ser?.length) return null;
+  const y23 = ser.filter((d) => d.week < '2024-01-01');
+  if (!y23.length) return null;
+  const last4 = ser.slice(-4), base = mean(y23.map((d) => d.v)), now = mean(last4.map((d) => d.v));
+  return { ser, base, now, pct: base >= 1 ? Math.round((100 * now) / base) : null, from: last4[0].date, to: last4.at(-1).date };
+}
+const statsText = (st) => `latest 4 weeks ${fmt1(st.now)} a day against ${fmt1(st.base)} in 2023${st.pct == null ? '' : ` (${st.pct}% of 2023)`}`;
+const HORMUZ_EVENT = '2026-02-28';
+
+// a bare line (no axes) with its 2023 mean dashed; returns the scales for the caller's hover layer
+function miniLine(sel, st, { w, h, event }) {
+  const x = d3.scaleUtc().domain([st.ser[0].date, st.ser.at(-1).date]).range([2, w - 2]);
+  const y = d3.scaleLinear().domain([0, d3.max(st.ser, (d) => d.v) * 1.08 || 1]).range([h - 2, 4]);
+  const s = d3.select(sel).append('svg').attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
+  s.append('line').attr('class', 'baseline').attr('x1', 2).attr('x2', w - 2).attr('y1', y(st.base)).attr('y2', y(st.base)).attr('stroke', C.soft).attr('stroke-width', 1).attr('stroke-dasharray', '4 3');
+  if (event) s.append('line').attr('class', 'event').attr('x1', x(event)).attr('x2', x(event)).attr('y1', 0).attr('y2', h).attr('stroke', C.choke).attr('stroke-width', 1).attr('stroke-dasharray', '1 3');
+  s.append('path').attr('class', 'spark-line').attr('data-points', st.ser.length).attr('fill', 'none').attr('stroke', '#86ebe3').attr('stroke-width', 1.6).attr('stroke-linejoin', 'round')
+    .attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.v))(st.ser));
+  s.append('circle').attr('cx', x(st.ser.at(-1).date)).attr('cy', y(st.ser.at(-1).v)).attr('r', 2.5).attr('fill', '#86ebe3');
+  s.append('rect').attr('class', 'hit').attr('x', 0).attr('y', 0).attr('width', w).attr('height', h).attr('fill', 'transparent')
+    .on('mousemove', (e) => {
+      const d = st.ser[d3.bisector((q) => q.date).center(st.ser, x.invert(d3.pointer(e)[0]))];
+      showTip(e, `<b>Week of ${fmtDay(d.date)}</b><br>${fmt1(d.v)} dry-bulk ships a day<br><span style="color:${C.soft}">2023 mean ${fmt1(st.base)}</span>`);
+    }).on('mouseleave', hideTip);
+  return s;
+}
+
+// chokepoint detail panel: sparkline + the numbers behind it
+function chokeSpark(el, id) {
+  const box = el.append('div').attr('class', 'spark').attr('id', 'choke-spark');
+  const st = chokeStats(id);
+  if (!st) { box.append('div').attr('class', 'cap').text(traffic.data ? 'No PortWatch traffic series for this chokepoint (see data/agri/manifest.json and the build log).' : 'No traffic data: data/agri/chokepoints.json is missing or unreadable.'); return; }
+  const w = Math.max(200, Math.min(380, (el.node().clientWidth || 300) - 4));
+  miniLine(box.node(), st, { w, h: 56, event: id === 'hormuz' ? parseDay(HORMUZ_EVENT) : null })
+    .attr('role', 'img').attr('aria-label', `Weekly dry-bulk transits a day at ${chokeName(id)}, ${st.ser[0].week} to ${st.ser.at(-1).week}: ${statsText(st)}.`);
+  box.append('div').attr('class', 'cap').html(`Dry-bulk ships a day through ${esc(chokeName(id))}, weekly means since ${esc(st.ser[0].week)}: ${esc(statsText(st))}. Dashed line: 2023 mean${id === 'hormuz' ? '; dotted line: 28 Feb 2026' : ''}. <span class="asof">as of ${esc(traffic.data.asOf)}</span> · Source: IMF PortWatch (non-commercial use).`);
+}
+
+function chokeMultiples() {
+  const T = traffic.data, id = 'choke-traffic';
+  const rows = D.chokepoints.map((c) => ({ c, st: chokeStats(c.id) }));
+  const have = rows.filter((r) => r.st), missing = rows.filter((r) => !r.st);
+  const host = d3.select(`#bars-${id}`).html('').append('div').attr('class', 'mini-grid');
+  const w = Math.max(200, Math.floor((host.node().clientWidth || 600) / Math.max(1, Math.floor((host.node().clientWidth || 600) / 244))) - 14);
+  have.forEach(({ c, st }) => {
+    const m = host.append('div').attr('class', 'mini').attr('data-choke', c.id);
+    m.append('h5').text(c.name);
+    miniLine(m.node(), st, { w, h: 60, event: parseDay(HORMUZ_EVENT) })
+      .attr('role', 'img').attr('aria-label', `${c.name}: weekly dry-bulk transits a day since ${st.ser[0].week}; ${statsText(st)}.`);
+    m.append('div').attr('class', 'mini-cap').text(statsText(st));
+  });
+  missing.forEach(({ c }) => host.append('div').attr('class', 'mini nodata').text(`${c.name}: no PortWatch series (flagged in the build log).`));
+  d3.select('#cap-choke-traffic').text(`Dry-bulk ships per day, weekly means from the first week of 2023. Dashed line: the chokepoint's own 2023 mean. Dotted amber line: ${fmtDay(parseDay(HORMUZ_EVENT))}, when the Strait of Hormuz closed. Each chart has its own vertical scale, from zero.`);
+  chartFoot(id, T.asOf, PW_SOURCE(T), T.licence);
+  const byWeek = have.map((r) => new Map(r.st.ser.map((d) => [d.week, d.v])));
+  tableView(`#ch-${id}`, [{ caption: 'Dry-bulk ships a day, weekly mean, complete weeks (latest week first)', cols: ['Week starting', ...have.map((r) => r.c.name)],
+    rows: [...new Set(have.flatMap((r) => r.st.ser.map((d) => d.week)))].sort().reverse().map((wk) => [wk, ...byWeek.map((mp) => (mp.has(wk) ? fmt1(mp.get(wk)) : null))]) }]);
+}
+
+const BSGI_GROUPS = [
+  { id: 'Corn', label: 'Corn', color: '#86ebe3', of: ['Corn'] },
+  { id: 'Wheat', label: 'Wheat', color: '#cfa6ff', of: ['Wheat'] },
+  { id: 'Sunflower', label: 'Sunflower oil, meal, seed and pellets', color: '#8fc1f0', of: ['Sunflower oil', 'Sunflower meal', 'Sunflower seed', 'Sunflower pellets'] },
+  { id: 'Other', label: 'Everything else', color: '#5d6f82', of: null },
+];
+const groupOf = (com) => (BSGI_GROUPS.find((g) => g.of?.includes(com)) ?? BSGI_GROUPS.at(-1)).id;
+const bsgiSource = (B) => `Black Sea Grain Initiative vessel movements, Joint Coordination Centre, via Humanitarian Data Exchange, https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements`;
+function bsgiMonthly() {
+  const B = traffic.bsgi, id = 'bsgi-monthly';
+  const months = B.months.map((m) => ({ ...m, date: parseMonth(m.month), g: Object.fromEntries(BSGI_GROUPS.map((g) => [g.id, 0])) }));
+  months.forEach((m) => Object.entries(m.byCommodity).forEach(([com, t]) => { m.g[groupOf(com)] += t; }));
+  const dom = [d3.utcMonth.offset(months[0].date, 0), d3.utcMonth.offset(months.at(-1).date, 1)];
+  const { s, x, y, h, m: mg } = timeFrame(`#bars-${id}`, dom, [0, d3.max(months, (d) => d.t) / 1e6 * 1.05], 'Mt', (d) => d, { top: 30, left: 34 });
+  s.attr('role', 'img').attr('aria-label', `Black Sea Grain Initiative departures by month, million tonnes, ${months[0].month} to ${months.at(-1).month}. The same numbers are in the table below.`);
+  const bw = Math.max(4, x(d3.utcMonth.offset(months[0].date, 1)) - x(months[0].date) - 4);
+  months.forEach((mo) => {
+    let acc = 0;
+    BSGI_GROUPS.forEach((g) => {
+      const v = mo.g[g.id] / 1e6;
+      if (!v) return;
+      s.append('rect').attr('class', `bsgi-bar bsgi-${g.id}`).attr('data-month', mo.month).attr('x', x(mo.date) + 2).attr('width', bw).attr('y', y(acc + v)).attr('height', y(acc) - y(acc + v)).attr('fill', g.color)
+        .on('mousemove', (e) => showTip(e, `<b>${fmtMonth(mo.date)}</b>${mo.month === B.last.slice(0, 7) ? ` (to ${fmtDay(parseDay(B.last))})` : ''}<br><span style="color:${g.color}">●</span> ${esc(g.label)}: <b>${fmt1(mo.g[g.id] / 1e6)} Mt</b><br>Month total: ${fmt1(mo.t / 1e6)} Mt`)).on('mouseleave', hideTip);
+      acc += v;
+    });
+  });
+  legend(id, BSGI_GROUPS.map((g) => ({ label: g.label, color: g.color })));
+  chartFoot(id, B.last, bsgiSource(B), B.licence);
+  tableView(`#ch-${id}`, [{ caption: 'Tonnes leaving by month of departure (million tonnes, by commodity group)', cols: ['Month', ...BSGI_GROUPS.map((g) => g.label), 'Total'],
+    rows: months.map((mo) => [mo.month, ...BSGI_GROUPS.map((g) => fmt1(mo.g[g.id] / 1e6)), fmt1(mo.t / 1e6)]) }]);
+}
+function bsgiCommodities() {
+  const B = traffic.bsgi, id = 'bsgi-commodity', SHOWN_N = 6;
+  const top = B.byCommodity.slice(0, SHOWN_N), rest = B.byCommodity.slice(SHOWN_N);
+  const rows = [...top.map(([name, t]) => ({ name, v: t / 1e6 })), { name: `Other (${rest.length} commodities)`, v: rest.reduce((s, [, t]) => s + t, 0) / 1e6 }];
+  hbars(`#bars-${id}`, rows, { color: '#8fc1f0', valueText: (r) => `${r.v.toFixed(2)} Mt`, tipText: (r) => `<b>${esc(r.name)}</b><br>${r.v.toFixed(2)} Mt, ${(100 * r.v * 1e6 / B.total_t).toFixed(1)}% of the total` });
+  chartFoot(id, B.last, bsgiSource(B), B.licence);
+  tableView(`#ch-${id}`, [{ caption: 'Tonnes by commodity, whole initiative', cols: ['Commodity', 'Tonnes'], rows: B.byCommodity.map(([n, t]) => [n, t.toLocaleString('en-US')]) }]);
+}
+function renderTraffic() {
+  const wrap = d3.select('#traffic-charts');
+  if (wrap.select('.card').empty()) {
+    const c1 = wrap.append('div').attr('class', 'card wide').attr('id', 'card-choke-traffic');
+    c1.append('h3').text('Dry-bulk ships through each chokepoint, against 2023');
+    c1.append('div').attr('class', 'cap').attr('id', 'cap-choke-traffic');
+    chartBlock(c1, 'choke-traffic', null);
+    const c2 = wrap.append('div').attr('class', 'card').attr('id', 'card-bsgi');
+    c2.append('h3').text('Black Sea Grain Initiative: tonnes leaving by month');
+    c2.append('div').attr('class', 'cap').attr('id', 'cap-bsgi');
+    chartBlock(c2, 'bsgi-monthly', null);
+    const c3 = wrap.append('div').attr('class', 'card').attr('id', 'card-bsgi-commodity');
+    c3.append('h3').text('What the ships carried');
+    c3.append('div').attr('class', 'cap').attr('id', 'cap-bsgi-commodity');
+    chartBlock(c3, 'bsgi-commodity', null);
+  }
+  if (traffic.data) chokeMultiples();
+  else { noData('choke-traffic', 'No data: data/agri/chokepoints.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot('choke-traffic', null, 'IMF PortWatch', ''); }
+  if (traffic.bsgi) {
+    const B = traffic.bsgi;
+    d3.select('#cap-bsgi').text(`${(B.total_t / 1e6).toFixed(2)} Mt in ${B.voyages.toLocaleString('en-US')} outbound vessel calls (${B.cargoLines.toLocaleString('en-US')} cargo lines), departures ${fmtDay(parseDay(B.first))} to ${fmtDay(parseDay(B.last))}, by month of departure. The last month is a part month.`);
+    d3.select('#cap-bsgi-commodity').text(`Million tonnes, whole initiative, ${B.byCommodity.length} commodities.`);
+    bsgiMonthly(); bsgiCommodities();
+  } else ['bsgi-monthly', 'bsgi-commodity'].forEach((id) => { noData(id, 'No data: data/agri/bsgi.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(id, null, 'Black Sea Grain Initiative, Joint Coordination Centre', ''); });
+}
+
 // ------------------------------------------------------------------ print
 // "print briefing": the print stylesheet in agri.html does the layout; this stamps the date and the link.
 window.addEventListener('beforeprint', () => {
@@ -1338,10 +1479,13 @@ Promise.all([
   optionalJson('data/agri/fert.json'),
   optionalJson('data/agri/prices.json'),
   optionalJson('data/agri/freight.json'),
-]).then(([world, data, psd, fert, pinkSheet, ocean]) => {
+  optionalJson('data/agri/chokepoints.json'),
+  optionalJson('data/agri/bsgi.json'),
+]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain]) => {
   D = data;
   prices.data = pinkSheet;
   freight.data = ocean;
+  traffic.data = ports; traffic.bsgi = grain;
   who.psd = psd; who.fert = fert; who.year = psd?.years?.at(-1) ?? null;
   HUB = new Map(D.hubs.map((h) => [h.id, h]));
   const titles = D.legs.map(legBaseTitle);
@@ -1362,6 +1506,7 @@ Promise.all([
   renderWho();
   renderPrices();
   renderFreight();
+  renderTraffic();
   initSearch();
   syncTabs();
   hashLock = false;
@@ -1370,7 +1515,7 @@ Promise.all([
   window.addEventListener('resize', () => {
     updateScreenScale();
     if (Math.abs(TS - lastTS) > 0.05) { lastTS = TS; buildTexts(); render(); }
-    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); }, 150); // line charts are drawn at pixel width
+    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); }, 150); // line charts are drawn at pixel width
   });
   // detailed coastline for close zooms, loaded in the background
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')

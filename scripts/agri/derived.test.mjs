@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateManifest, collect } from '../validate.mjs';
+import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateManifest, collect } from '../validate.mjs';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
 const errorsOf = (fn, D) => collect(() => fn(D)).errors;
@@ -13,6 +13,8 @@ test('committed psd.json, fert.json and manifest.json validate', () => {
   assert.deepEqual(errorsOf(validateFert, load('agri/fert.json')), []);
   assert.deepEqual(errorsOf(validatePinkSheet, load('agri/prices.json')), []);
   assert.deepEqual(errorsOf(validateFreight, load('agri/freight.json')), []);
+  assert.deepEqual(errorsOf(validateChokepoints, load('agri/chokepoints.json')), []);
+  assert.deepEqual(errorsOf(validateBsgi, load('agri/bsgi.json')), []);
   assert.deepEqual(errorsOf(validateManifest, load('agri/manifest.json')), []);
 });
 
@@ -36,6 +38,13 @@ const cases = [
   ['freight: fixtures without a PDF link', validateFreight, 'agri/freight.json', (D) => { delete D.fixtures.pdf; }, 'pdf URL'],
   ['freight: too few fixtures', validateFreight, 'agri/freight.json', (D) => { D.fixtures.rows = D.fixtures.rows.slice(0, 2); }, '3 or more rows'],
   ['freight: missing licence', validateFreight, 'agri/freight.json', (D) => { delete D.licence; }, 'missing "licence"'],
+  ['chokepoints: a week that is not a Monday', validateChokepoints, 'agri/chokepoints.json', (D) => { D.chokepoints.panama.weekly[3][0] = '2023-01-25'; }, 'Monday'],
+  ['chokepoints: a partial week in the middle', validateChokepoints, 'agri/chokepoints.json', (D) => { D.chokepoints.suez.weekly[5].push(true); }, 'only the last week may be partial'],
+  ['chokepoints: one dropped without being listed missing', validateChokepoints, 'agri/chokepoints.json', (D) => { delete D.chokepoints.cape; }, 'cape is neither fetched nor listed as missing'],
+  ['chokepoints: asOf is not the newest day', validateChokepoints, 'agri/chokepoints.json', (D) => { D.asOf = '2020-01-01'; }, 'equal asOf'],
+  ['bsgi: month totals disagree', validateBsgi, 'agri/bsgi.json', (D) => { D.months[2].t += 1; }, 'must both equal total_t'],
+  ['bsgi: commodities out of order', validateBsgi, 'agri/bsgi.json', (D) => { D.byCommodity.reverse(); }, 'sorted high to low'],
+  ['bsgi: missing licence', validateBsgi, 'agri/bsgi.json', (D) => { delete D.licence; }, 'missing "licence"'],
   ['manifest: flag without reason', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'flag'; delete D.sources.psd.note; }, 'needs its reason'],
   ['manifest: bad status', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'maybe'; }, 'must be "ok" or "flag"'],
 ];

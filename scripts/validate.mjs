@@ -836,6 +836,38 @@ export function validateFreight(D) {
   (fx.rows || []).forEach((r, i) => check(isStr(r.route) && isNum(r.usdPerT) && r.usdPerT > 0 && isDate(r.entry), `${F} fixtures.rows[${i}]: needs route, usdPerT > 0 and an entry date`));
   return { gulf: D.monthly?.gulf_japan?.at(-1)?.[0], fixtures: fx.rows?.length, asOf: D.asOf };
 }
+export function validateChokepoints(D, agri = loadJSON('data/agri.json')) {
+  const F = 'chokepoints.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['from', 'latestDay', 'chokepoints', 'missing']);
+  check(isDate(D.latestDay) && D.asOf === D.latestDay, `${F}: latestDay must be YYYY-MM-DD and equal asOf (the newest data date)`);
+  check(Array.isArray(D.missing), `${F}: missing must be a list`);
+  const ids = (agri?.chokepoints || []).map((c) => c.id);
+  for (const id of ids) check(id in (D.chokepoints || {}) || (D.missing || []).includes(id), `${F}: agri.json chokepoint ${id} is neither fetched nor listed as missing`);
+  for (const id of Object.keys(D.chokepoints || {})) {
+    const c = D.chokepoints[id], w = `${F} ${id}`;
+    check(ids.includes(id), `${w}: not a chokepoint id in agri.json`);
+    check(/^chokepoint\d+$/.test(c.portid ?? '') && isStr(c.name), `${w}: needs portid and name`);
+    const wk = c.weekly || [];
+    check(wk.length >= 100, `${w}: only ${wk.length} weeks`);
+    const isMonday = (d) => isDate(d) && new Date(`${d}T00:00:00Z`).getUTCDay() === 1;
+    check(wk.every((p, i) => isMonday(p[0]) && isNum(p[1]) && p[1] >= 0 && (i === 0 || wk[i - 1][0] < p[0])), `${w}: weeks must be [Monday YYYY-MM-DD, mean >= 0], strictly ascending`);
+    check(wk.every((p, i) => p.length === 2 || (p.length === 3 && p[2] === true && i >= wk.length - 1)), `${w}: only the last week may be partial (third element true)`);
+  }
+  return { chokepoints: Object.keys(D.chokepoints || {}).length, missing: (D.missing || []).join(',') || 'none', asOf: D.asOf };
+}
+export function validateBsgi(D) {
+  const F = 'bsgi.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['total_t', 'cargoLines', 'voyages', 'first', 'last', 'byCommodity', 'months']);
+  check(isDate(D.first) && isDate(D.last) && D.first <= D.last && D.asOf === D.last, `${F}: first/last must be dates in order, and asOf must equal last`);
+  const sum = (D.byCommodity || []).reduce((t, c) => t + c[1], 0), msum = (D.months || []).reduce((t, m) => t + m.t, 0);
+  check(sum === D.total_t && msum === D.total_t, `${F}: commodity (${sum}) and month (${msum}) totals must both equal total_t ${D.total_t}`);
+  check((D.byCommodity || []).every((c, i, a) => isStr(c[0]) && Number.isInteger(c[1]) && c[1] > 0 && (i === 0 || a[i - 1][1] >= c[1])), `${F}: byCommodity must be [name, tonnes] sorted high to low`);
+  check((D.months || []).every((m, i, a) => /^\d{4}-\d{2}$/.test(m.month) && (i === 0 || a[i - 1].month < m.month) && Object.values(m.byCommodity || {}).reduce((t, v) => t + v, 0) === m.t), `${F}: months must ascend and each month's commodities must add up to its total`);
+  check(Number.isInteger(D.voyages) && D.voyages > 0 && D.voyages <= D.cargoLines, `${F}: voyages must be between 1 and cargoLines`);
+  return { total_Mt: +(D.total_t / 1e6).toFixed(2), voyages: D.voyages, asOf: D.asOf };
+}
 export function validateManifest(D) {
   const F = 'manifest.json';
   check(D?.sources && typeof D.sources === 'object', `${F}: missing sources`);
@@ -873,6 +905,8 @@ function main() {
   run('agri/fert.json', validateFert);
   run('agri/prices.json', validatePinkSheet);
   run('agri/freight.json', validateFreight);
+  run('agri/chokepoints.json', validateChokepoints);
+  run('agri/bsgi.json', validateBsgi);
   run('agri/manifest.json', validateManifest);
   out.forEach((l) => console.log(l));
   if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);

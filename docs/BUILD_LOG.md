@@ -159,6 +159,19 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
   - Rows not mapped to hubs (port or destination not named in the table, e.g. "Brazil", "China", "River Plate"): left out of routeRates.
 - **FLAGs:** none.
 
+- **Task 8 (chokepoint traffic and BSGI):**
+  - `scripts/agri/portwatch.mjs`: one small ArcGIS query per chokepoint (4 fields, from 2023-01-02) for all 9
+    ids (suez 1, panama 2, Bosporus 3, Bab el-Mandeb 4, Malacca 5, Hormuz 6, Cape 7, Gibraltar 8, Kerch 28;
+    the layer has every one, names checked), weekly mean dry-bulk transits per day, Monday weeks, open week
+    marked partial. `scripts/agri/bsgi.mjs`: HDX CSV (CC BY) to monthly and by-commodity tonnes; the live run
+    asserts 32,856,036 t in 1,144 cargo lines. Those are 1,004 distinct outbound vessel calls (recon called
+    all 1,144 "voyages"; the page says cargo lines and vessel calls).
+  - Page: section 5 (nine small multiples against each chokepoint's 2023 mean, BSGI monthly stacked bars,
+    commodity bars, table views) and a sparkline with the same numbers in the chokepoint detail panel.
+  - Checked against fresh data: Hormuz Nov 2026 2.73 ships a day all types (1.23 dry bulk), Bosporus dry
+    bulk 7.65 in Oct 2026 and 19.5 in H1 2026. The Bosporus text in data/agri.json is right; unchanged.
+  - **FLAGs:** none.
+
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.
