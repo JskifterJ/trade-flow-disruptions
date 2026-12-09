@@ -37,6 +37,18 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **Verified:** `npm test` (validate + smoke) green at both viewports; agri screenshots reviewed
   at 1440 and 390 px (load, 2026 globe, each tab).
 
+- **Task 2 (agri validator and router check):**
+  - `scripts/validate.mjs`: new `validateAgri` (required keys, ISO dates, unique ids and hub link
+    slugs, allowed sets read from `agri.js` as `AGRI_*`, flow legs need `mt`, direction legs carry
+    none, `reported` exporter|importer, hubs/chokepoints/path points exist, every event and
+    routeRate sourced) and validator-side `agriRouter` (Dijkstra over leg paths + `extraLanes`).
+    Every export hub must reach every import hub sharing a commodity with all passages open;
+    US Gulf -> China (Panama + Cape closed) and Mesaieed -> India (Hormuz closed) must be cut off
+    once those hubs exist. `validateAgri`, `agriRouter`, `collect` are exported; the CLI runs only
+    when the file is executed directly. `npm run test:unit` (`node --test scripts/agri/*.test.mjs`)
+    is part of `npm test`.
+- **FLAGs:** none.
+
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.

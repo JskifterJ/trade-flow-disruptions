@@ -8,7 +8,7 @@
 // Usage: node scripts/validate.mjs   (exit code 1 on any error)
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -38,6 +38,13 @@ const LNG_EVENT = new Set(Object.keys(constObject('lng.js', 'EVENT')));
 const LNG_ZONE = new Set(Object.keys(constObject('lng.js', 'ZONE_STYLE')));
 const LNG_GROUP = new Set(Object.keys(constObject('lng.js', 'GROUP')));
 const CHOKE_NODES = constObject('lng.js', 'CHOKE_NODES');
+const AGRI_COMMODITY = new Set(Object.keys(constObject('agri.js', 'COMMODITY')));
+const AGRI_LEG_KIND = new Set(Object.keys(constObject('agri.js', 'LEG_KIND')));
+const AGRI_HUB_TYPE = new Set(Object.keys(constObject('agri.js', 'HUB_TYPE')));
+const AGRI_STATUS = new Set(Object.keys(constObject('agri.js', 'STATUS')));
+const AGRI_EVENT = new Set(Object.keys(constObject('agri.js', 'EVENT')));
+const AGRI_CHOKE_NODES = constObject('agri.js', 'CHOKE_NODES');
+const AGRI_REPORTED = new Set(['exporter', 'importer']);
 const APP_SEV = new Set(Object.keys(constObject('app.js', 'SEV_HEX')));
 const APP_EVENT = new Set(Object.keys(constObject('app.js', 'EVENT')));
 const APP_ZONE = new Set(Object.keys(constObject('app.js', 'ZONE_STYLE')));
@@ -486,25 +493,260 @@ function validateFleet(D) {
   return { prints: C.prints.length, latest: C.prints.at(-1)?.date, deliveryYears: FL.deliveries.map((d) => d.year).join('–') };
 }
 
-// ------------------------------------------------------------ run
-const out = [];
-const run = (file, fn) => {
-  const D = loadJSON(`data/${file}`);
-  if (!D) return;
+// ------------------------------------------------------------ agri.json
+// Runs fn and returns its result plus the errors it added (and removes them from the CLI list),
+// so unit tests can inspect one validateAgri call.
+export function collect(fn) {
   const before = errors.length;
-  try { const s = fn(D); out.push(`${file}: ${errors.length === before ? 'ok' : 'FAIL'} ${JSON.stringify(s)}`); }
-  catch (e) { errors.push(`${file}: validator crashed (${e.message})`); }
-};
-run('lng.json', validateLng);
-run('disruptions.json', validateDisruptions);
-run('flows.json', validateFlows);
-run('prices.json', validatePrices);
-run('fleet.json', validateFleet);
-out.forEach((l) => console.log(l));
-if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);
-if (errors.length) {
-  console.error(`\n${errors.length} error(s) in ${checks} checks:`);
-  errors.forEach((e) => console.error('  ✗ ' + e));
-  process.exit(1);
+  const result = fn();
+  return { result, errors: errors.splice(before) };
 }
-console.log(`\nAll ${checks} checks passed.`);
+
+// Validator-side router for agri.json: graph from leg paths + extraLanes, Dijkstra between hubs.
+// Mirrors validateRouter (lng) and the page's shortest(): closed chokepoints block their graph
+// nodes (AGRI_CHOKE_NODES), except the start node and the target.
+export function agriRouter(D) {
+  const resolve = (p) => p.map((x) => (typeof x === 'string'
+    ? { lat: D.points[x][0], lon: D.points[x][1], key: x } : { lat: x[0], lon: x[1], key: `${x[0]},${x[1]}` }));
+  const nodes = new Map(), adj = new Map();
+  const addPath = (wps) => {
+    wps.forEach((w) => { if (!nodes.has(w.key)) { nodes.set(w.key, w); adj.set(w.key, []); } });
+    for (let i = 0; i < wps.length - 1; i++) {
+      const d = geoDistance([wps[i].lon, wps[i].lat], [wps[i + 1].lon, wps[i + 1].lat]) * NM_PER_RAD;
+      adj.get(wps[i].key).push({ to: wps[i + 1].key, d }); adj.get(wps[i + 1].key).push({ to: wps[i].key, d });
+    }
+  };
+  (D.legs || []).forEach((l) => addPath(resolve(l.path)));
+  (D.extraLanes || []).forEach((r) => addPath(resolve(r)));
+  const nearest = (o) => {
+    let best = null, bd = Infinity;
+    nodes.forEach((n, k) => { const d = geoDistance([o.lon, o.lat], [n.lon, n.lat]); if (d < bd) { bd = d; best = k; } });
+    return { key: best, nm: bd * NM_PER_RAD };
+  };
+  const hubNode = (id) => { const h = (D.hubs || []).find((x) => x.id === id); return h ? nearest(h) : null; };
+  const shortest = (fromHub, toHub, closed = new Set()) => {
+    const a = hubNode(fromHub), b = hubNode(toHub);
+    if (!a || !b || !a.key || !b.key) return null;
+    const blocked = new Set();
+    closed.forEach((c) => (AGRI_CHOKE_NODES[c] || []).forEach((n) => blocked.add(n)));
+    const dist = new Map([[a.key, 0]]), prev = new Map(), done = new Set();
+    for (;;) {
+      let u = null, ud = Infinity;
+      dist.forEach((d, k) => { if (!done.has(k) && d < ud) { ud = d; u = k; } });
+      if (u === null) return null;
+      if (u === b.key) break;
+      done.add(u);
+      for (const { to, d } of adj.get(u)) {
+        if (blocked.has(to) && to !== b.key) continue;
+        if (ud + d < (dist.get(to) ?? Infinity)) { dist.set(to, ud + d); prev.set(to, u); }
+      }
+    }
+    const route = [b.key];
+    while (prev.has(route[0])) route.unshift(prev.get(route[0]));
+    return { nm: dist.get(b.key), nodes: route };
+  };
+  return { shortest, hubNode, nodeCount: nodes.size };
+}
+
+// Pairs that must be cut off when their passages are closed, and routable when open. Checked only
+// when both hubs exist in the data (the seed file has no US Gulf hub yet).
+const AGRI_CUTOFFS = [
+  { from: 'us-gulf', to: 'china-east', closed: ['panama', 'cape'], label: 'US Gulf → China with Panama and the Cape closed' },
+  { from: 'mesaieed', to: 'india', closed: ['hormuz'], label: 'Mesaieed → India with Hormuz closed' },
+];
+
+export function validateAgri(D) {
+  const F = 'agri.json';
+  requireFields(F, D, ['lastUpdated', 'notes', 'sources', 'points', 'chokepoints', 'hubs', 'legs', 'regions', 'anchorages',
+    'events', 'timeline', 'zones', 'seas', 'extraLanes', 'primer', 'voyage', 'tariffs']);
+  check(isDate(D.lastUpdated), `${F}: lastUpdated must be YYYY-MM-DD`);
+  check(Array.isArray(D.sources) && D.sources.length > 0 && D.sources.every(isStr), `${F}: sources must be a non-empty list of strings`);
+
+  for (const [k, p] of Object.entries(D.points || {})) {
+    check(Array.isArray(p) && p.length === 3 && isLat(p[0]) && isLon(p[1]) && isStr(p[2]), `${F} points.${k}: expected [lat, lon, name], got ${JSON.stringify(p)}`);
+  }
+  const pathOk = (where, p) => {
+    if (!check(Array.isArray(p) && p.length >= 2, `${where}: path needs >= 2 points`)) return;
+    p.forEach((x, i) => {
+      if (typeof x === 'string') check(x in (D.points || {}), `${where}[${i}]: unknown point "${x}"`);
+      else check(Array.isArray(x) && isLat(x[0]) && isLon(x[1]), `${where}[${i}]: bad [lat, lon] ${JSON.stringify(x)}`);
+    });
+  };
+  const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const isSlug = (v) => typeof v === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v);
+
+  const chokeIds = new Set((D.chokepoints || []).map((c) => c.id));
+  unique(`${F} chokepoints`, D.chokepoints || [], 'id');
+  (D.chokepoints || []).forEach((c, i) => {
+    const w = `${F} chokepoints[${i}] ${c.id}`;
+    requireFields(w, c, ['id', 'name', 'why', 'status2026', 'statusText', 'source']);
+    latLon(w, c);
+    inSet(w, c.status2026, AGRI_STATUS, 'status2026');
+  });
+
+  const hubById = new Map((D.hubs || []).map((h) => [h.id, h]));
+  unique(`${F} hubs`, D.hubs || [], 'id');
+  (D.hubs || []).forEach((h, i) => {
+    const w = `${F} hubs[${i}] ${h.id}`;
+    requireFields(w, h, ['id', 'name', 'country', 'type', 'commodities', 'note', 'source']);
+    check(isSlug(h.id), `${w}: id must be a slug`);
+    latLon(w, h);
+    inSet(w, h.type, AGRI_HUB_TYPE, 'type');
+    check(Array.isArray(h.commodities) && h.commodities.length > 0, `${w}: commodities must be a non-empty list`);
+    (h.commodities || []).forEach((c) => inSet(w, c, AGRI_COMMODITY, 'commodity'));
+    for (const [c, e] of Object.entries(h.exportsMt || {})) {
+      inSet(`${w} exportsMt`, c, AGRI_COMMODITY, 'commodity');
+      check(isNum(e?.mt) && e.mt >= 0 && Number.isInteger(e.year) && isStr(e.source), `${w} exportsMt.${c}: needs mt >= 0, integer year, source`);
+    }
+  });
+  // deep links find hubs by name slug: unique, and the short form (bracketed suffix dropped) must not hit another hub
+  {
+    const rows = D.hubs || [], full = rows.map((r) => slug(r.name || ''));
+    full.forEach((s, i) => check(s && full.indexOf(s) === i, `${F} hubs[${i}] ${rows[i].name}: link slug "${s}" is empty or not unique`));
+    rows.forEach((r, i) => {
+      const short = slug((r.name || '').replace(/\s*\(.*?\)/g, ''));
+      check(short === full[i] || !full.includes(short), `${F} hubs[${i}] ${r.name}: short link slug "${short}" is another hub's full slug`);
+    });
+  }
+
+  let flowLegs = 0, directionLegs = 0;
+  unique(`${F} legs`, D.legs || [], 'id');
+  (D.legs || []).forEach((l, i) => {
+    const w = `${F} legs[${i}] ${l.id}`;
+    requireFields(w, l, ['id', 'commodity', 'kind', 'from', 'to', 'path', 'via', 'reported', 'status2026', 'statusText', 'days', 'why', 'source']);
+    check(isSlug(l.id), `${w}: id must be a slug`);
+    inSet(w, l.commodity, AGRI_COMMODITY, 'commodity');
+    inSet(w, l.kind, AGRI_LEG_KIND, 'kind');
+    inSet(w, l.reported, AGRI_REPORTED, 'reported');
+    inSet(w, l.status2026, AGRI_STATUS, 'status2026');
+    if (l.kind === 'flow') {
+      flowLegs++;
+      check(isNum(l.mt) && l.mt >= 0, `${w}: flow legs need mt >= 0 (needs mt)`);
+      check(Number.isInteger(l.year), `${w}: flow legs need an integer year`);
+    } else if (l.kind === 'direction') {
+      directionLegs++;
+      check(l.mt == null, `${w}: direction legs carry no mt`);
+    }
+    if (l.mt2026 != null) check(isNum(l.mt2026) && l.mt2026 >= 0, `${w}: mt2026 must be >= 0`);
+    const from = hubById.get(l.from), to = hubById.get(l.to);
+    check(!!from, `${w}: from "${l.from}" is an unknown hub`);
+    check(!!to, `${w}: to "${l.to}" is an unknown hub`);
+    if (from) check(from.type === 'export', `${w}: from hub ${l.from} must be an export hub`);
+    if (to) check(to.type === 'import', `${w}: to hub ${l.to} must be an import hub`);
+    pathOk(`${w} path`, l.path);
+    if (l.path2026) pathOk(`${w} path2026`, l.path2026);
+    check(Array.isArray(l.via), `${w}: via must be an array`);
+    (l.via || []).forEach((v) => check(chokeIds.has(v), `${w}: via "${v}" is an unknown chokepoint id`));
+  });
+
+  const events = D.events || [];
+  events.forEach((e, i) => {
+    const w = `${F} events[${i}] ${e.title}`;
+    event(w, e, AGRI_EVENT);
+    check(isDate(e.date), `${w}: date must be YYYY-MM-DD`);
+    if (e.commodity != null) check(e.commodity === 'all' || AGRI_COMMODITY.has(e.commodity), `${w}: commodity "${e.commodity}" must be a commodity key or "all"`);
+  });
+  (D.zones || []).forEach((z, i) => requireFields(`${F} zones[${i}]`, z, ['name', 'kind']));
+  (D.seas || []).forEach((s, i) => { requireFields(`${F} seas[${i}]`, s, ['name']); latLon(`${F} seas[${i}] ${s.name}`, s); });
+  (D.extraLanes || []).forEach((r, i) => pathOk(`${F} extraLanes[${i}]`, r));
+  (D.timeline || []).forEach((t, i) => { requireFields(`${F} timeline[${i}]`, t, ['date', 'text']); check(isDate(t.date), `${F} timeline[${i}]: bad date`); });
+
+  unique(`${F} regions`, D.regions || [], 'id');
+  (D.regions || []).forEach((r, i) => {
+    const w = `${F} regions[${i}] ${r.id}`;
+    requireFields(w, r, ['id', 'name', 'country', 'crops', 'noaa']);
+    latLon(w, r);
+    (r.crops || []).forEach((c) => inSet(w, c, AGRI_COMMODITY, 'crop'));
+    check(isStr(r.noaa?.country) && Number.isInteger(r.noaa?.provinceId), `${w}: noaa needs country (ISO3) and integer provinceId`);
+  });
+  unique(`${F} anchorages`, D.anchorages || [], 'id');
+  (D.anchorages || []).forEach((a, i) => {
+    const w = `${F} anchorages[${i}] ${a.id}`;
+    requireFields(w, a, ['id', 'name', 'aoi']);
+    latLon(w, a);
+    const ring = a.aoi || [];
+    check(ring.length >= 4 && ring.every((p) => Array.isArray(p) && isLon(p[0]) && isLat(p[1])), `${w}: aoi must be a ring of >= 4 [lon, lat] points`);
+    check(ring.length > 0 && JSON.stringify(ring[0]) === JSON.stringify(ring.at(-1)), `${w}: aoi ring must be closed`);
+  });
+
+  const P = D.primer || {};
+  (P.chain || []).forEach((c, i) => requireFields(`${F} primer.chain[${i}]`, c, ['step', 'text']));
+  (P.calendar || []).forEach((c, i) => { requireFields(`${F} primer.calendar[${i}]`, c, ['commodity', 'origin', 'months']); inSet(`${F} primer.calendar[${i}]`, c.commodity, AGRI_COMMODITY, 'commodity'); });
+  (P.glossary || []).forEach((g, i) => requireFields(`${F} primer.glossary[${i}]`, g, ['term', 'text']));
+  (P.units || []).forEach((u, i) => { requireFields(`${F} primer.units[${i}]`, u, ['from', 'to', 'source']); check(isNum(u.factor) && u.factor > 0, `${F} primer.units[${i}]: factor must be > 0`); });
+
+  const V = D.voyage || {};
+  for (const [k, d] of Object.entries(V.defaults || {})) {
+    const w = `${F} voyage.defaults.${k}`;
+    check(isNum(d?.value), `${w}: needs a numeric value`);
+    check(isStr(d?.source) || d?.assumption === true, `${w}: needs a source, or assumption: true`);
+  }
+  if (Object.keys(V.panamaToll || {}).length) {
+    const t = V.panamaToll;
+    check(isNum(t.fixedUsd) && isNum(t.perDwtUsd) && isNum(t.ballastFactor) && isStr(t.source), `${F} voyage.panamaToll: needs fixedUsd, perDwtUsd, ballastFactor, source`);
+  }
+  (V.routeRates || []).forEach((r, i) => {
+    const w = `${F} voyage.routeRates[${i}]`;
+    check(hubById.has(r.from) && hubById.has(r.to), `${w}: from/to must be hub ids`);
+    check(isNum(r.usdPerT) && r.usdPerT > 0, `${w}: usdPerT must be > 0`);
+    check(isDate(r.date), `${w}: bad date`);
+    check(isStr(r.source), `${w}: source missing`);
+  });
+  for (const k of ['chinaOnUsSoy', 'chinaOnBrazilSoy']) {
+    const rows = D.tariffs?.[k];
+    if (!check(Array.isArray(rows), `${F} tariffs.${k}: must be an array`)) continue;
+    rows.forEach((r, i) => {
+      const w = `${F} tariffs.${k}[${i}]`;
+      check(isDate(r.from), `${w}: bad from date`);
+      check(isNum(r.ratePct) && r.ratePct >= 0 && r.ratePct <= 500, `${w}: ratePct must be a % in [0, 500]`);
+      check(isStr(r.source), `${w}: source missing`);
+      check(!i || r.from > rows[i - 1].from, `${w}: rows must be in ascending date order`);
+    });
+  }
+
+  // router: every export hub reaches every import hub that shares a commodity with all passages open
+  let routable = 0;
+  if ((D.hubs || []).every((h) => isLat(h.lat) && isLon(h.lon)) && (D.legs || []).every((l) => Array.isArray(l.path) && l.path.every((x) => typeof x !== 'string' || x in D.points))) {
+    const R = agriRouter(D);
+    for (const h of D.hubs || []) { const n = R.hubNode(h.id); check(n && n.nm < 600, `router: hub ${h.id} is ${n ? Math.round(n.nm) : '?'} nm from the nearest lane node`); }
+    for (const a of (D.hubs || []).filter((h) => h.type === 'export')) {
+      for (const b of (D.hubs || []).filter((h) => h.type === 'import' && h.commodities.some((c) => a.commodities.includes(c)))) {
+        if (check(R.shortest(a.id, b.id, new Set()), `router: no route ${a.id} → ${b.id}`)) routable++;
+      }
+    }
+    for (const c of AGRI_CUTOFFS) {
+      if (!hubById.has(c.from) || !hubById.has(c.to)) continue;
+      check(R.shortest(c.from, c.to, new Set()), `router: ${c.from} → ${c.to} not routable with all passages open`);
+      check(!R.shortest(c.from, c.to, new Set(c.closed)), `router: ${c.label} should be cut off, but a route exists`);
+    }
+  }
+  return { hubs: (D.hubs || []).length, legs: (D.legs || []).length, flowLegs, directionLegs, events: events.length, routable };
+}
+
+// ------------------------------------------------------------ run
+// Only when executed directly, so the unit tests can import validateAgri / agriRouter.
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
+function main() {
+  const out = [];
+  const run = (file, fn) => {
+    const D = loadJSON(`data/${file}`);
+    if (!D) return;
+    const before = errors.length;
+    try { const s = fn(D); out.push(`${file}: ${errors.length === before ? 'ok' : 'FAIL'} ${JSON.stringify(s)}`); }
+    catch (e) { errors.push(`${file}: validator crashed (${e.message})`); }
+  };
+  run('lng.json', validateLng);
+  run('disruptions.json', validateDisruptions);
+  run('flows.json', validateFlows);
+  run('prices.json', validatePrices);
+  run('fleet.json', validateFleet);
+  run('agri.json', validateAgri);
+  out.forEach((l) => console.log(l));
+  if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);
+  if (errors.length) {
+    console.error(`\n${errors.length} error(s) in ${checks} checks:`);
+    errors.forEach((e) => console.error('  ✗ ' + e));
+    process.exit(1);
+  }
+  console.log(`\nAll ${checks} checks passed.`);
+}
