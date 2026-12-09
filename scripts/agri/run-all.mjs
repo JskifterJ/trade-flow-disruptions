@@ -1,0 +1,11 @@
+// npm run agri:fetch: runs every fetcher in turn. Each one handles its own FLAGs (manifest, build log, exit
+// code 1) and leaves its previous output in place, so one broken source never stops the others.
+import { run as psd } from './psd.mjs';
+import { run as fert } from './fert.mjs';
+
+const fetchers = { psd, fert };
+for (const [name, run] of Object.entries(fetchers)) {
+  console.log(`— ${name}`);
+  await run();
+}
+if (process.exitCode) console.error('\nOne or more sources flagged: see data/agri/manifest.json and docs/BUILD_LOG.md.');

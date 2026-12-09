@@ -1,0 +1,246 @@
+{
+  "source": "https://bulks-faostat.fao.org/production/Inputs_FertilizersProduct_E_All_Data_(Normalized).zip",
+  "licence": "CC BY 4.0 (FAO)",
+  "asOf": "2026-10-05",
+  "fetchedAt": "2026-12-09T19:14:18.083Z",
+  "year": 2024,
+  "products": {
+    "urea": {
+      "exporters": [
+        {
+          "name": "Russian Federation",
+          "mt": 10.611,
+          "flag": "X"
+        },
+        {
+          "name": "Qatar",
+          "mt": 5.359,
+          "flag": "X"
+        },
+        {
+          "name": "Saudi Arabia",
+          "mt": 4.44,
+          "flag": "A"
+        },
+        {
+          "name": "Algeria",
+          "mt": 3.769,
+          "flag": "X"
+        },
+        {
+          "name": "Oman",
+          "mt": 3.487,
+          "flag": "A"
+        },
+        {
+          "name": "Egypt",
+          "mt": 3.216,
+          "flag": "X"
+        },
+        {
+          "name": "Nigeria",
+          "mt": 3.077,
+          "flag": "X"
+        },
+        {
+          "name": "Malaysia",
+          "mt": 2.032,
+          "flag": "A"
+        },
+        {
+          "name": "Germany",
+          "mt": 1.491,
+          "flag": "A"
+        },
+        {
+          "name": "Indonesia",
+          "mt": 1.478,
+          "flag": "A"
+        }
+      ],
+      "world": 51.255
+    },
+    "ammonia": {
+      "exporters": [
+        {
+          "name": "Trinidad and Tobago",
+          "mt": 3.937,
+          "flag": "X"
+        },
+        {
+          "name": "Saudi Arabia",
+          "mt": 2.193,
+          "flag": "A"
+        },
+        {
+          "name": "Indonesia",
+          "mt": 1.71,
+          "flag": "A"
+        },
+        {
+          "name": "Russian Federation",
+          "mt": 1.413,
+          "flag": "X"
+        },
+        {
+          "name": "Algeria",
+          "mt": 1.355,
+          "flag": "X"
+        },
+        {
+          "name": "Canada",
+          "mt": 1.081,
+          "flag": "A"
+        },
+        {
+          "name": "United States of America",
+          "mt": 1.036,
+          "flag": "A"
+        },
+        {
+          "name": "Qatar",
+          "mt": 0.613,
+          "flag": "X"
+        },
+        {
+          "name": "Netherlands (Kingdom of the)",
+          "mt": 0.498,
+          "flag": "A"
+        },
+        {
+          "name": "Germany",
+          "mt": 0.477,
+          "flag": "X"
+        }
+      ],
+      "world": 17.285
+    },
+    "potash": {
+      "exporters": [
+        {
+          "name": "Canada",
+          "mt": 22.878,
+          "flag": "A"
+        },
+        {
+          "name": "Russian Federation",
+          "mt": 16,
+          "flag": "X"
+        },
+        {
+          "name": "United States of America",
+          "mt": 4.562,
+          "flag": "A"
+        },
+        {
+          "name": "Belarus",
+          "mt": 3.588,
+          "flag": "X"
+        },
+        {
+          "name": "Israel",
+          "mt": 3.504,
+          "flag": "X"
+        },
+        {
+          "name": "Lao People's Democratic Republic",
+          "mt": 2.691,
+          "flag": "X"
+        },
+        {
+          "name": "Germany",
+          "mt": 2.538,
+          "flag": "X"
+        },
+        {
+          "name": "Turkmenistan",
+          "mt": 0.921,
+          "flag": "X"
+        },
+        {
+          "name": "Chile",
+          "mt": 0.501,
+          "flag": "A"
+        },
+        {
+          "name": "Spain",
+          "mt": 0.461,
+          "flag": "A"
+        }
+      ],
+      "world": 59.108
+    },
+    "dap": {
+      "exporters": [
+        {
+          "name": "Morocco",
+          "mt": 7.831,
+          "flag": "A"
+        },
+        {
+          "name": "China, mainland",
+          "mt": 4.562,
+          "flag": "A"
+        },
+        {
+          "name": "Saudi Arabia",
+          "mt": 3.902,
+          "flag": "A"
+        },
+        {
+          "name": "Russian Federation",
+          "mt": 1.643,
+          "flag": "X"
+        },
+        {
+          "name": "Australia",
+          "mt": 0.407,
+          "flag": "A"
+        },
+        {
+          "name": "United States of America",
+          "mt": 0.375,
+          "flag": "A"
+        },
+        {
+          "name": "Tunisia",
+          "mt": 0.224,
+          "flag": "X"
+        },
+        {
+          "name": "Jordan",
+          "mt": 0.192,
+          "flag": "A"
+        },
+        {
+          "name": "Türkiye",
+          "mt": 0.172,
+          "flag": "A"
+        },
+        {
+          "name": "Lithuania",
+          "mt": 0.132,
+          "flag": "A"
+        }
+      ],
+      "world": 20.028
+    }
+  },
+  "shares": [
+    {
+      "label": "Gulf share of world urea exports, FAOSTAT 2024",
+      "text": "Gulf exporters (Qatar, Saudi Arabia, Oman, Bahrain, Iran, UAE) reported 14.0 of 51.3 Mt of urea exports in 2024: 27.3%. A floor: FAOSTAT carries little for Iran.",
+      "source": "FAO. FAOSTAT: Fertilizers by Product (RFB), CC BY 4.0, https://www.fao.org/faostat/en/#data/RFB"
+    },
+    {
+      "label": "Gulf share of world ammonia exports, FAOSTAT 2024",
+      "text": "Gulf exporters (Qatar, Saudi Arabia, Oman, Bahrain, Iran, UAE) reported 3.2 of 17.3 Mt of ammonia exports in 2024: 18.4%. A floor: FAOSTAT carries little for Iran.",
+      "source": "FAO. FAOSTAT: Fertilizers by Product (RFB), CC BY 4.0, https://www.fao.org/faostat/en/#data/RFB"
+    },
+    {
+      "label": "Gulf share of world urea and ammonia exports, FAO note",
+      "text": "The Gulf supplies roughly a third of world urea exports (FAO: 30–35% in recent years) and 20–30% of ammonia exports.",
+      "source": "FAO. 2026. Global agrifood implications of the 2026 conflict in the Middle East (Information Note CD8875EN, 15 Mar 2026), CC BY 4.0, https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
+    }
+  ]
+}

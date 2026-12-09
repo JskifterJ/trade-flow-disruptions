@@ -5,6 +5,7 @@
   "description": "Static D3 globes of energy and LNG trade flows. No build step; package.json only holds the test tooling.",
   "scripts": {
     "validate": "node scripts/validate.mjs",
+    "agri:fetch": "node scripts/agri/run-all.mjs",
     "test:unit": "node --test scripts/agri/*.test.mjs",
     "smoke": "node tests/smoke.mjs",
     "test": "npm run validate && npm run test:unit && npm run smoke",

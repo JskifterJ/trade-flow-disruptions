@@ -455,6 +455,34 @@ async function testAgri(vp) {
   check((await scaleOf()) !== before, `${tag}: zoom in did not change the globe`);
   await page.click('#zreset'); await page.waitForTimeout(900);
 
+  // section 2, "Who exports, who imports": per-crop bars, year toggle, fertiliser exporters, tables, as-of dates
+  const psd = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/psd.json'), 'utf8'));
+  const fert = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/fert.json'), 'utf8'));
+  const chartCount = await page.locator('#who .chart').count();
+  check(chartCount === 7, `${tag}: section 2 should have 7 charts (3 crops x exporters/importers + fertiliser), has ${chartCount}`);
+  for (const id of await page.locator('#who .chart').evaluateAll((els) => els.map((e) => e.id))) {
+    check(await page.locator(`#${id} .asof`).count() === 1 && /\d{4}-\d\d-\d\d/.test(await page.locator(`#${id} .asof`).innerText()), `${tag}: #${id} lacks an ISO as-of date`);
+    check(await page.locator(`#${id} .hb .track`).count() >= 5, `${tag}: #${id} draws fewer than 5 bars`);
+  }
+  check(await page.locator('#who details.tview').count() === 4, `${tag}: each of the 4 cards needs a table view`);
+  const topSoy = async () => (await page.locator('#bars-soy-exp .val').first().innerText()).trim();
+  check(await topSoy() === `${psd.crops.soy.exporters[0].mt[psd.years[1]].toFixed(1)} Mt`, `${tag}: soy top exporter bar should read the latest year (got "${await topSoy()}")`);
+  await page.locator(`#my button[data-y="${psd.years[0]}"]`).click();
+  const us24 = psd.crops.soy.exporters.find((e) => e.name === 'United States').mt[psd.years[0]];
+  check(await topSoy() === `${psd.crops.soy.exporters.slice().sort((a, b) => b.mt[psd.years[0]] - a.mt[psd.years[0]])[0].mt[psd.years[0]].toFixed(1)} Mt`, `${tag}: year toggle did not change the soy bars (US ${us24})`);
+  check((await page.locator('#bars-soy-exp .lab').allInnerTexts()).includes('United States'), `${tag}: soy exporters lack the United States`);
+  await page.locator('#fert-product button[data-p="ammonia"]').click();
+  check((await page.locator('#bars-fert-exp .lab').first().innerText()) === fert.products.ammonia.exporters[0].name, `${tag}: fertiliser product toggle did not switch to ammonia`);
+  await page.locator('#fert-product button[data-p="urea"]').click();
+  const xRows = fert.products.urea.exporters.slice(0, 8).some((r) => r.flag === 'X');
+  check(xRows === (await page.locator('#ch-fert-exp .flagnote').count() === 1), `${tag}: the FAOSTAT flag X note must show exactly when a flag-X row is displayed`);
+  if (xRows) check(/FAOSTAT flag X: from international organisations/.test(await page.locator('#ch-fert-exp .flagnote').innerText()), `${tag}: flag X note wording`);
+  await page.locator('#card-fert details.tview summary').click();
+  check(/FAOSTAT flag/.test(await page.locator('#card-fert details.tview').innerText()) && /X: from international organisations/.test(await page.locator('#card-fert details.tview').innerText()), `${tag}: fertiliser table lacks the flag column`);
+  await page.locator('#who').scrollIntoViewIfNeeded();
+  await page.locator('#who').screenshot({ path: `${SHOTS}/${tag}-who.png` });
+  await page.locator(`#my button[data-y="${psd.years[1]}"]`).click();
+
   await page.screenshot({ path: `${SHOTS}/${tag}-full.png`, fullPage: true });
   await noOverflow(page, tag, 'end');
   for (const e of errors) failures.push(`${tag}: ${e}`);

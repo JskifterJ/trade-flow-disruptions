@@ -1029,6 +1029,88 @@ function initSearch() {
   input.on('blur', () => setTimeout(close, 120));
 }
 
+// ------------------------------------------------------------------ who exports, who imports
+// Section 2: USDA PSD top exporters/importers per crop (year toggle) and FAOSTAT fertiliser exporters.
+// Both files are written by scripts/agri/ (npm run agri:fetch); a missing file leaves that card saying so.
+const FAO_FLAG = { A: 'official value', E: 'estimated value', I: 'imputed by a receiving agency', L: 'missing value', P: 'provisional value', X: 'from international organisations' };
+const faoFlagText = (f) => `FAOSTAT flag ${f}: ${FAO_FLAG[f] ?? 'see FAOSTAT flag list'}`;
+const SHOWN = 8;
+const FERT_PRODUCTS = { urea: 'Urea', ammonia: 'Ammonia', potash: 'Potash (MOP)', dap: 'DAP' };
+const who = { psd: null, fert: null, year: null, product: 'urea' };
+
+function chartBlock(card, id, title) {
+  const ch = card.append('div').attr('class', 'chart').attr('id', `ch-${id}`);
+  if (title) ch.append('h4').text(title);
+  ch.append('div').attr('id', `bars-${id}`);
+  return ch;
+}
+function chartFoot(id, asOf, source, licence) {
+  const f = d3.select(`#ch-${id}`).selectAll('.foot').data([0]).join('div').attr('class', 'foot');
+  f.html(`<span class="asof">${asOf ? `as of ${esc(asOf)}` : 'no data yet'}</span> · ${linkify(source)} · ${esc(licence)}`);
+}
+function noData(id, why) { d3.select(`#bars-${id}`).html('').append('div').attr('class', 'nodata').text(why); }
+
+function renderWho() {
+  const wrap = d3.select('#who-charts');
+  if (wrap.select('.card').empty()) {
+    ['soy', 'corn', 'wheat'].forEach((c) => {
+      const card = wrap.append('div').attr('class', 'card').attr('id', `card-${c}`);
+      card.append('h3').text(`${COMMODITY[c].label}: top exporters and importers`);
+      card.append('div').attr('class', 'cap').attr('id', `cap-${c}`);
+      chartBlock(card, `${c}-exp`, 'Exporters'); chartBlock(card, `${c}-imp`, 'Importers');
+    });
+    const fc = wrap.append('div').attr('class', 'card').attr('id', 'card-fert');
+    fc.append('h3').text('Fertiliser: top exporters, 2024');
+    fc.append('div').attr('class', 'cap').text('Country totals in million tonnes of product (FAOSTAT has no partner matrix for fertilisers).');
+    fc.append('div').attr('class', 'seg').attr('id', 'fert-product').attr('role', 'group').attr('aria-label', 'Fertiliser product');
+    chartBlock(fc, 'fert-exp', null);
+    fc.append('ul').attr('class', 'shares').attr('id', 'fert-shares');
+  }
+  const psd = who.psd, fert = who.fert;
+  // crops
+  d3.select('#my').selectAll('button').data(psd?.years ?? []).join('button').attr('type', 'button')
+    .attr('data-y', (y) => y).text((y) => y).on('click', function () { who.year = this.dataset.y; renderWho(); });
+  pressed('#my button', 'y', who.year);
+  ['soy', 'corn', 'wheat'].forEach((c) => {
+    const data = psd?.crops?.[c];
+    if (!data) { ['exp', 'imp'].forEach((k) => { noData(`${c}-${k}`, 'No data: the USDA PSD fetch was flagged (see data/agri/manifest.json).'); chartFoot(`${c}-${k}`, null, 'USDA FAS PSD', ''); }); return; }
+    const y = who.year, color = COMMODITY[c].c;
+    d3.select(`#cap-${c}`).text(`Million tonnes, marketing year ${y}. World exports (sum of all countries) ${y}: ${fmtMt(data.world.exports[y])} Mt.`);
+    const tables = [];
+    for (const [side, key, worldKey] of [['exp', 'exporters', 'exports'], ['imp', 'importers', 'imports']]) {
+      const worldMt = data.world[worldKey][y];
+      const rows = [...data[key]].sort((a, b) => b.mt[y] - a.mt[y]).slice(0, SHOWN).filter((r) => r.mt[y] > 0).map((r) => ({ name: r.name, v: r.mt[y] }));
+      const share = (v) => `${d3.format('.0%')(v / worldMt)} of world ${worldKey}`;
+      hbars(`#bars-${c}-${side}`, rows, { color, valueText: (r) => `${fmtMt(r.v)} Mt`, tipText: (r) => `<b>${esc(r.name)}</b><br>${fmtMt(r.v)} Mt ${worldKey}, ${y}<br>${share(r.v)}` });
+      chartFoot(`${c}-${side}`, psd.asOf, `USDA FAS PSD, ${psd.release} release: ${psd.source}`, psd.licence);
+      tables.push({ caption: key === 'exporters' ? 'Exporters' : 'Importers', cols: ['Country', ...psd.years.map((yr) => `${yr} (Mt)`), `Share of world, ${y}`],
+        rows: [...data[key]].sort((a, b) => b.mt[y] - a.mt[y]).map((r) => [r.name, ...psd.years.map((yr) => fmtMt(r.mt[yr])), d3.format('.1%')(r.mt[y] / worldMt)]) });
+    }
+    tableView(`#ch-${c}-exp`, tables);
+  });
+  // fertiliser
+  d3.select('#fert-product').selectAll('button').data(fert ? Object.keys(FERT_PRODUCTS) : []).join('button').attr('type', 'button')
+    .attr('data-p', (p) => p).text((p) => FERT_PRODUCTS[p]).on('click', function () { who.product = this.dataset.p; renderWho(); });
+  pressed('#fert-product button', 'p', who.product);
+  const f = fert?.products?.[who.product];
+  if (!f) { noData('fert-exp', 'No data: the FAOSTAT fetch was flagged (see data/agri/manifest.json).'); chartFoot('fert-exp', null, 'FAOSTAT Fertilizers by Product', ''); return; }
+  const rows = f.exporters.slice(0, SHOWN).map((r) => ({ name: r.name, v: r.mt, flag: r.flag }));
+  hbars('#bars-fert-exp', rows, {
+    color: COMMODITY.fert.c, labelWidth: 150,
+    valueText: (r) => `${fmtMt(r.v)} Mt${r.flag === 'X' ? ' †' : ''}`,
+    tipText: (r) => `<b>${esc(r.name)}</b><br>${fmtMt(r.v)} Mt ${FERT_PRODUCTS[who.product].toLowerCase()} exports, ${fert.year}<br>${d3.format('.0%')(r.v / f.world)} of world exports<br>${faoFlagText(r.flag)}`,
+  });
+  const note = d3.select('#ch-fert-exp').selectAll('.flagnote').data(rows.some((r) => r.flag === 'X') ? [0] : []).join('div').attr('class', 'flagnote');
+  note.text(`† ${faoFlagText('X')} (FAOSTAT's figure for a country that does not report to FAO).`);
+  chartFoot('fert-exp', fert.asOf, `FAOSTAT Fertilizers by Product, ${fert.year}: ${fert.source}`, fert.licence);
+  d3.select('#ch-fert-exp .foot').raise();
+  d3.select('#fert-shares').selectAll('li').data(fert.shares).join('li').html((s) => `<b>${esc(s.label)}.</b> ${esc(s.text)} <span class="src">${linkify(s.source)}</span>`);
+  tableView('#ch-fert-exp', Object.entries(FERT_PRODUCTS).map(([p, label]) => ({
+    caption: `${label}, exporters ${fert.year} (world ${fmtMt(fert.products[p].world)} Mt)`, cols: ['Country', 'Mt', 'FAOSTAT flag'],
+    rows: fert.products[p].exporters.map((r) => [r.name, fmtMt(r.mt), `${r.flag}: ${FAO_FLAG[r.flag] ?? r.flag}`]),
+  })));
+}
+
 // ------------------------------------------------------------------ print
 // "print briefing": the print stylesheet in agri.html does the layout; this stamps the date and the link.
 window.addEventListener('beforeprint', () => {
@@ -1039,8 +1121,11 @@ window.addEventListener('beforeprint', () => {
 Promise.all([
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json'),
   d3.json('data/agri.json'),
-]).then(([world, data]) => {
+  d3.json('data/agri/psd.json').catch(() => null),
+  d3.json('data/agri/fert.json').catch(() => null),
+]).then(([world, data, psd, fert]) => {
   D = data;
+  who.psd = psd; who.fert = fert; who.year = psd?.years?.at(-1) ?? null;
   HUB = new Map(D.hubs.map((h) => [h.id, h]));
   const titles = D.legs.map(legBaseTitle);
   SAME_TITLE = new Set(titles.filter((t, i) => titles.indexOf(t) !== i));
@@ -1057,6 +1142,7 @@ Promise.all([
   d3.select('#meta-row').text(`data as of ${D.lastUpdated} · ${D.legs.length} shipping legs · ${D.hubs.length} hubs · ${D.chokepoints.length} chokepoints · ${D.events.length} 2026 events`);
   d3.select('#upd').text(D.lastUpdated);
   d3.select('#sources').selectAll('li').data(D.sources).join('li').text((d) => d);
+  renderWho();
   initSearch();
   syncTabs();
   hashLock = false;

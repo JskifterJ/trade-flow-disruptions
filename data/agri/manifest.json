@@ -2,29 +2,43 @@
   "sources": {
     "comex": {
       "url": "https://api-comexstat.mdic.gov.br/general",
-      "fetchedAt": "2026-12-09T18:31:54.303Z",
+      "fetchedAt": "2026-12-09T19:17:00.296Z",
       "rows": 21,
       "licence": "CC BY-ND 3.0 (MDIC Comex Stat; figures shown as returned)",
       "status": "ok"
     },
     "eurostat": {
       "url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409",
-      "fetchedAt": "2026-12-09T18:31:54.303Z",
+      "fetchedAt": "2026-12-09T19:17:00.296Z",
       "rows": 6,
       "licence": "Eurostat reuse with acknowledgement, https://ec.europa.eu/eurostat/web/main/help/copyright-notice",
       "status": "ok"
     },
     "faostat-tm": {
       "url": "https://bulks-faostat.fao.org/production/Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip",
-      "fetchedAt": "2026-12-09T18:31:54.303Z",
+      "fetchedAt": "2026-12-09T19:17:00.296Z",
       "rows": 52410630,
       "licence": "CC BY 4.0 (FAO)",
       "status": "ok"
     },
     "faostat-rfb": {
       "url": "https://bulks-faostat.fao.org/production/Inputs_FertilizersProduct_E_All_Data_(Normalized).zip",
-      "fetchedAt": "2026-12-09T18:31:54.303Z",
+      "fetchedAt": "2026-12-09T19:17:00.296Z",
       "rows": 312305,
+      "licence": "CC BY 4.0 (FAO)",
+      "status": "ok"
+    },
+    "psd": {
+      "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_oilseeds_csv.zip ; https://apps.fas.usda.gov/psdonline/downloads/psd_grains_pulses_csv.zip",
+      "fetchedAt": "2026-12-09T19:14:05.353Z",
+      "rows": 66,
+      "licence": "CC BY 4.0 (USDA FAS, PSD Online; data.gov catalog record \"Production, Supply, and Distribution Database\")",
+      "status": "ok"
+    },
+    "faostat-rfb-exporters": {
+      "url": "https://bulks-faostat.fao.org/production/Inputs_FertilizersProduct_E_All_Data_(Normalized).zip",
+      "fetchedAt": "2026-12-09T19:14:18.083Z",
+      "rows": 40,
       "licence": "CC BY 4.0 (FAO)",
       "status": "ok"
     }

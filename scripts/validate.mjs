@@ -1,4 +1,4 @@
-// Data validation for data/lng.json, data/disruptions.json, data/flows.json, data/prices.json and data/fleet.json.
+// Data validation for data/lng.json, data/disruptions.json, data/flows.json, data/prices.json, data/fleet.json, data/agri.json and the derived data/agri/*.json files.
 // Schema checks (required fields, named points exist, lat/lon in range, types
 // and statuses from the allowed sets, every event sourced), totals (legs sum
 // <= world trade, exporter/importer tables sum to it) and the voyage router
@@ -741,6 +741,75 @@ export function validateAgri(D) {
   return { hubs: (D.hubs || []).length, legs: (D.legs || []).length, flowLegs, directionLegs, events: events.length, routable };
 }
 
+// ------------------------------------------------------------ derived agri files (written by scripts/agri/)
+const isISO = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) && !Number.isNaN(Date.parse(v));
+function derivedMeta(F, D) {
+  requireFields(F, D, ['source', 'licence', 'asOf', 'fetchedAt']);
+  check(isDate(D.asOf), `${F}: asOf must be YYYY-MM-DD`);
+  check(isISO(D.fetchedAt), `${F}: fetchedAt must be an ISO timestamp`);
+}
+// Listed top-N rows must be sorted high to low and can never add up to more than the world figure.
+function rankedRows(where, rows, valueOf, world) {
+  if (!check(Array.isArray(rows) && rows.length > 0, `${where}: needs a non-empty list`)) return;
+  rows.forEach((r, i) => {
+    check(isStr(r.name), `${where}[${i}]: missing name`);
+    check(isNum(valueOf(r)) && valueOf(r) >= 0, `${where}[${i}] ${r.name}: value must be a number >= 0`);
+  });
+  check(rows.every((r, i) => i === 0 || valueOf(rows[i - 1]) >= valueOf(r)), `${where}: rows must be sorted high to low`);
+  check(isNum(world) && rows.reduce((s, r) => s + valueOf(r), 0) <= world + 0.0015, `${where}: listed rows add up to more than the world total ${world}`);
+}
+export function validatePsd(D) {
+  const F = 'psd.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['years', 'crops']);
+  const years = D.years || [];
+  check(Array.isArray(years) && years.length >= 1 && years.every((y) => /^\d{4}\/\d{2}$/.test(y)), `${F}: years must look like "2025/26"`);
+  const last = years.at(-1);
+  for (const crop of ['soy', 'corn', 'wheat']) {
+    check(AGRI_COMMODITY.has(crop), `${F}: ${crop} is not a COMMODITY in agri.js`);
+    const c = D.crops?.[crop];
+    if (!check(c, `${F}: crops.${crop} missing`)) continue;
+    for (const side of ['exporters', 'importers']) {
+      const w = c.world?.[side === 'exporters' ? 'exports' : 'imports'];
+      for (const y of years) {
+        check(isNum(w?.[y]) && w[y] > 0, `${F} crops.${crop}.world: no ${side === 'exporters' ? 'exports' : 'imports'} total for ${y}`);
+        rankedRows(`${F} crops.${crop}.${side} ${y}`, [...(c[side] || [])].sort((a, b) => (b.mt?.[y] ?? 0) - (a.mt?.[y] ?? 0)), (r) => r.mt?.[y], w?.[y]);
+      }
+      check((c[side] || []).every((r, i, a) => i === 0 || a[i - 1].mt?.[last] >= r.mt?.[last]), `${F} crops.${crop}.${side}: list must be ordered by ${last}`);
+    }
+  }
+  return { years: years.join(', '), asOf: D.asOf };
+}
+export function validateFert(D) {
+  const F = 'fert.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['year', 'products', 'shares']);
+  check(Number.isInteger(D.year) && D.year >= 2000, `${F}: year must be an integer`);
+  for (const p of ['urea', 'ammonia', 'potash', 'dap']) {
+    const x = D.products?.[p];
+    if (!check(x, `${F}: products.${p} missing`)) continue;
+    rankedRows(`${F} products.${p}`, x.exporters, (r) => r.mt, x.world);
+    (x.exporters || []).forEach((r) => check(/^[A-Z]$/.test(r.flag ?? ''), `${F} products.${p} ${r.name}: needs the one-letter FAOSTAT flag`));
+  }
+  check(Array.isArray(D.shares) && D.shares.length > 0, `${F}: shares must be a non-empty list`);
+  (D.shares || []).forEach((s, i) => check(isStr(s.label) && isStr(s.text) && /https?:\/\//.test(s.source ?? ''), `${F} shares[${i}]: needs label, text and a source URL`));
+  return { year: D.year, asOf: D.asOf };
+}
+export function validateManifest(D) {
+  const F = 'manifest.json';
+  check(D?.sources && typeof D.sources === 'object', `${F}: missing sources`);
+  const entries = Object.entries(D?.sources || {});
+  check(entries.length > 0, `${F}: no sources recorded`);
+  for (const [id, m] of entries) {
+    check(isStr(m.url) && isStr(m.licence), `${F} ${id}: needs url and licence`);
+    check(isISO(m.fetchedAt), `${F} ${id}: fetchedAt must be an ISO timestamp`);
+    check(Number.isInteger(m.rows) && m.rows >= 0, `${F} ${id}: rows must be an integer >= 0`);
+    check(m.status === 'ok' || m.status === 'flag', `${F} ${id}: status must be "ok" or "flag"`);
+    check(m.status !== 'flag' || isStr(m.note), `${F} ${id}: a flag needs its reason in note`);
+  }
+  return { sources: entries.length, flags: entries.filter(([, m]) => m.status === 'flag').map(([id]) => id).join(', ') || 'none' };
+}
+
 // ------------------------------------------------------------ run
 // Only when executed directly, so the unit tests can import validateAgri / agriRouter.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
@@ -759,6 +828,9 @@ function main() {
   run('prices.json', validatePrices);
   run('fleet.json', validateFleet);
   run('agri.json', validateAgri);
+  run('agri/psd.json', validatePsd);
+  run('agri/fert.json', validateFert);
+  run('agri/manifest.json', validateManifest);
   out.forEach((l) => console.log(l));
   if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);
   if (errors.length) {

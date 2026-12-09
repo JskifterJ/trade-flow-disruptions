@@ -113,6 +113,13 @@
   .card h3 { margin: 0 0 2px; font-size: 14px; }
   .card .cap { font-size: 11.5px; color: var(--ink-soft); margin-bottom: 10px; line-height: 1.45; }
   .card .foot { font-size: 10.5px; color: var(--ink-muted); margin-top: 8px; font-family: Consolas, monospace; line-height: 1.45; }
+  .who-lab { font-size: 12px; color: var(--ink-soft); margin-right: 4px; }
+  #who .card { min-width: 0; }
+  #who .card h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  #who .chart .flagnote, #who .shares li { font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; margin-top: 6px; }
+  #who .shares { margin: 10px 0 0; padding-left: 16px; }
+  #who .nodata { color: var(--ink-soft); font-size: 12.5px; }
+  #who .foot a, #who .shares a { color: #8fc1f0; overflow-wrap: anywhere; }
   .hb { display: grid; grid-template-columns: 128px 1fr 92px; gap: 5px 8px; align-items: center; font-size: 12px; }
   .hb .lab { color: var(--ink); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hb .track { position: relative; height: 14px; }
@@ -280,6 +287,14 @@
     <div id="detail" aria-live="polite"><span class="placeholder">Select a leg, hub, chokepoint or event.</span></div>
   </aside>
 </main>
+
+<section id="who" aria-labelledby="who-h">
+  <h2 id="who-h">Who exports, who imports</h2>
+  <p class="lead">The countries behind the legs on the globe. Crops: USDA's marketing-year balance sheets (exports and imports in the countries' own marketing years; the EU counts extra-EU trade only). Fertiliser: FAOSTAT country totals for 2024, product tonnes. Each chart carries its own as-of date; the table under it has the same numbers.</p>
+  <div class="toolbar"><span class="who-lab" id="my-lab">Crop marketing year</span>
+    <div class="seg" id="my" role="group" aria-labelledby="my-lab"></div></div>
+  <div class="charts" id="who-charts"></div>
+</section>
 
 <footer>
   <b>Data and caveats.</b> Hand-curated content is in <code>data/agri.json</code>; every figure carries its source and licence there and in the detail panel. Each leg says whether its tonnage is exporter- or importer-reported, and ≈ marks an estimate. Paths go through real ports and straits but are illustrative, not AIS tracks. Last updated <span id="upd"></span>.

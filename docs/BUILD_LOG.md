@@ -117,6 +117,24 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
   capacities and the CBOT move, and Brent ~$109 on the diesel event. The Gulf Times article is
   dated 30 Mar 2026, not 4 Mar (4 Mar is the shutdown date). The Cape reroute timeline entry moved
   to 1 Oct.
+- **Task 5 (fetcher library, PSD and FAOSTAT tables), branch `agri-page`:**
+  - `scripts/agri/lib.mjs`: `fetchOrFlag`, `updateManifest`, `appendFlag`, `writeDerived`, a 45-line zip reader on
+    `node:zlib` (central directory, stored/deflate, CRC check; no dependency added) and a CSV line parser.
+    A 404, network error, empty body, parser exception or too few rows records `status: "flag"` + reason in
+    `data/agri/manifest.json`, appends a FLAG line to this file, sets exit code 1 and keeps the old derived file.
+    `asOf` is the source's Last-Modified date (fetch date if absent).
+  - `psd.mjs` → `data/agri/psd.json` (USDA PSD Nov 2026 release, marketing years 2024/25 and 2025/26, top 10 per
+    side, world = sum of country rows); `fert.mjs` → `data/agri/fert.json` (FAOSTAT RFB 2024, urea/ammonia/potash/DAP
+    exporters, FAOSTAT flag kept on every row, Gulf share computed + FAO note quote). `npm run agri:fetch` runs both.
+  - `flows.mjs` now uses the lib's manifest/flag helpers; its quoted-figure check asserts the fetched figure
+    (2 decimals) appears in the owning leg's `why` or hub's `note` instead of a hard-coded number.
+  - Section 2 "Who exports, who imports" in `agri.html`/`agri.js`: soy/corn/wheat exporter and importer bars with a
+    marketing-year toggle, fertiliser exporters with a product toggle, a `†` + "FAOSTAT flag X: from international
+    organisations" note where a flag-X row is shown, as-of date per chart, table view per card.
+  - Validator checks for psd.json, fert.json, manifest.json; unit tests cross-check agri.json hub totals against them.
+- **Sources:** USDA FAS PSD bulk CSVs (CC BY 4.0), FAOSTAT Fertilizers by Product bulk zip (CC BY 4.0), FAO note CD8875EN (CC BY 4.0).
+- **FLAGs:** none. Verified live: world urea exports 51.3 Mt, Gulf share 27.3% urea / 18.4% ammonia, soy exports 186.6 Mt
+  (match recon); all 9 fertiliser hub totals in agri.json match fert.json; `flows.mjs`: 64 values, 0 mismatches.
 
 ## 2026-11-30 · Weekly refresh
 - **Changed:**

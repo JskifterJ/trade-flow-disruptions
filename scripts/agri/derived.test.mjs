@@ -1,0 +1,63 @@
+// Validator cases for the derived files (psd.json, fert.json, manifest.json) and a cross-check of agri.json's
+// sourced totals against them. Skips the cross-check when a derived file is absent (a flagged first run).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { validatePsd, validateFert, validateManifest, collect } from '../validate.mjs';
+
+const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
+const errorsOf = (fn, D) => collect(() => fn(D)).errors;
+
+test('committed psd.json, fert.json and manifest.json validate', () => {
+  assert.deepEqual(errorsOf(validatePsd, load('agri/psd.json')), []);
+  assert.deepEqual(errorsOf(validateFert, load('agri/fert.json')), []);
+  assert.deepEqual(errorsOf(validateManifest, load('agri/manifest.json')), []);
+});
+
+const cases = [
+  ['psd: missing asOf', validatePsd, 'agri/psd.json', (D) => { delete D.asOf; }, 'missing "asOf"'],
+  ['psd: rows out of order', validatePsd, 'agri/psd.json', (D) => { D.crops.soy.exporters.reverse(); }, 'must be ordered by 2025/26'],
+  ['psd: rows exceed the world total', validatePsd, 'agri/psd.json', (D) => { D.crops.corn.world.exports['2025/26'] = 1; }, 'more than the world total'],
+  ['psd: a crop missing', validatePsd, 'agri/psd.json', (D) => { delete D.crops.wheat; }, 'crops.wheat missing'],
+  ['fert: flag dropped', validateFert, 'agri/fert.json', (D) => { delete D.products.urea.exporters[0].flag; }, 'one-letter FAOSTAT flag'],
+  ['fert: share without a source URL', validateFert, 'agri/fert.json', (D) => { D.shares[0].source = 'FAO'; }, 'source URL'],
+  ['fert: a product missing', validateFert, 'agri/fert.json', (D) => { delete D.products.dap; }, 'products.dap missing'],
+  ['manifest: flag without reason', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'flag'; delete D.sources.psd.note; }, 'needs its reason'],
+  ['manifest: bad status', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'maybe'; }, 'must be "ok" or "flag"'],
+];
+for (const [name, fn, file, mutate, expect] of cases) {
+  test(`validator catches ${name}`, () => {
+    const D = load(file);
+    mutate(D);
+    const errs = errorsOf(fn, D);
+    assert.ok(errs.some((e) => e.includes(expect)), `expected "${expect}" in ${JSON.stringify(errs)}`);
+  });
+}
+
+// Task 3 put sourced totals on agri.json hubs; they must agree with what the fetchers wrote (0.01 Mt).
+const AGRI = load('agri.json');
+const PRODUCT = [[/urea/i, 'urea'], [/ammonia/i, 'ammonia'], [/potassium chloride|potash/i, 'potash'], [/DAP|diammonium/i, 'dap']];
+const ALIAS = { Russia: 'Russian Federation', 'United States': 'United States of America' };
+test('agri.json fertiliser hub totals match fert.json', { skip: !fs.existsSync(new URL('../../data/agri/fert.json', import.meta.url)) }, () => {
+  const fert = load('agri/fert.json');
+  let n = 0;
+  for (const h of AGRI.hubs) {
+    const t = h.exportsMt?.fert;
+    if (!t) continue;
+    const [, country, what] = /^(.+), (.+?) exports \(country total\)$/.exec(t.label) ?? [];
+    assert.ok(country, `${h.id}: cannot read "${t.label}"`);
+    const product = PRODUCT.find(([re]) => re.test(what))?.[1];
+    assert.ok(product, `${h.id}: unknown product in "${t.label}"`);
+    const row = fert.products[product].exporters.find((e) => e.name === (ALIAS[country] ?? country));
+    assert.ok(row, `${h.id}: ${country} not among ${product} exporters in fert.json`);
+    assert.ok(Math.abs(row.mt - t.mt) < 0.006, `${h.id}: agri.json says ${t.mt} Mt, fert.json ${row.mt}`);
+    n++;
+  }
+  assert.ok(n >= 8, `only ${n} fertiliser hubs checked`);
+});
+test('Brazil port soy totals (Comex, calendar 2025) fit inside PSD Brazil soy exports', { skip: !fs.existsSync(new URL('../../data/agri/psd.json', import.meta.url)) }, () => {
+  const psd = load('agri/psd.json');
+  const brazil = psd.crops.soy.exporters.find((e) => e.name === 'Brazil').mt['2025/26'];
+  const ports = AGRI.hubs.filter((h) => h.country === 'Brazil' && h.exportsMt?.soy).reduce((s, h) => s + h.exportsMt.soy.mt, 0);
+  assert.ok(ports > 0.5 * brazil && ports <= brazil, `ports ${ports} Mt vs PSD Brazil ${brazil} Mt`);
+});

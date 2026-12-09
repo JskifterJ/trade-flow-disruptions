@@ -5,9 +5,11 @@
 // Product bulk files (CC BY 4.0).
 //
 // Writes only raw downloads under data/agri/raw/ (gitignored) and this script's entries in
-// data/agri/manifest.json. It never edits agri.json.
-// Exit 1 when a source fails (404, empty, new shape: FLAG rule, recorded in the manifest) or a
-// fetched value does not match agri.json at 0.1 Mt.
+// data/agri/manifest.json (through lib.mjs, which also appends FLAG lines to docs/BUILD_LOG.md).
+// It never edits agri.json.
+// Exit 1 when a source fails (404, empty, new shape: FLAG rule, recorded in the manifest), a
+// fetched leg/hub value does not match agri.json at 0.1 Mt, or a figure quoted in a leg's `why` or a
+// hub's `note` is not the fetched value (the quoted figure is looked up in the text, not hard-coded here).
 //
 // Usage: node scripts/agri/flows.mjs [--refresh]   (--refresh re-downloads the FAOSTAT zips)
 // The FAOSTAT trade matrix zip is ~410 MB; it is cached in data/agri/raw/ between runs.
@@ -15,11 +17,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { ROOT, RAW, updateManifest, appendFlag, csvLine as parseCSVLine } from './lib.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const RAW = path.join(ROOT, 'data/agri/raw');
-const MANIFEST = path.join(ROOT, 'data/agri/manifest.json');
 const AGRI = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
 const REFRESH = process.argv.includes('--refresh');
 fs.mkdirSync(RAW, { recursive: true });
@@ -96,25 +95,33 @@ const HUBS = [
   ['jorf-lasfar.fert', 'faoRFB', { area: 143, item: 4022, element: 5910 }],
   ['point-lisas.fert', 'faoRFB', { area: 220, item: 4007, element: 5910 }],
 ];
-// numbers quoted in text (direction legs, hub notes): [label, expected Mt, kind, query]
+// Figures quoted in text (direction-leg `why`, hub `note`): [label, kind, query, owner]. The expected value is
+// not stored here: the fetched figure, at two decimals, must appear in the owner's text in agri.json.
 const QUOTED = [
-  ['India urea imports 2024', 6.52, 'faoRFB', { area: 100, item: 4001, element: 5610 }],
-  ['India DAP imports 2024', 4.62, 'faoRFB', { area: 100, item: 4022, element: 5610 }],
-  ['Morocco DAP exports 2024', 7.83, 'faoRFB', { area: 143, item: 4022, element: 5910 }],
-  ['Saudi Arabia DAP exports 2024', 3.90, 'faoRFB', { area: 194, item: 4022, element: 5910 }],
-  ['Qatar urea exports 2024', 5.36, 'faoRFB', { area: 179, item: 4001, element: 5910 }],
-  ['Canada MOP exports 2024', 22.88, 'faoRFB', { area: 33, item: 4016, element: 5910 }],
-  ['China MOP imports 2024', 12.78, 'faoRFB', { area: 41, item: 4016, element: 5610 }],
-  ['US ammonia imports 2024', 2.07, 'faoRFB', { area: 231, item: 4007, element: 5610 }],
-  ['US urea imports 2024', 5.10, 'faoRFB', { area: 231, item: 4001, element: 5610 }],
-  ['Brazil MOP imports 2024', 14.06, 'faoRFB', { area: 21, item: 4016, element: 5610 }],
-  ['Brazil urea imports 2024', 8.33, 'faoRFB', { area: 21, item: 4001, element: 5610 }],
-  ['US → Mexico corn 2024 (veracruz note)', 25.33, 'faoTM', { reporter: 231, partner: 138, item: 56, element: 5910 }],
+  ['India urea imports 2024', 'faoRFB', { area: 100, item: 4001, element: 5610 }, 'leg:qatar-india-urea'],
+  ['India DAP imports 2024', 'faoRFB', { area: 100, item: 4022, element: 5610 }, 'leg:saudi-india-dap'],
+  ['India DAP imports 2024 (Morocco leg)', 'faoRFB', { area: 100, item: 4022, element: 5610 }, 'leg:morocco-india-dap'],
+  ['Morocco DAP exports 2024', 'faoRFB', { area: 143, item: 4022, element: 5910 }, 'leg:morocco-india-dap'],
+  ['Saudi Arabia DAP exports 2024', 'faoRFB', { area: 194, item: 4022, element: 5910 }, 'leg:saudi-india-dap'],
+  ['Qatar urea exports 2024', 'faoRFB', { area: 179, item: 4001, element: 5910 }, 'leg:qatar-india-urea'],
+  ['Canada MOP exports 2024', 'faoRFB', { area: 33, item: 4016, element: 5910 }, 'leg:canada-china-potash'],
+  ['China MOP imports 2024', 'faoRFB', { area: 41, item: 4016, element: 5610 }, 'leg:canada-china-potash'],
+  ['US ammonia imports 2024', 'faoRFB', { area: 231, item: 4007, element: 5610 }, 'leg:trinidad-us-ammonia'],
+  ['US ammonia imports 2024 (NOLA note)', 'faoRFB', { area: 231, item: 4007, element: 5610 }, 'hub:nola-imp'],
+  ['US urea imports 2024', 'faoRFB', { area: 231, item: 4001, element: 5610 }, 'hub:nola-imp'],
+  ['Brazil MOP imports 2024', 'faoRFB', { area: 21, item: 4016, element: 5610 }, 'hub:paranagua-imp'],
+  ['Brazil urea imports 2024', 'faoRFB', { area: 21, item: 4001, element: 5610 }, 'hub:paranagua-imp'],
+  ['US → Mexico corn 2024 (veracruz note)', 'faoTM', { reporter: 231, partner: 138, item: 56, element: 5910 }, 'hub:veracruz'],
 ];
+const ownerText = (owner) => {
+  const [kind, id] = owner.split(':');
+  const o = (kind === 'leg' ? AGRI.legs : AGRI.hubs).find((x) => x.id === id);
+  if (!o) return null;
+  return kind === 'leg' ? [o.why, o.statusText].filter(Boolean).join(' ') : o.note ?? '';
+};
+const appearsIn = (mt, text) => new RegExp(`(?<![\\d.])${mt.toFixed(2).replace('.', '\\.')}(?!\\d)`).test(text ?? '');
 
 // ------------------------------------------------------------------ helpers
-const manifest = fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) : { sources: {} };
-manifest.sources ||= {};
 const stats = Object.fromEntries(Object.keys(SOURCES).map((k) => [k, { rows: 0, used: false }]));
 const flags = [];
 class Flag extends Error {}
@@ -166,7 +173,7 @@ const Q = {
 // FAOSTAT bulk: download once, then stream the CSV out of the zip and keep only the 2024 rows we need.
 const FAO = { 'faostat-tm': null, 'faostat-rfb': null };
 const wanted = { 'faostat-tm': new Set(), 'faostat-rfb': new Set() };
-[...LEGS, ...HUBS, ...QUOTED.map(([l, , k, q]) => [l, k, q])].forEach(([, kind, q]) => {
+[...LEGS, ...HUBS, ...QUOTED.map(([l, k, q]) => [l, k, q])].forEach(([, kind, q]) => {
   if (kind === 'faoTM') wanted['faostat-tm'].add(`${q.reporter}|${q.partner}|${q.item}|${q.element}`);
   if (kind === 'faoRFB') wanted['faostat-rfb'].add(`${q.area}|${q.item}|${q.element}`);
 });
@@ -181,16 +188,6 @@ async function download(src, file) {
   await new Promise((r) => out.end(r));
   if (fs.statSync(tmp).size < 1e5) flag(src, `download only ${fs.statSync(tmp).size} bytes`);
   fs.renameSync(tmp, file);
-}
-function parseCSVLine(line) {
-  const out = []; let cur = '', q = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
-    else if (ch === '"') q = true; else if (ch === ',') { out.push(cur); cur = ''; } else cur += ch;
-  }
-  out.push(cur);
-  return out;
 }
 async function loadFAO(src) {
   if (FAO[src]) return FAO[src];
@@ -244,10 +241,12 @@ async function faoLookup(src, key) {
 // ------------------------------------------------------------------ run
 const rows = [];
 let mismatches = 0;
-async function checkOne(id, want, kind, q) {
+// quoted: undefined for legs/hubs (compare with `want`), or {text} when the figure is quoted in agri.json text.
+async function checkOne(id, want, kind, q, quoted) {
   try {
     const got = await Q[kind](q);
-    const ok = want != null && agrees(got.mt, want);
+    const ok = quoted ? appearsIn(got.mt, quoted.text) : want != null && agrees(got.mt, want);
+    if (quoted) want = ok ? Number(got.mt.toFixed(2)) : null;
     if (!ok) mismatches++;
     rows.push([id, want, got.mt, ok ? 'ok' : 'MISMATCH', got.note]);
   } catch (e) {
@@ -265,24 +264,29 @@ for (const [key, kind, q] of HUBS) {
   const [hub, c] = key.split('.');
   await checkOne(`hub ${key}`, AGRI.hubs.find((h) => h.id === hub)?.exportsMt?.[c]?.mt, kind, q);
 }
-for (const [label, want, kind, q] of QUOTED) await checkOne(`text: ${label}`, want, kind, q);
+for (const [label, kind, q, owner] of QUOTED) {
+  const text = ownerText(owner);
+  if (text == null) { mismatches++; rows.push([`text: ${label}`, null, null, 'NO OWNER', `${owner} not in agri.json`]); continue; }
+  await checkOne(`text: ${label}`, null, kind, q, { text });
+}
 
 if (raw.comex.length) fs.writeFileSync(path.join(RAW, 'comex-flows.json'), JSON.stringify(raw.comex, null, 1));
 if (raw.eurostat.length) fs.writeFileSync(path.join(RAW, 'eurostat-flows.json'), JSON.stringify(raw.eurostat, null, 1));
 
 const now = new Date().toISOString();
-for (const [src, s] of Object.entries(stats)) {
-  if (!s.used) continue;
+for (const [src, st] of Object.entries(stats)) {
+  if (!st.used) continue;
   const f = flags.filter((m) => m.startsWith(src + ':'));
-  manifest.sources[src] = { url: SOURCES[src].url, fetchedAt: now, rows: s.rows, licence: SOURCES[src].licence, status: f.length ? 'flag' : 'ok', ...(f.length ? { note: f.join(' | ') } : {}) };
+  const note = f.join(' | ');
+  updateManifest(src, { url: SOURCES[src].url, fetchedAt: now, rows: st.rows, licence: SOURCES[src].licence, status: f.length ? 'flag' : 'ok', ...(f.length ? { note } : {}) });
+  if (f.length) appendFlag(src, note);
 }
-fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n');
 
 const w = Math.max(...rows.map((r) => r[0].length));
 console.log(`${'id'.padEnd(w)}  ${'agri.json'.padStart(9)}  ${'fetched'.padStart(9)}  check     detail`);
 for (const [id, want, got, st, note] of rows) {
   console.log(`${id.padEnd(w)}  ${want == null ? '–'.padStart(9) : want.toFixed(2).padStart(9)}  ${got == null ? '–'.padStart(9) : got.toFixed(3).padStart(9)}  ${st.padEnd(8)}  ${note}`);
 }
-flags.forEach((m) => console.error(`FLAG ${m} — record it in docs/BUILD_LOG.md under the agri entry`));
+flags.forEach((m) => console.error(`FLAG ${m} (appended to docs/BUILD_LOG.md)`));
 console.log(`\n${rows.length} values, ${mismatches} mismatches, ${flags.length} flags.`);
 process.exit(mismatches || flags.length ? 1 : 0);
