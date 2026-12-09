@@ -1,0 +1,455 @@
+{
+  "lastUpdated": "2026-12-09",
+  "notes": "Seed content for the page scaffold (Task 1): 6 hubs, 4 legs, 3 chokepoints, 2 events. Leg tonnages are FAOSTAT 2024 bilateral figures as published; Task 3 replaces legs and hubs with the full sourced set. Paths go through real ports and straits but are illustrative, not AIS tracks.",
+  "sources": [
+    "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM",
+    "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB",
+    "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content",
+    "Gulf Times, 4 Mar 2026: Qatar's fertiliser plant goes offline, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline"
+  ],
+  "points": {
+    "santos": [
+      -24.05,
+      -46.25,
+      "Santos, Brazil"
+    ],
+    "recife": [
+      -9.0,
+      -33.8,
+      "Off Recife"
+    ],
+    "capeVerde": [
+      15.0,
+      -22.0,
+      "Off Cape Verde"
+    ],
+    "iberia": [
+      37.0,
+      -12.0,
+      "Off Portugal"
+    ],
+    "gibraltar": [
+      35.95,
+      -5.6,
+      "Strait of Gibraltar"
+    ],
+    "alboran": [
+      36.2,
+      -2.0,
+      "Alboran Sea"
+    ],
+    "balearicS": [
+      37.8,
+      3.0,
+      "South of the Balearics"
+    ],
+    "sicily": [
+      37.3,
+      11.5,
+      "Strait of Sicily"
+    ],
+    "alexandria": [
+      31.25,
+      29.75,
+      "Alexandria, Egypt"
+    ],
+    "capeS": [
+      -36.0,
+      20.0,
+      "Cape of Good Hope"
+    ],
+    "sunda": [
+      -6.0,
+      105.8,
+      "Sunda Strait"
+    ],
+    "karimata": [
+      -2.0,
+      108.6,
+      "Karimata Strait"
+    ],
+    "scs": [
+      10.0,
+      112.0,
+      "South China Sea"
+    ],
+    "taiwanStr": [
+      24.0,
+      119.6,
+      "Taiwan Strait"
+    ],
+    "shanghai": [
+      30.8,
+      122.3,
+      "Shanghai / Ningbo-Zhoushan, China"
+    ],
+    "novorossiysk": [
+      44.6,
+      37.9,
+      "Novorossiysk, Russia"
+    ],
+    "bosporus": [
+      41.2,
+      29.12,
+      "Bosporus"
+    ],
+    "marmaraSea": [
+      40.75,
+      28.0,
+      "Sea of Marmara"
+    ],
+    "dardanelles": [
+      40.2,
+      26.4,
+      "Dardanelles"
+    ],
+    "aegean": [
+      38.8,
+      25.0,
+      "Aegean Sea"
+    ],
+    "kasos": [
+      35.6,
+      26.9,
+      "Kasos Strait"
+    ],
+    "mesaieed": [
+      25.0,
+      51.7,
+      "Mesaieed, Qatar"
+    ],
+    "gulfC": [
+      26.3,
+      53.5,
+      "Central Persian Gulf"
+    ],
+    "hormuz": [
+      26.57,
+      56.25,
+      "Strait of Hormuz"
+    ],
+    "gulfOman": [
+      24.6,
+      58.6,
+      "Gulf of Oman"
+    ],
+    "kandla": [
+      22.8,
+      69.9,
+      "Kandla / Mundra, India"
+    ]
+  },
+  "chokepoints": [
+    {
+      "id": "hormuz",
+      "name": "Strait of Hormuz",
+      "lat": 26.57,
+      "lon": 56.25,
+      "why": "Gulf urea, ammonia, sulphur and phosphate exports leave through it; FAO puts the Gulf at 30–35% of world urea exports in recent years.",
+      "status2026": "halted",
+      "statusText": "Effectively closed to Gulf exports since 28 Feb 2026.",
+      "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
+    },
+    {
+      "id": "turkish",
+      "name": "Bosporus / Turkish Straits",
+      "lat": 41.12,
+      "lon": 29.07,
+      "why": "The only sea exit for grain loaded in Russian, Ukrainian, Romanian and Bulgarian Black Sea ports.",
+      "status2026": "normal",
+      "statusText": "Open to commercial traffic (seed text; the 2026 status is sourced in a later step).",
+      "source": "IMF PortWatch chokepoint list (attribution IMF PortWatch), https://portwatch.imf.org/"
+    },
+    {
+      "id": "cape",
+      "name": "Cape of Good Hope",
+      "lat": -35.5,
+      "lon": 20.0,
+      "why": "Brazil's soy and corn to China and South-East Asia sail round the Cape: there is no canal on that route.",
+      "status2026": "normal",
+      "statusText": "Open (seed text; the 2026 status is sourced in a later step).",
+      "source": "IMF PortWatch chokepoint list (attribution IMF PortWatch), https://portwatch.imf.org/"
+    }
+  ],
+  "hubs": [
+    {
+      "id": "santos",
+      "name": "Santos",
+      "country": "Brazil",
+      "lat": -23.98,
+      "lon": -46.3,
+      "type": "export",
+      "commodities": [
+        "soy",
+        "corn"
+      ],
+      "note": "Latin America's largest port and Brazil's biggest grain and soy terminal cluster.",
+      "source": "Autoridade Portuária de Santos, https://www.portodesantos.com.br/"
+    },
+    {
+      "id": "novorossiysk",
+      "name": "Novorossiysk",
+      "country": "Russia",
+      "lat": 44.72,
+      "lon": 37.79,
+      "type": "export",
+      "commodities": [
+        "wheat"
+      ],
+      "note": "Russia's main deep-water grain port on the Black Sea; cargoes exit through the Bosporus.",
+      "source": "Port of Novorossiysk (NCSP), https://www.nmtp.info/en/"
+    },
+    {
+      "id": "mesaieed",
+      "name": "Mesaieed (QAFCO)",
+      "country": "Qatar",
+      "lat": 24.99,
+      "lon": 51.55,
+      "type": "export",
+      "commodities": [
+        "fert"
+      ],
+      "note": "Home of QAFCO, one of the world's largest single-site urea producers.",
+      "exportsMt": {
+        "fert": {
+          "mt": 5.36,
+          "year": 2024,
+          "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Qatar, urea exports)"
+        }
+      },
+      "source": "QAFCO, https://www.qafco.qa/"
+    },
+    {
+      "id": "china-east",
+      "name": "Shanghai / Ningbo-Zhoushan",
+      "country": "China",
+      "lat": 30.62,
+      "lon": 122.07,
+      "type": "import",
+      "commodities": [
+        "soy",
+        "corn",
+        "wheat"
+      ],
+      "note": "East China's crushing and feed belt along the Yangtze delta.",
+      "source": "Shanghai International Port Group, https://www.portshanghai.com.cn/en/"
+    },
+    {
+      "id": "egypt",
+      "name": "Alexandria / Dekheila",
+      "country": "Egypt",
+      "lat": 31.18,
+      "lon": 29.87,
+      "type": "import",
+      "commodities": [
+        "wheat",
+        "corn"
+      ],
+      "note": "Egypt is among the world's largest wheat importers; Alexandria and Dekheila take most grain cargoes.",
+      "source": "Alexandria Port Authority, https://www.apa.gov.eg/"
+    },
+    {
+      "id": "india",
+      "name": "Kandla / Mundra",
+      "country": "India",
+      "lat": 23.03,
+      "lon": 70.22,
+      "type": "import",
+      "commodities": [
+        "fert"
+      ],
+      "note": "India's west-coast ports on the Gulf of Kutch handle a large share of its fertiliser imports.",
+      "source": "Deendayal Port Authority (Kandla), https://www.deendayalport.gov.in/"
+    }
+  ],
+  "legs": [
+    {
+      "id": "brazil-china-soy",
+      "commodity": "soy",
+      "kind": "flow",
+      "from": "santos",
+      "to": "china-east",
+      "path": [
+        "santos",
+        "capeS",
+        "sunda",
+        "karimata",
+        "scs",
+        "taiwanStr",
+        "shanghai"
+      ],
+      "via": [
+        "cape"
+      ],
+      "mt": 72.56,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "Flowing; Brazil remained China's main soy supplier.",
+      "days": "≈ 35–40",
+      "why": "The largest single grain or oilseed flow on the sea: Brazilian soybeans for China's crushers.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Brazil → China, soya beans, exporter-reported)"
+    },
+    {
+      "id": "brazil-egypt-corn",
+      "commodity": "corn",
+      "kind": "flow",
+      "from": "santos",
+      "to": "egypt",
+      "path": [
+        "santos",
+        "recife",
+        "capeVerde",
+        "iberia",
+        "gibraltar",
+        "alboran",
+        "balearicS",
+        "sicily",
+        "alexandria"
+      ],
+      "via": [],
+      "mt": 5.46,
+      "year": 2024,
+      "reported": "exporter",
+      "status2026": "normal",
+      "statusText": "Flowing.",
+      "days": "≈ 18–22",
+      "why": "Brazil's second-crop (safrinha) corn ships from July and competes with Ukraine and the US for Egypt's feed demand.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Brazil → Egypt, maize, exporter-reported)"
+    },
+    {
+      "id": "russia-egypt-wheat",
+      "commodity": "wheat",
+      "kind": "flow",
+      "from": "novorossiysk",
+      "to": "egypt",
+      "path": [
+        "novorossiysk",
+        "bosporus",
+        "marmaraSea",
+        "dardanelles",
+        "aegean",
+        "kasos",
+        "alexandria"
+      ],
+      "via": [
+        "turkish"
+      ],
+      "mt": 9.01,
+      "year": 2024,
+      "reported": "importer",
+      "status2026": "disrupted",
+      "statusText": "Black Sea shipping faces war risk (seed text; sourced in a later step).",
+      "days": "≈ 4–6",
+      "why": "Russia is Egypt's main wheat supplier. Russia does not report bilateral trade to FAO, so this is Egypt's import figure.",
+      "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (Egypt imports from Russia, wheat, importer-reported)"
+    },
+    {
+      "id": "qatar-india-urea",
+      "commodity": "fert",
+      "kind": "direction",
+      "from": "mesaieed",
+      "to": "india",
+      "path": [
+        "mesaieed",
+        "gulfC",
+        "hormuz",
+        "gulfOman",
+        "kandla"
+      ],
+      "via": [
+        "hormuz"
+      ],
+      "reported": "exporter",
+      "status2026": "halted",
+      "statusText": "Halted: Hormuz closed on 28 Feb 2026 and QAFCO shut on 4 Mar 2026.",
+      "days": "≈ 3–5",
+      "why": "Main trade direction for Gulf urea: India is one of the largest buyers. No publishable bilateral tonnage exists, so the leg carries no number; Qatar exported 5.36 Mt of urea in 2024.",
+      "source": "FAOSTAT Fertilizers by Product, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/RFB (Qatar urea exports); FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content (destinations)"
+    }
+  ],
+  "regions": [],
+  "anchorages": [],
+  "events": [
+    {
+      "date": "2026-02-28",
+      "type": "blockade",
+      "title": "Strait of Hormuz closes to Gulf exports",
+      "text": "Strikes on Iran start the war and Gulf urea, ammonia, sulphur and phosphate exports stop moving through the strait.",
+      "commodity": "fert",
+      "lat": 26.57,
+      "lon": 56.25,
+      "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
+    },
+    {
+      "date": "2026-03-04",
+      "type": "strike",
+      "title": "QAFCO urea complex at Mesaieed shuts",
+      "text": "After strikes on Ras Laffan and Mesaieed, QatarEnergy halts downstream output; QAFCO's urea plants stop.",
+      "commodity": "fert",
+      "lat": 24.99,
+      "lon": 51.55,
+      "source": "Gulf Times, 4 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline"
+    }
+  ],
+  "timeline": [],
+  "zones": [],
+  "seas": [
+    {
+      "name": "PERSIAN GULF",
+      "lat": 27.4,
+      "lon": 51.0
+    },
+    {
+      "name": "ARABIAN SEA",
+      "lat": 15.5,
+      "lon": 63.0
+    },
+    {
+      "name": "INDIAN OCEAN",
+      "lat": -15.0,
+      "lon": 78.0
+    },
+    {
+      "name": "SOUTH CHINA SEA",
+      "lat": 13.5,
+      "lon": 114.0
+    },
+    {
+      "name": "EAST CHINA SEA",
+      "lat": 29.0,
+      "lon": 125.8
+    },
+    {
+      "name": "ATLANTIC OCEAN",
+      "lat": 30.0,
+      "lon": -45.0
+    },
+    {
+      "name": "MEDITERRANEAN",
+      "lat": 34.5,
+      "lon": 18.0
+    },
+    {
+      "name": "BLACK SEA",
+      "lat": 43.2,
+      "lon": 34.3
+    }
+  ],
+  "extraLanes": [],
+  "primer": {
+    "chain": [],
+    "calendar": [],
+    "glossary": [],
+    "units": []
+  },
+  "voyage": {
+    "defaults": {},
+    "panamaToll": {},
+    "routeRates": []
+  },
+  "tariffs": {
+    "chinaOnUsSoy": [],
+    "chinaOnBrazilSoy": []
+  }
+}

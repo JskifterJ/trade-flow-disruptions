@@ -1,5 +1,5 @@
-// Browser smoke tests: serves the repo over HTTP, loads index.html and
-// lng.html at desktop and phone sizes in headless Chromium, clicks through
+// Browser smoke tests: serves the repo over HTTP, loads index.html,
+// lng.html and agri.html at desktop and phone sizes in headless Chromium, clicks through
 // every control and fails on any console error, page error, failed request,
 // horizontal page overflow or broken expectation. Screenshots go to
 // tests/screenshots/ (gitignored). CDN scripts and map files are served from
@@ -104,10 +104,14 @@ async function labelOverlaps(page, selector) {
   }, selector);
 }
 
-// Shared top nav: both pages listed, the current one marked, nothing overflowing.
+// Shared top nav: all three pages listed, the current one marked, nothing overflowing.
+const NAV_PAGES = ['index.html', 'lng.html', 'agri.html'];
 async function topNav(page, tag, file) {
   const nav = await page.evaluate(() => [...document.querySelectorAll('nav.topnav a')].map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')]));
-  check(nav.some(([h]) => h === 'index.html') && nav.some(([h]) => h === 'lng.html'), `${tag}: top nav must link both pages`);
+  const missing = NAV_PAGES.filter((f) => !nav.some(([h]) => h === f));
+  check(!missing.length, `${tag}: top nav must link every page (missing ${missing.join(', ')})`);
+  const brand = await page.evaluate(() => document.querySelector('nav.topnav .brand')?.textContent.trim());
+  check(brand === 'Commodity Trade Flows', `${tag}: top nav brand is "${brand}", expected "Commodity Trade Flows"`);
   check(nav.filter(([, c]) => c === 'page').length === 1 && nav.find(([, c]) => c === 'page')?.[0] === file, `${tag}: top nav must mark ${file} as the current page`);
 }
 
@@ -302,6 +306,79 @@ async function testLng(vp) {
 
   // spin on and off
   await page.click('#spin'); await page.waitForTimeout(400); await page.click('#spin');
+
+  await page.screenshot({ path: `${SHOTS}/${tag}-full.png`, fullPage: true });
+  await noOverflow(page, tag, 'end');
+  for (const e of errors) failures.push(`${tag}: ${e}`);
+  await ctx.close();
+}
+
+// ------------------------------------------------------------------ agri.html
+async function testAgri(vp) {
+  const agri = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
+  const { page, ctx, errors, tag } = await openPage('agri.html', vp);
+  const ready = await page.waitForFunction(() => { const t = document.querySelector('#meta-row')?.textContent || ''; return t.trim() && !/loading/i.test(t); }, null, { timeout: 15000 }).then(() => true, () => false);
+  check(ready, `${tag}: page did not finish loading (#meta-row still empty or "loading")`);
+  if (!ready) { for (const e of errors) failures.push(`${tag}: ${e}`); await ctx.close(); return; }
+  await page.waitForTimeout(800);
+  // the seed has few legs, so count land drawing rather than paths: the land outline alone is a long path
+  const landD = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#globe path')].map((p) => (p.getAttribute('d') || '').length)));
+  check(landD > 5000, `${tag}: globe did not draw (longest path ${landD} chars)`);
+  await topNav(page, tag, 'agri.html');
+  check(await page.locator('#globe g.legs path').count() === agri.legs.length, `${tag}: expected ${agri.legs.length} leg paths, got ${await page.locator('#globe g.legs path').count()}`);
+  for (const g of ['legs', 'hubs', 'chokes', 'regions', 'anchorages', 'events']) check(await page.locator(`#globe g.${g}`).count() === 1, `${tag}: layer group g.${g} missing`);
+  check(await page.locator('#globe g.hubs > g').count() === agri.hubs.length, `${tag}: expected ${agri.hubs.length} hub markers`);
+  await page.screenshot({ path: `${SHOTS}/${tag}-load.png`, fullPage: false });
+  await noOverflow(page, tag, 'on load');
+  const ov = await labelOverlaps(page, '#globe text');
+  if (ov.length) console.log(`  note ${tag}: ${ov.length} overlapping globe labels at default view: ${ov.slice(0, 6).join('; ')}`);
+  check(ov.length <= 3, `${tag}: ${ov.length} overlapping globe labels at default view (${ov.slice(0, 4).join('; ')})`);
+
+  // commodity filter: a segmented control with aria-pressed; legs of other commodities leave the globe
+  const commodities = await page.locator('#commodity button').evaluateAll((els) => els.map((e) => e.dataset.c));
+  check(commodities.join() === 'all,soy,corn,wheat,fert', `${tag}: commodity filter buttons are ${commodities.join()}`);
+  for (const c of commodities) {
+    await page.click(`#commodity button[data-c="${c}"]`);
+    await page.waitForTimeout(150);
+    check(await page.locator(`#commodity button[aria-pressed="true"]`).getAttribute('data-c') === c && await page.locator('#commodity button[aria-pressed="true"]').count() === 1, `${tag}: filter ${c} not marked pressed`);
+    const want = agri.legs.filter((l) => c === 'all' || l.commodity === c).length;
+    check(await page.locator('#globe g.legs path').count() === want, `${tag}: filter ${c} should draw ${want} legs`);
+  }
+  await page.click('#commodity button[data-c="all"]');
+
+  // scenario toggle
+  await page.click('#scenario button[data-s="2026"]');
+  check(await page.locator('#scen-banner.now').count() === 1, `${tag}: 2026 scenario banner did not switch`);
+  check(await page.evaluate(() => state.scenario) === '2026', `${tag}: state.scenario did not switch`);
+  await page.waitForTimeout(300);
+  await page.locator('.globe-pane').screenshot({ path: `${SHOTS}/${tag}-globe-2026.png` });
+  await page.click('#scenario button[data-s="2025"]');
+
+  // side panel: every tab fills the list; the first row fills the detail panel
+  const tabs = await page.locator('#tabs .tab').evaluateAll((els) => els.map((e) => e.dataset.mode));
+  check(tabs.join() === 'legs,hubs,chokes', `${tag}: tabs are ${tabs.join()}, expected legs,hubs,chokes`);
+  for (const t of tabs) {
+    await page.click(`#tabs .tab[data-mode="${t}"]`);
+    const rows = page.locator('#list .row');
+    check(await rows.count() > 0, `${tag}: tab ${t} has no rows`);
+    if (!(await rows.count())) continue;
+    await rows.first().scrollIntoViewIfNeeded();
+    await rows.first().click();
+    await page.waitForTimeout(250);
+    const det = (await page.locator('#detail').innerText()).trim();
+    check(!(await page.locator('#detail .placeholder').count()) && det.length > 30, `${tag}: tab ${t}: detail panel did not fill`);
+    check(/Source/.test(det), `${tag}: tab ${t}: detail panel has no source`);
+    await page.locator('main').screenshot({ path: `${SHOTS}/${tag}-tab-${t}.png` });
+    await noOverflow(page, tag, `tab ${t}`);
+  }
+
+  // zoom changes the globe
+  await page.click('#zreset'); await page.waitForTimeout(900);
+  const scaleOf = () => page.evaluate(() => Math.max(...[...document.querySelectorAll('#globe path')].map((p) => p.getBBox().width)));
+  const before = await scaleOf();
+  await page.click('#zin'); await page.waitForTimeout(500);
+  check((await scaleOf()) !== before, `${tag}: zoom in did not change the globe`);
+  await page.click('#zreset'); await page.waitForTimeout(900);
 
   await page.screenshot({ path: `${SHOTS}/${tag}-full.png`, fullPage: true });
   await noOverflow(page, tag, 'end');
@@ -643,6 +720,7 @@ try {
   for (const vp of VIEWPORTS) {
     console.log(`index.html @ ${vp[1]}×${vp[2]}`); await testIndex(vp);
     console.log(`lng.html @ ${vp[1]}×${vp[2]}`); await testLng(vp);
+    console.log(`agri.html @ ${vp[1]}×${vp[2]}`); await testAgri(vp);
     console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp);
   }
 } catch (e) {

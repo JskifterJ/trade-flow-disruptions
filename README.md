@@ -1,4 +1,4 @@
-# Energy Trade Flows
+# Commodity Trade Flows
 
 **Live:** https://jskifterj.github.io/trade-flow-disruptions/
 

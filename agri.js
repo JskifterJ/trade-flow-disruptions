@@ -1,0 +1,972 @@
+/* Agriculture globe: rotatable + zoomable orthographic globe of seaborne soy,
+   corn, wheat and fertiliser trade: export and import hubs, shipping legs,
+   chokepoints and the 2026 disruption events, with a commodity filter and a
+   2025-baseline / 2026 toggle. Started as a copy of lng.js (globe, label
+   engine, zoom/drag, side panel, search, deep links, chart helpers and the
+   sea-lane router); the LNG-specific parts were removed.
+   Everything is driven by data/agri.json. */
+
+const W = 760, H = 760;
+const BASE_SCALE = W / 2.15;
+const NM_PER_RAD = 3440.065;
+// Literal hexes mirror the :root tokens in agri.html (SVG attrs don't resolve
+// CSS variables reliably) - keep in sync by hand.
+const C = {
+  ocean: '#0e1a26', land: '#1c2a38', landEdge: '#2c3e50', border: '#25374a', graticule: '#16222e',
+  choke: '#c98500', ink: '#e8edf2', soft: '#8fa0b0', bg: '#0b1016', hubMulti: '#dfe6ee',
+};
+// Commodity hues (see the comment on --soy etc. in agri.html for why these four).
+const COMMODITY = {
+  soy: { c: '#2f7fe0', label: 'Soy' },
+  corn: { c: '#86ebe3', label: 'Corn' },
+  wheat: { c: '#cfa6ff', label: 'Wheat' },
+  fert: { c: '#c8459a', label: 'Fertiliser' },
+};
+// flow: a sourced tonnage (exporter- or importer-reported). direction: no publishable
+// bilateral tonnage exists, so the leg only shows the main trade direction.
+const LEG_KIND = {
+  flow: { label: 'trade flow' },
+  direction: { label: 'main trade direction' },
+};
+const HUB_TYPE = {
+  export: { label: 'Export hub' },
+  import: { label: 'Import hub' },
+};
+// 2026 status of legs and chokepoints. Halted legs are drawn dashed as well as grey.
+const STATUS = {
+  normal: { c: '#0ca30c', label: 'Flowing normally' },
+  rerouted: { c: '#fab219', label: 'Rerouted (longer voyage)' },
+  disrupted: { c: '#ec835a', label: 'Disrupted / reduced' },
+  halted: { c: '#8a96a3', label: 'Halted' },
+};
+// Event types for the 2026 disruption markers (same vocabulary as the LNG page).
+const EVENT = {
+  attack: { c: '#ff5a4a', label: 'attack on a ship' },
+  strike: { c: '#ff8a3d', label: 'strike on a plant or port' },
+  blockade: { c: '#e4574a', label: 'closure / blockade' },
+  restriction: { c: '#d8c252', label: 'capacity limit / delay' },
+  policy: { c: '#9aa8f0', label: 'tariffs / export rules' },
+  supply: { c: '#3ccf8e', label: 'new supply / start-up' },
+  info: { c: '#cfd8e3', label: 'key fact / flow change' },
+};
+// Router: which sea-lane graph nodes belong to which chokepoint.
+const CHOKE_NODES = {
+  hormuz: ['hormuz'], redsea: ['babelmandeb', 'redSea'], suez: ['suez'], panama: ['colon', 'panamaPac'],
+  cape: ['capeS'], malacca: ['malacca'], turkish: ['bosporus', 'dardanelles'], kerch: ['kerch'], gibraltar: ['gibraltar'],
+};
+
+const fmt = (v) => (v >= 10 ? d3.format('.0f')(v) : d3.format('.1f')(v));
+const fmtMt = (v) => d3.format(',.1f')(v);
+
+let D = null;
+let HUB = new Map(); // hub id -> hub
+const DEFAULT_VIEW = [30, 8]; // [lon, lat] at the centre of the globe on load
+const state = {
+  k: 1, commodity: 'all', scenario: '2025', selected: null, layer: 'none', tab: 'legs', spin: false,
+};
+
+// ---------------------------------------------------------------- globe setup
+const svg = d3.select('#globe');
+const projection = d3.geoOrthographic().scale(BASE_SCALE).translate([W / 2, H / 2]).clipAngle(90)
+  // drop geometry outside the viewport: at high zoom this keeps paths small
+  .clipExtent([[-10, -10], [W + 10, H + 10]])
+  .rotate([-DEFAULT_VIEW[0], -DEFAULT_VIEW[1]]);
+const path = d3.geoPath(projection);
+const defs = svg.append('defs');
+const glow = defs.append('radialGradient').attr('id', 'atmo');
+glow.append('stop').attr('offset', '85%').attr('stop-color', '#3987e5').attr('stop-opacity', 0.18);
+glow.append('stop').attr('offset', '100%').attr('stop-color', '#3987e5').attr('stop-opacity', 0);
+
+const gAtmo = svg.append('circle').attr('cx', W / 2).attr('cy', H / 2).attr('fill', 'url(#atmo)');
+const gSphere = svg.append('circle').attr('cx', W / 2).attr('cy', H / 2).attr('fill', C.ocean);
+const gGrat = svg.append('path').datum(d3.geoGraticule10()).attr('fill', 'none').attr('stroke', C.graticule).attr('stroke-width', 0.5);
+const gLand = svg.append('path').attr('fill', C.land).attr('stroke', C.landEdge).attr('stroke-width', 0.5);
+const gBorders = svg.append('path').attr('fill', 'none').attr('stroke', C.border).attr('stroke-width', 0.4);
+const gZones = svg.append('g').attr('class', 'zones');
+const gLegs = svg.append('g').attr('class', 'legs');
+const gLegHit = svg.append('g').attr('class', 'leg-hit');
+const gRegions = svg.append('g').attr('class', 'regions');
+const gAnchorages = svg.append('g').attr('class', 'anchorages');
+const gHubs = svg.append('g').attr('class', 'hubs');
+const gChokes = svg.append('g').attr('class', 'chokes');
+const gEvents = svg.append('g').attr('class', 'events');
+const gText = svg.append('g').attr('class', 'labels').style('pointer-events', 'none');
+
+// On narrow screens the 760-unit viewBox is drawn at ~370px, which would put
+// labels at ~5px. TS scales label text (and its offsets), MS the markers, so
+// both stay readable on a phone; placement then simply shows fewer labels.
+let TS = 1, MS = 1;
+function updateScreenScale() {
+  const w = svg.node().getBoundingClientRect().width || W;
+  TS = Math.max(1, Math.min(1.9, (W / w) * 0.85));
+  MS = 1 + (TS - 1) * 0.6;
+}
+
+const tip = d3.select('#tip');
+function showTip(event, html) {
+  tip.html(html).style('display', 'block');
+  const pad = 14, r = tip.node().getBoundingClientRect();
+  let x = event.clientX + pad, y = event.clientY + pad;
+  if (x + r.width > window.innerWidth - 8) x = event.clientX - r.width - pad;
+  if (y + r.height > window.innerHeight - 8) y = event.clientY - r.height - pad;
+  tip.style('left', x + 'px').style('top', y + 'px');
+}
+const hideTip = () => tip.style('display', 'none');
+
+function isFront(lon, lat) {
+  const r = projection.rotate();
+  return d3.geoDistance([lon, lat], [-r[0], -r[1]]) < Math.PI / 2 - 0.01;
+}
+
+// Resolve a leg path (named points or [lat, lon]) to [{lon, lat, name, key}]
+function resolve(p) {
+  return p.map((x) => {
+    if (typeof x === 'string') {
+      const q = D.points[x];
+      if (!q) throw new Error('unknown point ' + x);
+      return { lat: q[0], lon: q[1], name: q[2], key: x };
+    }
+    return { lat: x[0], lon: x[1], name: '', key: `${x[0]},${x[1]}` };
+  });
+}
+function arc(wps) {
+  const coords = [];
+  for (let i = 0; i < wps.length - 1; i++) {
+    const a = [wps[i].lon, wps[i].lat], b = [wps[i + 1].lon, wps[i + 1].lat];
+    const n = Math.max(8, Math.ceil(d3.geoDistance(a, b) * 60));
+    const it = d3.geoInterpolate(a, b);
+    for (let s = i ? 1 : 0; s <= n; s++) coords.push(it(s / n));
+  }
+  return { type: 'LineString', coordinates: coords };
+}
+// point roughly halfway along a LineString, by arc length
+function midpoint(line) {
+  const c = line.coordinates;
+  let total = 0;
+  const seg = [];
+  for (let i = 1; i < c.length; i++) { const d = d3.geoDistance(c[i - 1], c[i]); seg.push(d); total += d; }
+  let acc = 0;
+  for (let i = 0; i < seg.length; i++) { if (acc + seg[i] >= total / 2) return c[i + 1]; acc += seg[i]; }
+  return c[Math.floor(c.length / 2)];
+}
+
+// ------------------------------------------------------------- legs and hubs
+const showsCommodity = (c) => state.commodity === 'all' || c === state.commodity;
+const visibleLegs = () => D.legs.filter((l) => showsCommodity(l.commodity));
+const visibleHubs = () => D.hubs.filter((h) => state.commodity === 'all' || h.commodities.includes(state.commodity));
+const visibleEvents = () => D.events.map((e, i) => ({ ...e, idx: i })).filter((e) => e.lat != null && (!e.commodity || e.commodity === 'all' || showsCommodity(e.commodity)));
+const legPath = (l) => (state.scenario === '2026' && l.path2026 ? l.path2026 : l.path);
+// tonnes shown for the current scenario; direction legs have none
+const legValue = (l) => (l.kind !== 'flow' ? null : state.scenario === '2026' ? (l.mt2026 ?? l.mt) : l.mt);
+const legWidth = (mt) => Math.max(1.2, 1 + mt * 0.09);
+const legStroke = (l) => (l.kind === 'flow' ? legWidth(legValue(l)) : 1.3);
+const halted = (l) => state.scenario === '2026' && l.status2026 === 'halted';
+const legColor = (l) => (halted(l) ? STATUS.halted.c : COMMODITY[l.commodity].c);
+const legDash = (l) => (halted(l) ? '6,4' : l.kind === 'direction' ? '5,4' : null);
+const legTitle = (l) => `${HUB.get(l.from).country} → ${HUB.get(l.to).country} ${COMMODITY[l.commodity].label.toLowerCase()}`;
+const hubColor = (h) => (state.commodity !== 'all' ? COMMODITY[state.commodity].c : h.commodities.length === 1 ? COMMODITY[h.commodities[0]].c : C.hubMulti);
+const chokeName = (id) => D.chokepoints.find((c) => c.id === id).name;
+function chokeExposure(id) {
+  const legs = visibleLegs().filter((l) => l.via.includes(id));
+  return { legs, mt: d3.sum(legs, (l) => legValue(l) || 0) };
+}
+
+// ------------------------------------------------------------------ glyphs
+function eventGlyph(sel, type) {
+  const c = EVENT[type].c;
+  sel.selectAll('*').remove();
+  sel.append('circle').attr('class', 'approx-ring').attr('r', 10.5).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 1).attr('stroke-dasharray', '2,2').style('display', 'none');
+  if (type === 'attack' || type === 'strike') {
+    const pts = d3.range(16).map((i) => { const r = i % 2 ? 3.2 : 8, a = (i * Math.PI) / 8; return [r * Math.sin(a), -r * Math.cos(a)]; });
+    sel.append('path').attr('d', 'M' + pts.join('L') + 'Z').attr('fill', c).attr('stroke', C.bg).attr('stroke-width', 1);
+    if (type === 'strike') sel.append('rect').attr('x', -2.2).attr('y', -2.2).attr('width', 4.4).attr('height', 4.4).attr('fill', C.bg);
+  } else if (type === 'blockade') {
+    sel.append('circle').attr('r', 6.5).attr('fill', c).attr('stroke', C.bg).attr('stroke-width', 1);
+    sel.append('rect').attr('x', -4).attr('y', -1.3).attr('width', 8).attr('height', 2.6).attr('fill', '#fff');
+  } else if (type === 'restriction') {
+    sel.append('path').attr('d', 'M-6,-5 L6,-5 L0,6 Z').attr('fill', c).attr('stroke', C.bg).attr('stroke-width', 1);
+  } else if (type === 'policy') {
+    sel.append('rect').attr('x', -5.5).attr('y', -5.5).attr('width', 11).attr('height', 11).attr('rx', 2).attr('fill', c);
+    sel.append('text').attr('text-anchor', 'middle').attr('y', 3.6).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', C.bg).text('§');
+  } else if (type === 'supply') {
+    sel.append('circle').attr('r', 6.5).attr('fill', c).attr('stroke', C.bg).attr('stroke-width', 1);
+    sel.append('path').attr('d', 'M0,-4 L3.6,0.6 L1.3,0.6 L1.3,4 L-1.3,4 L-1.3,0.6 L-3.6,0.6 Z').attr('fill', C.bg);
+  } else {
+    sel.append('circle').attr('r', 5.8).attr('fill', C.bg).attr('stroke', c).attr('stroke-width', 1.6);
+    sel.append('text').attr('text-anchor', 'middle').attr('y', 3.4).attr('font-size', 8.5).attr('font-weight', 700).attr('fill', c).text('i');
+  }
+  sel.append('circle').attr('r', 11).attr('fill', 'transparent');
+}
+
+// ------------------------------------------------------------------ drawing
+let LAND = { coarse: null, fine: null }, BORDERS = { coarse: null, fine: null };
+function setWorld(coarse, fine) {
+  LAND.coarse = topojson.feature(coarse, coarse.objects.land);
+  BORDERS.coarse = topojson.mesh(coarse, coarse.objects.countries, (a, b) => a !== b);
+  if (fine) {
+    LAND.fine = topojson.feature(fine, fine.objects.land);
+    BORDERS.fine = topojson.mesh(fine, fine.objects.countries, (a, b) => a !== b);
+  }
+}
+
+function drawLegs() {
+  // biggest first, then reversed so thin legs end up on top and stay clickable
+  const lines = visibleLegs().sort((a, b) => (legValue(b) || 0) - (legValue(a) || 0))
+    .map((l) => ({ l, key: l.id, line: arc(resolve(legPath(l))) })).reverse();
+  gLegs.selectAll('path').data(lines, (d) => d.key).join('path')
+    .attr('fill', 'none').attr('stroke-linecap', 'round')
+    .each(function (d) { this.__line = d.line; });
+  gLegHit.selectAll('path').data(lines, (d) => d.key).join('path')
+    .attr('fill', 'none').attr('stroke', 'transparent').attr('stroke-width', 12).style('cursor', 'pointer')
+    .each(function (d) { this.__line = d.line; })
+    .on('mousemove', (e, d) => showTip(e, legTip(d.l)))
+    .on('mouseleave', hideTip)
+    .on('click', (e, d) => select('leg', d.l.id));
+  styleLegs();
+}
+
+function styleLegs() {
+  const hot = activeLegIds();
+  gLegs.selectAll('path')
+    .attr('stroke', (d) => legColor(d.l))
+    .attr('stroke-width', (d) => legStroke(d.l))
+    .attr('stroke-dasharray', (d) => legDash(d.l))
+    .attr('opacity', (d) => (!hot ? 0.85 : hot.has(d.l.id) ? 1 : 0.12));
+}
+
+function drawAssets() {
+  const tri = d3.symbol().type(d3.symbolTriangle);
+  const sq = d3.symbol().type(d3.symbolSquare);
+  gHubs.selectAll('g').data(visibleHubs(), (d) => d.id).join((en) => {
+    const g = en.append('g').style('cursor', 'pointer')
+      .on('mousemove', (e, d) => showTip(e, hubTip(d))).on('mouseleave', hideTip)
+      .on('click', (e, d) => select('hub', d.id));
+    g.append('path').attr('class', 'm').attr('stroke', C.bg).attr('stroke-width', 0.8);
+    return g;
+  }).each(function (d) {
+    d3.select(this).select('path.m').attr('d', (d.type === 'export' ? tri.size(80) : sq.size(55))()).attr('fill', hubColor(d));
+  });
+
+  gChokes.selectAll('g').data(D.chokepoints, (d) => d.id).join((en) => {
+    const g = en.append('g').style('cursor', 'pointer')
+      .on('mousemove', (e, d) => showTip(e, chokeTip(d))).on('mouseleave', hideTip)
+      .on('click', (e, d) => select('choke', d.id));
+    g.append('rect').attr('x', -5.5).attr('y', -5.5).attr('width', 11).attr('height', 11).attr('transform', 'rotate(45)')
+      .attr('stroke', C.choke).attr('stroke-width', 2);
+    return g;
+  });
+
+  gEvents.selectAll('g.ev').data(visibleEvents(), (d) => d.idx).join((en) => en.append('g').attr('class', 'ev')
+    .each(function (d) { eventGlyph(d3.select(this), d.type); })
+    .on('mousemove', (e, d) => showTip(e, eventTip(d))).on('mouseleave', hideTip))
+    .each(function (d) { d3.select(this).select('.approx-ring').style('display', d.approx ? null : 'none'); });
+
+  buildTexts();
+  styleAssets();
+}
+
+function styleAssets() {
+  const a = state.selected;
+  const isAct = (kind, id) => a && a.kind === kind && a.id === id;
+  const hot = activeLegIds();
+  const near = new Set(hot ? [...hot].flatMap((id) => { const l = D.legs.find((x) => x.id === id); return [l.from, l.to]; }) : []);
+  gHubs.selectAll('g').attr('opacity', (d) => (!a || isAct('hub', d.id) || near.has(d.id) ? 1 : 0.35));
+  gChokes.selectAll('rect').attr('fill', (d) => (isAct('choke', d.id) ? C.choke : C.ocean));
+}
+
+// ---------------------------------------------------------- label placement
+// One text layer for leg tonnages, hub and chokepoint names, events and sea
+// names. Each frame, labels are placed greedily by priority; a label that would
+// overlap a placed one (or a marker) tries its other slots, else hides.
+function buildTexts() {
+  const T = [];
+  visibleLegs().filter((l) => l.kind === 'flow').forEach((l) => T.push({ kind: 'leg', key: 'l-' + l.id, id: l.id, pt: midpoint(arc(resolve(legPath(l)))) }));
+  visibleHubs().forEach((h) => T.push({ kind: 'hub', key: 'h-' + h.id, id: h.id, lon: h.lon, lat: h.lat }));
+  D.chokepoints.forEach((c) => T.push({ kind: 'choke', key: 'c-' + c.id, id: c.id, lon: c.lon, lat: c.lat }));
+  visibleEvents().forEach((e) => T.push({ kind: 'event', key: 'e-' + e.idx, id: e.idx, lon: e.lon, lat: e.lat, side: e.labelSide }));
+  D.seas.forEach((s) => T.push({ kind: 'sea', key: 's-' + s.name, id: s.name, lon: s.lon, lat: s.lat, small: s.small }));
+  gText.selectAll('text').data(T, (d) => d.key).join('text')
+    .attr('paint-order', 'stroke').attr('stroke', C.bg).attr('stroke-linejoin', 'round')
+    .each(function (d) {
+      const t = d3.select(this);
+      this.__w = null;
+      if (d.kind === 'sea') {
+        t.text(d.id).attr('letter-spacing', '0.14em').attr('font-style', 'italic').attr('fill', '#6f9fcf');
+        d.size = d.small ? 9 : 10;
+      } else if (d.kind === 'event') {
+        const e = D.events[d.id];
+        t.text(`${e.date} · ${e.title}`).attr('font-weight', 600).attr('fill', '#e8edf2');
+        d.size = 10.5;
+      } else if (d.kind === 'leg') {
+        t.attr('font-weight', 600);
+        d.size = 10.5;
+      } else if (d.kind === 'hub') {
+        t.text(HUB.get(d.id).name).attr('fill', '#cfd8e3');
+        d.size = 9.8;
+      } else {
+        t.text(chokeName(d.id).replace(' / Turkish Straits', '')).attr('fill', '#e6b85c');
+        d.size = 10.5;
+      }
+      d.size *= TS;
+      t.attr('font-size', d.size).attr('stroke-width', (d.kind === 'leg' ? 3.2 : 3) * TS);
+    });
+  updateLegTexts();
+}
+
+function updateLegTexts() {
+  gText.selectAll('text').filter((d) => d.kind === 'leg').each(function (d) {
+    const l = D.legs.find((x) => x.id === d.id);
+    d3.select(this).text(`${fmtMt(legValue(l))} Mt`).attr('fill', halted(l) ? STATUS.halted.c : COMMODITY[l.commodity].c);
+    this.__w = null;
+  });
+}
+
+function textRule(d) {
+  const a = state.selected, k = state.k;
+  const act = (kind, id) => a && a.kind === kind && a.id === id;
+  const hot = activeLegIds();
+  switch (d.kind) {
+    case 'leg': {
+      const v = legValue(D.legs.find((x) => x.id === d.id));
+      if (hot) return hot.has(d.id) ? { p: 95 } : null;
+      return v >= 5 || k >= 2.2 ? { p: 60 + v / 10 } : null;
+    }
+    case 'event': return k >= 2.5 ? { p: 70 } : null;
+    case 'sea': return d.small && k < 2 ? null : { p: 12 };
+    case 'choke': return act('choke', d.id) ? { p: 99, force: true } : { p: 55 };
+    default: return act('hub', d.id) ? { p: 99, force: true } : { p: 45 };
+  }
+}
+
+function placeTexts() {
+  const nodes = gText.selectAll('text').nodes();
+  const cand = [];
+  nodes.forEach((n) => {
+    const d = n.__data__;
+    const rule = textRule(d);
+    const lon = d.pt ? d.pt[0] : d.lon, lat = d.pt ? d.pt[1] : d.lat;
+    if (!rule || !isFront(lon, lat)) { n.style.display = 'none'; return; }
+    if (n.__w == null) { n.style.display = null; n.__w = n.getComputedTextLength(); }
+    cand.push({ n, d, rule, lon, lat });
+  });
+  nodes.forEach((n) => { n.style.display = 'none'; });
+  cand.sort((a, b) => b.rule.p - a.rule.p);
+  const placed = [];
+  const overlaps = (b) => placed.some((p) => b.x < p.x + p.w && b.x + b.w > p.x && b.y < p.y + p.h && b.y + b.h > p.y);
+  // marker footprints of events block labels too
+  gEvents.selectAll('g.ev').each(function (d) {
+    if (this.style.display === 'none') return;
+    const p = projection([d.lon, d.lat]);
+    if (p) placed.push({ x: p[0] - 7 * MS, y: p[1] - 7 * MS, w: 14 * MS, h: 14 * MS });
+  });
+  cand.forEach(({ n, d, rule, lon, lat }) => {
+    const p = projection([lon, lat]);
+    if (!p) return;
+    const w = n.__w, h = d.size + 3;
+    const centred = d.kind === 'sea' || d.kind === 'leg';
+    const dx = (d.kind === 'event' ? 11 : 8) * MS, dy0 = (d.kind === 'leg' ? -6 : d.kind === 'event' ? 4 : 3.5) * TS;
+    const slots = centred ? ['middle', 'up', 'down']
+      : d.side === 'left' ? ['end', 'start', 'above', 'below'] : ['start', 'end', 'above', 'below'];
+    for (const s of slots) {
+      const anchor = s === 'start' || s === 'end' ? s : 'middle';
+      const dy = { above: -11 * MS, below: 19 * TS, up: dy0 - 13 * TS, down: dy0 + 13 * TS }[s] ?? dy0;
+      const x0 = anchor === 'start' ? p[0] + dx : anchor === 'end' ? p[0] - dx - w : p[0] - w / 2;
+      const box = { x: x0 - 2, y: p[1] + dy - h + 2, w: w + 4, h: h + 2 };
+      if (box.x < 2 || box.x + box.w > W - 2 || box.y < 2 || box.y + box.h > H - 2) continue;
+      if (!rule.force && overlaps(box)) continue;
+      placed.push(box);
+      n.style.display = null;
+      n.setAttribute('text-anchor', anchor);
+      n.setAttribute('x', anchor === 'start' ? p[0] + dx : anchor === 'end' ? p[0] - dx : p[0]);
+      n.setAttribute('y', p[1] + dy);
+      break;
+    }
+  });
+}
+
+function render() {
+  const s = projection.scale();
+  gSphere.attr('r', s);
+  gAtmo.attr('r', s * 1.08);
+  gGrat.attr('d', path);
+  const fine = state.k >= 2.5 && LAND.fine;
+  gLand.datum(fine ? LAND.fine : LAND.coarse).attr('d', path);
+  gBorders.datum(fine ? BORDERS.fine : BORDERS.coarse).attr('d', state.k >= 1.6 ? path : null);
+  gZones.selectAll('path').attr('d', path);
+  gLegs.selectAll('path').attr('d', function () { return path(this.__line); });
+  gLegHit.selectAll('path').attr('d', function () { return path(this.__line); });
+  const place = function (d) {
+    const front = isFront(d.lon, d.lat);
+    const p = projection([d.lon, d.lat]);
+    d3.select(this).attr('transform', front && p ? `translate(${p[0]},${p[1]})${MS > 1 ? ` scale(${MS})` : ''}` : null).style('display', front ? null : 'none');
+  };
+  gHubs.selectAll('g').each(place);
+  gChokes.selectAll('g').each(place);
+  gEvents.selectAll('g.ev').each(place);
+  placeTexts();
+}
+
+// --------------------------------------------------------------- tooltips
+const pill = (c, text) => `<span class="pill" style="color:${c};border-color:${c}">${text}</span>`;
+function legFigure(l) {
+  const v = legValue(l);
+  return l.kind === 'flow' ? `<b>${fmtMt(v)} Mt</b> (${l.year}, ${l.reported}-reported)` : `<b>${LEG_KIND.direction.label}</b>, no publishable tonnage`;
+}
+function legTip(l) {
+  const st = STATUS[l.status2026];
+  return `<b>${legTitle(l)}</b><br>${HUB.get(l.from).name} → ${HUB.get(l.to).name}<br>${legFigure(l)}<br>Voyage: ${l.days} days` +
+    (state.scenario === '2026' ? `<br><span style="color:${st.c}">2026: ${st.label}</span>` : '');
+}
+function hubTip(h) {
+  const ex = h.exportsMt ? Object.entries(h.exportsMt).map(([c, x]) => `<br>${COMMODITY[c].label} exports ${x.year}: <b>${fmtMt(x.mt)} Mt</b>`).join('') : '';
+  return `<b>${h.name}</b> · ${h.country}<br>${HUB_TYPE[h.type].label}: ${h.commodities.map((c) => COMMODITY[c].label).join(', ')}${ex}`;
+}
+function chokeTip(c) {
+  const e = chokeExposure(c.id), st = STATUS[c.status2026];
+  return `<b>${c.name}</b><br>${e.legs.length} mapped leg${e.legs.length === 1 ? '' : 's'} through it` +
+    (e.mt ? `, ${fmtMt(e.mt)} Mt` : '') + `<br><span style="color:${st.c}">2026: ${st.label}</span>`;
+}
+function eventTip(d) {
+  const t = EVENT[d.type];
+  return `<span style="color:${t.c}">${t.label.toUpperCase()}</span><br><b>${d.date} · ${d.title}</b><br>${d.text}` +
+    (d.approx ? '<br><i>Approximate location.</i>' : '') + `<br><span class="src">${d.source}</span>`;
+}
+
+// ---------------------------------------------------------------- selection
+function activeLegIds() {
+  const a = state.selected;
+  if (!a) return null;
+  if (a.kind === 'leg') return new Set([a.id]);
+  if (a.kind === 'choke') return new Set(chokeExposure(a.id).legs.map((l) => l.id));
+  if (a.kind === 'hub') return new Set(visibleLegs().filter((l) => l.from === a.id || l.to === a.id).map((l) => l.id));
+  return null;
+}
+// is the item on the globe under the current commodity filter?
+function isShown(kind, id) {
+  if (kind === 'leg') return visibleLegs().some((l) => l.id === id);
+  if (kind === 'hub') return visibleHubs().some((h) => h.id === id);
+  return kind === 'choke';
+}
+
+function refresh() { styleLegs(); styleAssets(); renderList(); renderDetail(); render(); writeHash(); }
+
+// opts.force: always select (deep links, search), never toggle off
+function select(kind, id, opts = {}) {
+  const same = !opts.force && state.selected && state.selected.kind === kind && state.selected.id === id;
+  state.selected = same ? null : { kind, id };
+  if (state.selected) {
+    const tabFor = { leg: 'legs', hub: 'hubs', choke: 'chokes' }[kind];
+    if (state.tab !== tabFor) { state.tab = tabFor; syncTabs(); }
+  }
+  refresh();
+  if (!state.selected || opts.noRotate) return;
+  let focus, zoom;
+  if (kind === 'leg') {
+    const line = arc(resolve(legPath(D.legs.find((x) => x.id === id))));
+    focus = d3.geoCentroid(line);
+    const len = d3.geoLength(line);
+    zoom = len < 0.25 ? 3 : len < 0.6 ? 1.8 : 1;
+  } else {
+    const p = (kind === 'hub' ? D.hubs : D.chokepoints).find((x) => x.id === id);
+    focus = [p.lon, p.lat];
+    zoom = Math.max(state.k, 2.2);
+  }
+  flyTo(focus, zoom);
+  const row = document.querySelector('#list .row.on');
+  if (row) { const ul = row.parentNode; if (row.offsetTop < ul.scrollTop || row.offsetTop > ul.scrollTop + ul.clientHeight - 40) ul.scrollTop = row.offsetTop - 40; }
+}
+
+function flyTo([lon, lat], k) {
+  const from = projection.rotate();
+  let dLon = (-lon - from[0]);
+  dLon = ((dLon + 540) % 360) - 180;
+  const to = [from[0] + dLon, Math.max(-70, Math.min(70, -lat))];
+  const ri = d3.interpolate([from[0], from[1]], to);
+  const k0 = state.k, k1 = k ?? k0;
+  d3.transition().duration(1000).ease(d3.easeCubicInOut).tween('fly', () => (t) => {
+    projection.rotate(ri(t));
+    setZoom(k0 * Math.pow(k1 / k0, t), false);
+    render();
+  }).on('end', () => svg.call(zoomer.transform, d3.zoomIdentity.scale(state.k)));
+}
+
+function setZoom(k, rerender = true) {
+  state.k = Math.max(0.85, Math.min(14, k));
+  projection.scale(BASE_SCALE * state.k);
+  if (rerender) render();
+}
+
+// ------------------------------------------------------------- interaction
+const zoomer = d3.zoom().scaleExtent([0.85, 14])
+  .filter((e) => e.type === 'wheel' || (e.type === 'touchstart' && e.touches.length > 1) || e.type === 'dblclick')
+  .on('zoom', (e) => setZoom(e.transform.k));
+svg.call(zoomer).on('dblclick.zoom', null);
+
+let dragStart = null;
+svg.call(d3.drag()
+  .filter((e) => !e.button && (!e.touches || e.touches.length === 1))
+  .clickDistance(5)
+  .on('start', (e) => { stopSpin(); dragStart = { r: projection.rotate(), x: e.x, y: e.y }; })
+  .on('drag', (e) => {
+    if (!dragStart) return;
+    const s = 0.32 / state.k;
+    projection.rotate([dragStart.r[0] + (e.x - dragStart.x) * s, Math.max(-85, Math.min(85, dragStart.r[1] - (e.y - dragStart.y) * s))]);
+    hideTip();
+    render();
+  })
+  .on('end', () => { dragStart = null; }));
+
+let spinTimer = null;
+function stopSpin() { if (spinTimer) { spinTimer.stop(); spinTimer = null; } state.spin = false; d3.select('#spin').style('color', null); }
+d3.select('#spin').on('click', () => {
+  if (spinTimer) return stopSpin();
+  state.spin = true; d3.select('#spin').style('color', C.ink);
+  let last = 0;
+  spinTimer = d3.timer((el) => {
+    const r = projection.rotate();
+    projection.rotate([r[0] + (el - last) * 0.006, r[1]]);
+    last = el; render();
+  });
+});
+d3.select('#zin').on('click', () => svg.transition().duration(350).call(zoomer.scaleBy, 1.6));
+d3.select('#zout').on('click', () => svg.transition().duration(350).call(zoomer.scaleBy, 1 / 1.6));
+d3.select('#zreset').on('click', () => { state.selected = null; refresh(); flyTo(DEFAULT_VIEW, 1); });
+
+const pressed = (sel, attr, value) => d3.selectAll(sel).classed('on', function () { return this.dataset[attr] === value; })
+  .attr('aria-pressed', function () { return this.dataset[attr] === value; });
+function setScenario(s) {
+  state.scenario = s;
+  pressed('#scenario button', 's', s);
+  updateScenarioChrome();
+  drawLegs(); drawAssets(); refresh();
+}
+// The filter removes other commodities' legs and hubs from the globe and the
+// lists; a selection that is no longer shown is dropped.
+function setCommodity(c) {
+  state.commodity = c;
+  pressed('#commodity button', 'c', c);
+  if (state.selected && !isShown(state.selected.kind, state.selected.id)) state.selected = null;
+  drawLegs(); drawAssets(); refresh();
+}
+d3.selectAll('#scenario button').on('click', function () { setScenario(this.dataset.s); });
+d3.selectAll('#commodity button').on('click', function () { setCommodity(this.dataset.c); });
+d3.select('#print').on('click', () => window.print());
+d3.selectAll('#tabs .tab').on('click', function () { state.tab = this.dataset.mode; syncTabs(); renderList(); render(); });
+function syncTabs() {
+  d3.selectAll('#tabs .tab').classed('on', function () { return this.dataset.mode === state.tab; })
+    .attr('aria-selected', function () { return this.dataset.mode === state.tab; })
+    .attr('tabindex', function () { return this.dataset.mode === state.tab ? 0 : -1; });
+  d3.select('#list').attr('aria-label', d3.select('#tabs .tab.on').text());
+}
+// tabs: ←/→/Home/End move between them (WAI-ARIA tabs pattern, automatic activation)
+d3.select('#tabs').on('keydown', (e) => {
+  const tabs = [...document.querySelectorAll('#tabs .tab')], i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const j = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (j == null) return;
+  e.preventDefault();
+  const t = tabs[(j + tabs.length) % tabs.length];
+  t.focus(); t.click();
+});
+// List rows and table rows act as buttons: Tab reaches them, Enter/Space selects, ↑/↓ moves between them.
+function keyable(sel) {
+  d3.selectAll(sel).attr('tabindex', 0).attr('role', 'button')
+    .attr('aria-pressed', function () { return this.classList.contains('on'); })
+    .on('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const all = [...document.querySelectorAll(sel)], i = all.indexOf(this);
+      all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
+    });
+}
+
+function updateScenarioChrome() {
+  const now = state.scenario === '2026';
+  d3.select('#scen-banner').classed('now', now).html(now
+    ? '<b style="color:#ff8a80">2026:</b> legs keep their commodity colour; halted legs turn grey and dashed. Each leg\'s and chokepoint\'s 2026 status is in its detail panel, with its source.'
+    : '<b style="color:#a9cdf5">2025 baseline:</b> line width is proportional to the leg\'s tonnage; labels show million tonnes, with the year and whether the exporter or the importer reported it in the detail panel.');
+  const L = d3.select('#legend').html('');
+  const sw = (svgInner, text) => L.append('span').html(`<svg width="18" height="12">${svgInner}</svg>${text}`);
+  Object.values(COMMODITY).forEach((c) => sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${c.c}" stroke-width="4"/>`, c.label));
+  sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${C.soft}" stroke-width="1.4" stroke-dasharray="4,3"/>`, 'main trade direction (no tonnage)');
+  sw(`<path d="M9 1 L16 11 L2 11 Z" fill="${C.hubMulti}"/>`, 'export hub');
+  sw(`<rect x="4" y="2" width="9" height="9" fill="${C.hubMulti}"/>`, 'import hub');
+  sw(`<rect x="5" y="2" width="7" height="7" transform="rotate(45 8.5 5.5)" fill="none" stroke="${C.choke}" stroke-width="1.8"/>`, 'chokepoint');
+  if (now) sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${STATUS.halted.c}" stroke-width="3" stroke-dasharray="5,3"/>`, 'halted in 2026');
+  [...new Set(D.events.map((e) => e.type))].forEach((type) => {
+    const s = L.append('span');
+    eventGlyph(s.append('svg').attr('width', 16).attr('height', 16).attr('viewBox', '-9 -9 18 18').style('vertical-align', '-4px').append('g'), type);
+    s.append('span').text(EVENT[type].label);
+  });
+}
+
+// ------------------------------------------------------------------ side list
+function renderList() {
+  // the list is rebuilt on every selection; keep keyboard focus on the same row
+  const focused = [...document.querySelectorAll('#list .row')].indexOf(document.activeElement);
+  const list = d3.select('#list').html('');
+  const a = state.selected;
+  const on = (kind, id) => a && a.kind === kind && a.id === id;
+  const now = state.scenario === '2026';
+  const filterNote = state.commodity === 'all' ? '' : ` · ${COMMODITY[state.commodity].label} only`;
+  if (state.tab === 'legs') {
+    const legs = visibleLegs().sort((x, y) => (legValue(y) || 0) - (legValue(x) || 0));
+    const flows = legs.filter((l) => l.kind === 'flow');
+    list.append('div').attr('class', 'group-label').text(`${legs.length} legs${filterNote} · ${fmtMt(d3.sum(flows, legValue))} Mt on ${flows.length} legs with a tonnage`);
+    const max = d3.max(flows, legValue) || 1;
+    legs.forEach((l) => {
+      const v = legValue(l), cc = COMMODITY[l.commodity].c, st = STATUS[l.status2026];
+      const r = list.append('div').attr('class', 'row').classed('on', on('leg', l.id)).on('click', () => select('leg', l.id));
+      r.append('div').attr('class', 't').text(legTitle(l));
+      r.append('div').attr('class', 'n').text(l.kind === 'flow' ? `${fmtMt(v)} Mt` : 'direction');
+      const sub = r.append('div').attr('class', 'sub');
+      sub.append('div').attr('class', 'bar').append('i').style('width', (l.kind === 'flow' ? 100 * v / max : 0) + '%').style('background', cc);
+      if (now) sub.append('span').attr('class', 'pill').style('color', st.c).style('border-color', st.c).text(st.label);
+      else sub.append('span').text(`${l.days} days`);
+    });
+  } else if (state.tab === 'hubs') {
+    const hubs = visibleHubs();
+    list.append('div').attr('class', 'group-label').text(`${hubs.length} hubs${filterNote}`);
+    ['export', 'import'].forEach((type) => {
+      const hs = hubs.filter((h) => h.type === type);
+      if (!hs.length) return;
+      list.append('div').attr('class', 'group-label').text(`${HUB_TYPE[type].label}s`);
+      hs.forEach((h) => {
+        const r = list.append('div').attr('class', 'row').classed('on', on('hub', h.id)).on('click', () => select('hub', h.id));
+        r.append('div').attr('class', 't').text(h.name);
+        r.append('div').attr('class', 'n').text(h.country);
+        const sub = r.append('div').attr('class', 'sub');
+        h.commodities.forEach((c) => sub.append('span').attr('class', 'pill').style('color', COMMODITY[c].c).style('border-color', COMMODITY[c].c).text(COMMODITY[c].label));
+      });
+    });
+  } else {
+    list.append('div').attr('class', 'group-label').text(`${D.chokepoints.length} chokepoints · legs on the map passing through${filterNote}`);
+    D.chokepoints.map((c) => ({ c, e: chokeExposure(c.id) })).sort((x, y) => y.e.mt - x.e.mt || y.e.legs.length - x.e.legs.length).forEach(({ c, e }) => {
+      const st = STATUS[c.status2026];
+      const r = list.append('div').attr('class', 'row').classed('on', on('choke', c.id)).on('click', () => select('choke', c.id));
+      r.append('div').attr('class', 't').text(c.name);
+      r.append('div').attr('class', 'n').text(e.mt ? `${fmtMt(e.mt)} Mt` : `${e.legs.length} leg${e.legs.length === 1 ? '' : 's'}`);
+      const sub = r.append('div').attr('class', 'sub');
+      if (now) sub.append('span').attr('class', 'pill').style('color', st.c).style('border-color', st.c).text(st.label);
+      else sub.append('span').text(`${e.legs.length} mapped leg${e.legs.length === 1 ? '' : 's'}`);
+    });
+  }
+  keyable('#list .row');
+  if (focused >= 0) document.querySelectorAll('#list .row')[focused]?.focus({ preventScroll: true });
+}
+
+function renderDetail() {
+  const el = d3.select('#detail').html('');
+  const a = state.selected;
+  if (!a) {
+    el.append('span').attr('class', 'placeholder').text('Select a shipping leg, hub or chokepoint, in the list, the search box or on the globe, to see its tonnage, its source and its 2026 status.');
+    return;
+  }
+  renderDetailBody(el, a);
+  const btn = el.append('button').attr('class', 'btn linkbtn').attr('type', 'button').text('Copy link to this view')
+    .on('click', () => {
+      writeHash();
+      const done = () => btn.text('Link copied');
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, () => btn.text('Copy the address bar'));
+      else btn.text('Copy the address bar');
+    });
+}
+function renderDetailBody(el, a) {
+  if (a.kind === 'leg') {
+    const l = D.legs.find((x) => x.id === a.id), st = STATUS[l.status2026], cc = COMMODITY[l.commodity];
+    const w = resolve(legPath(l));
+    el.append('h4').text(legTitle(l));
+    el.append('div').style('font-size', '11.5px').html(`${pill(cc.c, cc.label)} ${HUB.get(l.from).name} → ${HUB.get(l.to).name}`);
+    el.append('div').attr('class', 'fig').html(l.kind === 'flow'
+      ? `<div><b>${fmtMt(legValue(l))} Mt</b>${l.year}, ${l.reported}-reported</div><div><b>${l.days}</b>days at sea</div>`
+      : `<div><b>${LEG_KIND.direction.label}</b>no publishable bilateral tonnage</div><div><b>${l.days}</b>days at sea</div>`);
+    el.append('div').text(l.why);
+    el.append('div').style('margin-top', '6px').style('font-size', '11.5px')
+      .html(`<b style="color:var(--ink)">Load:</b> ${w[0].name} → <b style="color:var(--ink)">Discharge:</b> ${w[w.length - 1].name}` +
+        (l.via.length ? ` · <b style="color:var(--ink)">Via:</b> ${l.via.map(chokeName).join(', ')}` : ' · no major chokepoint'));
+    el.append('div').attr('class', 'stat').style('border-color', st.c).html(`<b style="color:${st.c}">2026: ${st.label}</b><br>${l.statusText}`);
+    el.append('span').attr('class', 'src').text('Source: ' + l.source);
+  } else if (a.kind === 'hub') {
+    const h = D.hubs.find((x) => x.id === a.id);
+    el.append('h4').text(h.name);
+    el.append('div').style('font-size', '11.5px').html(`${h.country} · ${HUB_TYPE[h.type].label} · ${h.commodities.map((c) => pill(COMMODITY[c].c, COMMODITY[c].label)).join(' ')}`);
+    if (h.exportsMt) {
+      el.append('div').attr('class', 'fig').html(Object.entries(h.exportsMt).map(([c, x]) => `<div><b>${fmtMt(x.mt)} Mt</b>${COMMODITY[c].label} exports, ${x.year}</div>`).join(''));
+    }
+    el.append('div').style('margin-top', '6px').text(h.note);
+    const legs = [...(activeLegIds() || [])].map((id) => legTitle(D.legs.find((l) => l.id === id)));
+    if (legs.length) el.append('div').style('margin-top', '8px').style('font-size', '11.5px').text('Legs on the map: ' + legs.join(' · '));
+    el.append('span').attr('class', 'src').text('Source: ' + h.source);
+    if (h.exportsMt) Object.entries(h.exportsMt).forEach(([c, x]) => el.append('span').attr('class', 'src').text(`${COMMODITY[c].label} exports: ${x.source}`));
+  } else {
+    const c = D.chokepoints.find((x) => x.id === a.id), e = chokeExposure(c.id), st = STATUS[c.status2026];
+    el.append('h4').text(c.name);
+    el.append('div').text(c.why);
+    el.append('div').attr('class', 'stat').style('border-color', st.c).html(`<b style="color:${st.c}">2026: ${st.label}</b><br>${c.statusText}`);
+    if (e.legs.length) el.append('div').style('margin-top', '8px').style('font-size', '11.5px').text('Legs through here: ' + e.legs.map((l) => legTitle(l) + (l.kind === 'flow' ? ` (${fmtMt(legValue(l))} Mt)` : '')).join(' · '));
+    el.append('span').attr('class', 'src').text('Source: ' + c.source);
+  }
+}
+
+// ------------------------------------------------------------------ charts
+// Chart helpers kept from lng.js for the sections added in later tasks.
+function hbars(sel, rows, { color = C.choke, max, valueText, tipText, labelWidth }) {
+  const root = d3.select(sel).html('').append('div').attr('class', 'hb');
+  if (labelWidth) root.style('grid-template-columns', `${labelWidth}px 1fr 92px`);
+  const m = max ?? d3.max(rows, (r) => r.v);
+  rows.forEach((r) => {
+    const tipFn = (e) => showTip(e, tipText ? tipText(r) : `<b>${r.name}</b><br>${valueText(r)}`);
+    root.append('div').attr('class', 'lab').attr('title', r.name).text(r.name).on('mousemove', tipFn).on('mouseleave', hideTip);
+    const t = root.append('div').attr('class', 'track').on('mousemove', tipFn).on('mouseleave', hideTip);
+    if (r.v2 != null) {
+      t.append('div').attr('class', 'fill a2').style('width', Math.max(0.5, 100 * r.v / m) + '%').style('background', color);
+      t.append('div').attr('class', 'fill b').style('width', Math.max(0.5, 100 * r.v2 / m) + '%').style('background', r.color2 || C.soft);
+    } else {
+      t.append('div').attr('class', 'fill').style('width', Math.max(0.5, 100 * r.v / m) + '%').style('background', r.color || color);
+    }
+    root.append('div').attr('class', 'val').text(valueText(r));
+  });
+}
+
+// Table view: a <details> under a chart with the same numbers, for keyboard and
+// screen-reader users, copying into a spreadsheet, and checking a value without hovering.
+// tables: [{ caption?, cols: [...], rows: [[...], ...] }]. A column named "Source" is set small.
+function tableView(chartSel, tables) {
+  const card = d3.select(d3.select(chartSel).node().closest('.card'));
+  let det = card.select(`details.tview[data-for="${chartSel}"]`);
+  if (det.empty()) {
+    det = card.append('details').attr('class', 'tview').attr('data-for', chartSel);
+    det.append('summary').text('Show as table');
+  }
+  det.selectAll('div.tv-wrap').remove();
+  const wrap = det.append('div').attr('class', 'tv-wrap');
+  tables.forEach((tb) => {
+    const t = wrap.append('table').attr('class', 'tv');
+    if (tb.caption) t.append('caption').text(tb.caption);
+    const src = tb.cols.indexOf('Source');
+    // numbers right-aligned: a column is numeric when its first filled cell starts like one
+    const isNum = (v) => /^[≈+−-]?\$?\d/.test(String(v ?? ''));
+    const numCol = tb.cols.map((c, i) => i > 0 && isNum(tb.rows.map((r) => r[i]).find((v) => v != null && v !== '')));
+    t.append('thead').append('tr').selectAll('th').data(tb.cols).join('th').attr('scope', 'col').classed('num', (d, i) => numCol[i]).text((d) => d);
+    t.append('tbody').selectAll('tr').data(tb.rows).join('tr').selectAll('td').data((r) => r).join('td')
+      .classed('src', (d, i) => i === src).classed('num', (d, i) => numCol[i]).text((d) => (d == null || d === '' ? '–' : d));
+  });
+}
+
+const parseDay = d3.utcParse('%Y-%m-%d');
+const parseMonth = d3.utcParse('%Y-%m');
+// Charts are drawn at the container's pixel width (not a scaled viewBox) so text stays readable on phones.
+function timeFrame(sel, xDomain, yDomain, yLabel, yFmt = (d) => d) {
+  const wrap = d3.select(sel).html('');
+  const w = Math.max(280, wrap.node().clientWidth || 600), h = w < 500 ? 250 : 280;
+  const m = { t: 30, r: w < 500 ? 14 : 20, b: 26, l: 34 };
+  const x = d3.scaleUtc().domain(xDomain).range([m.l, w - m.r]);
+  const y = d3.scaleLinear().domain(yDomain).range([h - m.b, m.t]).nice();
+  const s = wrap.append('svg').attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
+  s.append('g').selectAll('line').data(y.ticks(5)).join('line')
+    .attr('x1', m.l).attr('x2', w - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d))
+    .attr('stroke', (d) => (d === 0 ? '#3a4f66' : '#1c2733')).attr('stroke-width', 1);
+  s.append('g').selectAll('text').data(y.ticks(5)).join('text')
+    .attr('x', m.l - 6).attr('y', (d) => y(d) + 3.5).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', C.soft).text(yFmt);
+  s.append('text').attr('x', m.l - 6).attr('y', 12).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', C.soft).text(yLabel);
+  const ticks = x.ticks(w < 500 ? 4 : 7);
+  s.append('g').selectAll('text').data(ticks).join('text')
+    .attr('x', (d) => x(d)).attr('y', h - 8).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('fill', C.soft)
+    .text((d) => (xDomain[1] - xDomain[0] > 300 * 864e5 && d.getUTCMonth() === 0 ? d3.utcFormat('%Y')(d) : d3.utcFormat('%b')(d)));
+  return { s, x, y, w, h, m };
+}
+
+// ------------------------------------------------------- sea-lane router
+// Graph: every consecutive waypoint pair of every leg path (2025 and 2026)
+// plus extra lanes. Hubs hook onto their nearest node. Used by the voyage
+// calculator in a later task.
+let GRAPH = null;
+function buildGraph() {
+  const nodes = new Map(), adj = new Map();
+  const addPath = (wps) => {
+    wps.forEach((w) => { if (!nodes.has(w.key)) { nodes.set(w.key, w); adj.set(w.key, []); } });
+    for (let i = 0; i < wps.length - 1; i++) {
+      const a = wps[i], b = wps[i + 1];
+      const d = d3.geoDistance([a.lon, a.lat], [b.lon, b.lat]) * NM_PER_RAD;
+      adj.get(a.key).push({ to: b.key, d }); adj.get(b.key).push({ to: a.key, d });
+    }
+  };
+  D.legs.forEach((l) => { addPath(resolve(l.path)); if (l.path2026) addPath(resolve(l.path2026)); });
+  D.extraLanes.forEach((r) => addPath(resolve(r)));
+  GRAPH = { nodes, adj };
+}
+function nearestNode(lon, lat) {
+  let best = null, bd = Infinity;
+  GRAPH.nodes.forEach((n, key) => { const d = d3.geoDistance([lon, lat], [n.lon, n.lat]); if (d < bd) { bd = d; best = key; } });
+  return { key: best, d: bd * NM_PER_RAD };
+}
+function shortest(from, to, blocked) {
+  const dist = new Map([[from, 0]]), prev = new Map(), done = new Set();
+  while (true) {
+    let u = null, du = Infinity;
+    dist.forEach((d, k) => { if (!done.has(k) && d < du) { du = d; u = k; } });
+    if (u == null) return null;
+    if (u === to) break;
+    done.add(u);
+    for (const { to: v, d } of GRAPH.adj.get(u)) {
+      if (blocked.has(v) && v !== to) continue;
+      const nd = du + d;
+      if (nd < (dist.get(v) ?? Infinity)) { dist.set(v, nd); prev.set(v, u); }
+    }
+  }
+  const keys = [to];
+  while (keys[0] !== from) keys.unshift(prev.get(keys[0]));
+  return { keys, nm: dist.get(to) };
+}
+function chokesOn(keys) {
+  return Object.entries(CHOKE_NODES).filter(([, ns]) => keys.some((k) => ns.includes(k))).map(([c]) => c);
+}
+
+// ------------------------------------------------------------- deep links
+// The hash mirrors the view, e.g. agri.html#leg=brazil-china-soy, #hub=santos,
+// #choke=hormuz, #commodity=wheat, #scenario=2026. Ids are slugs; links are
+// matched by slug, so they survive capitalisation and accents. A linked leg or
+// hub that the commodity in the link would hide wins: the filter goes back to All.
+const LINK = { leg: 'leg', hub: 'hub', choke: 'choke' };
+const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let hashLock = true; // until boot has read the incoming hash
+function fromLink(kind, v) {
+  if (v == null) return null;
+  const pool = { leg: D.legs, hub: D.hubs, choke: D.chokepoints }[kind];
+  const hit = pool.find((x) => x.id === slug(v));
+  return hit ? hit.id : null;
+}
+function writeHash() {
+  if (!D || hashLock) return;
+  const q = [];
+  if (state.scenario === '2026') q.push('scenario=2026');
+  if (state.commodity !== 'all') q.push(`commodity=${state.commodity}`);
+  if (state.selected) q.push(`${state.selected.kind}=${state.selected.id}`);
+  const url = location.pathname + location.search + (q.length ? '#' + q.join('&') : '');
+  if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+}
+function applyHash() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  hashLock = true;
+  const sc = q.get('scenario') === '2026' ? '2026' : '2025';
+  if (sc !== state.scenario) setScenario(sc);
+  let target = null;
+  Object.entries(LINK).forEach(([k, kind]) => { const id = fromLink(kind, q.get(k)); if (id != null) target = { kind, id }; });
+  const c = COMMODITY[q.get('commodity')] ? q.get('commodity') : 'all';
+  if (c !== state.commodity) setCommodity(c);
+  if (target && !isShown(target.kind, target.id)) setCommodity('all');
+  if (target) select(target.kind, target.id, { force: true });
+  else if (state.selected) { state.selected = null; refresh(); }
+  hashLock = false;
+  writeHash(); // drop anything unrecognised
+}
+window.addEventListener('hashchange', () => { if (D) applyHash(); });
+
+// ------------------------------------------------------------------ search
+// One box over every hub, leg and chokepoint (ARIA combobox).
+const KIND_LABEL = { leg: 'shipping leg', hub: 'hub', choke: 'chokepoint' };
+const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+let SEARCH = [];
+function buildSearch() {
+  SEARCH = [
+    ...D.hubs.map((h) => ({ kind: 'hub', id: h.id, label: h.name, sub: h.country, more: h.commodities.map((c) => COMMODITY[c].label).join(' ') })),
+    ...D.legs.map((l) => ({ kind: 'leg', id: l.id, label: legTitle(l), sub: `${HUB.get(l.from).name} → ${HUB.get(l.to).name}`, more: '' })),
+    ...D.chokepoints.map((c) => ({ kind: 'choke', id: c.id, label: c.name, sub: '', more: '' })),
+  ].map((it) => ({ ...it, hay: norm(`${it.label} ${it.sub} ${it.more} ${KIND_LABEL[it.kind]}`), lab: norm(it.label) }));
+}
+function searchMatches(text) {
+  const n = norm(text);
+  if (!n) return [];
+  const words = n.split(' ');
+  return SEARCH.filter((it) => words.every((w) => it.hay.includes(w)))
+    .map((it) => ({ it, score: it.lab.startsWith(n) ? 0 : it.lab.split(' ').some((w) => w.startsWith(words[0])) ? 1 : 2 }))
+    .sort((a, b) => a.score - b.score || a.it.label.localeCompare(b.it.label)).slice(0, 8).map((x) => x.it);
+}
+function initSearch() {
+  buildSearch();
+  const input = d3.select('#q'), res = d3.select('#q-res');
+  let hits = [], cur = -1;
+  const close = () => { res.attr('hidden', '').html(''); input.attr('aria-expanded', 'false').attr('aria-activedescendant', null); hits = []; cur = -1; };
+  const mark = () => {
+    res.selectAll('li').attr('aria-selected', (d, i) => i === cur);
+    input.attr('aria-activedescendant', cur >= 0 ? `q-opt-${cur}` : null);
+    const li = res.node().querySelectorAll('li')[cur];
+    if (li) li.scrollIntoView({ block: 'nearest' });
+  };
+  const choose = (it) => {
+    if (!it) return;
+    if (!isShown(it.kind, it.id)) setCommodity('all');
+    select(it.kind, it.id, { force: true });
+    input.property('value', '');
+    close();
+  };
+  input.on('input', function () {
+    hits = searchMatches(this.value); cur = hits.length ? 0 : -1;
+    res.html('');
+    if (!this.value.trim()) return close();
+    res.attr('hidden', null); input.attr('aria-expanded', 'true');
+    if (!hits.length) { res.append('li').attr('class', 'none').attr('role', 'option').attr('aria-disabled', 'true').text('No match'); return; }
+    res.selectAll('li').data(hits).join('li').attr('role', 'option').attr('id', (d, i) => `q-opt-${i}`)
+      .html(() => '<b></b><span></span>')
+      .on('mousedown', (e) => e.preventDefault()) // keep focus in the input
+      .on('click', (e, d) => choose(d))
+      .each(function (d) {
+        d3.select(this).select('b').text(d.label);
+        d3.select(this).select('span').text(`${KIND_LABEL[d.kind]}${d.sub ? ' · ' + d.sub : ''}`);
+      });
+    mark();
+  });
+  input.on('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!hits.length) return;
+      e.preventDefault();
+      cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; mark();
+    } else if (e.key === 'Enter') { e.preventDefault(); choose(hits[cur]); }
+    else if (e.key === 'Escape') { input.property('value', ''); close(); }
+  });
+  input.on('blur', () => setTimeout(close, 120));
+}
+
+// ------------------------------------------------------------------ print
+// "print briefing": the print stylesheet in agri.html does the layout; this stamps the date and the link.
+window.addEventListener('beforeprint', () => {
+  d3.select('#print-meta').text(`Briefing printed ${new Date().toISOString().slice(0, 10)} from ${location.href} · data as of ${D ? D.lastUpdated : '?'}`);
+});
+
+// ------------------------------------------------------------------- boot
+Promise.all([
+  d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json'),
+  d3.json('data/agri.json'),
+]).then(([world, data]) => {
+  D = data;
+  HUB = new Map(D.hubs.map((h) => [h.id, h]));
+  D.legs.forEach((l) => { resolve(l.path); if (l.path2026) resolve(l.path2026); }); // validate point names early
+  setWorld(world);
+  updateScreenScale();
+  buildGraph();
+  updateScenarioChrome();
+  drawLegs();
+  drawAssets();
+  render();
+  renderList();
+  renderDetail();
+  d3.select('#meta-row').text(`data as of ${D.lastUpdated} · ${D.legs.length} shipping legs · ${D.hubs.length} hubs · ${D.chokepoints.length} chokepoints · ${D.events.length} 2026 events`);
+  d3.select('#upd').text(D.lastUpdated);
+  d3.select('#sources').selectAll('li').data(D.sources).join('li').text((d) => d);
+  initSearch();
+  syncTabs();
+  hashLock = false;
+  if (location.hash.length > 1) applyHash();
+  let lastTS = TS;
+  window.addEventListener('resize', () => {
+    updateScreenScale();
+    if (Math.abs(TS - lastTS) > 0.05) { lastTS = TS; buildTexts(); render(); }
+  });
+  // detailed coastline for close zooms, loaded in the background
+  d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')
+    .then((fine) => { setWorld(world, fine); render(); }).catch(() => {});
+}).catch((err) => {
+  d3.select('#meta-row').text('Could not load map/data. Serve the folder over HTTP (python -m http.server) rather than opening the file directly. ' + err.message);
+  console.error(err);
+});

@@ -11,6 +11,32 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **Verified:** `npm run validate` 7,162 checks passed; `npm run smoke` 584 checks, 0 failures.
 - **Open issues for the owner:** unchanged from 30 Nov (Oct prices, Stade commercial start, 1 Nov storage vs AGSI+, Qatar-Cheniere policy tag, Hormuz label crowding, Reuters/UKMTO source for 6 Nov item, allow news hosts).
 
+## 2026-12-09 · agri page
+- **Task 1 (page scaffold, globe, nav and rename), branch `agri-page`:**
+  - New `agri.html` + `agri.js`, started from `lng.html`/`lng.js` with the LNG-only parts removed
+    (voyage economics, arbitrage, regas/FSRU, projects, price/fleet/charter/ton-mile charts, value
+    chain, KPIs). Kept: globe, label engine, zoom/drag/spin, tabs, list/detail, search, deep links,
+    `hbars`, `tableView`, `timeFrame`, sea-lane graph + Dijkstra. Side panel tabs: Legs, Hubs, Chokepoints.
+  - Commodity filter (All · Soy · Corn · Wheat · Fertiliser, `aria-pressed`) and 2025/2026 toggle.
+    Legs coloured by commodity, width by tonnes; `direction` legs thin and dashed; halted legs grey
+    and dashed in 2026.
+  - Commodity hues soy `#2f7fe0`, corn `#86ebe3`, wheat `#cfa6ff`, fertiliser `#c8459a`: all
+    ≥ 4.3:1 on the page background, min CIELAB ΔE 31 between any pair under simulated
+    deuteranopia (Machado 2009), none on the yellow-orange-green side used by chokepoint amber
+    and the status colours.
+  - Seed `data/agri.json`: 6 hubs, 4 legs (one per commodity), 3 chokepoints, 2 events; every
+    required key present (empty where later tasks fill it).
+  - Nav renamed on all three pages: brand "Commodity Trade Flows", links Oil, LNG & products ·
+    LNG supply chain · Agriculture. README title renamed.
+- **Sources:** FAOSTAT Detailed Trade Matrix 2024 (CC BY 4.0) for the three flow legs
+  (Brazil→China soy 72.56 Mt and Brazil→Egypt corn 5.46 Mt exporter-reported; Russia→Egypt wheat
+  9.01 Mt importer-reported); FAOSTAT Fertilizers by Product 2024 (CC BY 4.0) for Qatar urea
+  exports 5.36 Mt; FAO Information Note on Hormuz, 15 Mar 2026 (CC BY 4.0); Gulf Times 4 Mar 2026
+  (QAFCO shutdown). Port authority sites for hub locations.
+- **FLAGs:** none.
+- **Verified:** `npm test` (validate + smoke) green at both viewports; agri screenshots reviewed
+  at 1440 and 390 px (load, 2026 globe, each tab).
+
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.

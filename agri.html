@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agriculture: seaborne grain, oilseed and fertiliser trade</title>
+<meta name="description" content="Interactive, zoomable globe of seaborne soy, corn, wheat and fertiliser trade: export and import hubs, shipping legs, chokepoints and the 2026 disruptions.">
+<style>
+  :root {
+    --bg: #0b1016;
+    --panel: #121a24;
+    --panel-2: #182230;
+    --panel-border: #22303f;
+    --ink: #e8edf2;
+    --ink-soft: #8fa0b0;
+    --ink-muted: #5c6b7a;
+    --ocean: #0e1a26;
+    --land: #1c2a38;
+    --leg: #3987e5;
+    --choke: #c98500;
+    /* Commodity hues, mirrored in agri.js COMMODITY. Chosen so that: each is >= 4.3:1 against --bg
+       (soy 4.8, corn 13.6, wheat 9.6, fertiliser 4.3); every pair stays apart under simulated
+       deuteranopia (Machado 2009, min CIELAB dE 31 between any two, by lightness and the blue-yellow
+       axis); and none sits on the yellow-orange-green side used by --choke and the 2026 status
+       colours. Halted legs are also dashed, so fertiliser magenta vs halted grey never relies on hue. */
+    --soy: #2f7fe0;
+    --corn: #86ebe3;
+    --wheat: #cfa6ff;
+    --fert: #c8459a;
+    --critical: #d03b3b;
+    --serious: #ec835a;
+    --warning: #fab219;
+    --good: #0ca30c;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100vh; }
+  a { color: #8fc1f0; }
+  header { padding: 20px 24px 12px; border-bottom: 1px solid var(--panel-border); }
+  /* shared top nav: same markup and styles in index.html, lng.html and agri.html */
+  .topnav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 24px; background: #0f161f; border-bottom: 1px solid var(--panel-border); font-size: 12.5px; }
+  .topnav .brand { color: var(--ink-soft); font-weight: 600; margin-right: 10px; letter-spacing: .02em; }
+  .topnav a { color: var(--ink-soft); text-decoration: none; padding: 5px 10px; border-radius: 6px; border: 1px solid transparent; }
+  .topnav a:hover { color: var(--ink); border-color: var(--panel-border); }
+  .topnav a[aria-current="page"] { color: var(--ink); background: #182230; border-color: var(--panel-border); }
+  .topnav .gh { margin-left: auto; }
+  @media (max-width: 600px) { .topnav { padding: 8px 12px; } .topnav .brand { display: none; } }
+  header h1 { margin: 0; font-size: 23px; font-weight: 700; letter-spacing: -0.01em; }
+  header p { margin: 6px 0 0; color: var(--ink-soft); font-size: 13.5px; max-width: 86ch; line-height: 1.5; }
+  .meta-row { margin-top: 8px; font-size: 11.5px; color: var(--ink-soft); font-family: Consolas, monospace; }
+  @media (max-width: 600px) { header { padding: 16px 16px 10px; } header h1 { font-size: 20px; } }
+
+
+  main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+  .globe-pane { padding: 6px 12px 12px; position: relative; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--panel-border); border-radius: 7px; overflow: hidden; }
+  .seg button, .btn {
+    font: inherit; font-size: 12px; padding: 6px 10px; cursor: pointer;
+    background: var(--panel); color: var(--ink-soft); border: 0;
+  }
+  .seg button + button { border-left: 1px solid var(--panel-border); }
+  .seg button.on { background: #22344a; color: var(--ink); font-weight: 600; }
+  .btn { border: 1px solid var(--panel-border); border-radius: 7px; min-width: 32px; }
+  .btn:hover, .seg button:hover { color: var(--ink); }
+  .layers { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-soft); margin: 2px 0 6px; }
+  .layers label { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .globe-wrap { position: relative; }
+  #globe { width: 100%; max-width: 760px; display: block; margin: 0 auto; height: auto; cursor: grab; touch-action: none; }
+  #globe:active { cursor: grabbing; }
+  .hint { color: var(--ink-muted); font-size: 11.5px; text-align: center; margin-top: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--ink-soft); margin-top: 8px; justify-content: center; }
+  .legend svg { vertical-align: -2px; margin-right: 4px; }
+  .scen-banner { font-size: 12px; line-height: 1.5; color: var(--ink-soft); background: var(--panel); border: 1px solid var(--panel-border); border-left: 3px solid var(--leg); border-radius: 6px; padding: 8px 10px; margin: 6px 0; }
+  .scen-banner.now { border-left-color: var(--critical); }
+
+  aside { padding: 12px 18px 18px 6px; }
+  @media (max-width: 900px) { aside { padding: 12px 16px; } }
+  .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+  .tab { flex: 1; font: inherit; font-size: 12px; font-weight: 600; padding: 7px 4px; border-radius: 6px; cursor: pointer;
+    background: var(--panel); color: var(--ink-soft); border: 1px solid var(--panel-border); }
+  .tab.on { color: var(--ink); border-color: var(--ink-soft); background: var(--panel-2); }
+  #list { max-height: 430px; overflow-y: auto; padding-right: 4px; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 7px 9px; margin-bottom: 4px;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+  .row:hover { border-color: #3a4f66; }
+  .row.on { border-color: var(--ink); background: var(--panel-2); }
+  .row .t { font-weight: 600; line-height: 1.3; }
+  .row .n { font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; white-space: nowrap; font-size: 12px; }
+  .row .sub { grid-column: 1 / -1; font-size: 11px; color: var(--ink-soft); display: flex; align-items: center; gap: 8px; }
+  .bar { height: 4px; background: #1f2b38; border-radius: 2px; flex: 1; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--leg); border-radius: 2px; }
+  .pill { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 9px; border: 1px solid; white-space: nowrap; }
+  .group-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); margin: 10px 0 5px; }
+  #detail { margin-top: 12px; padding: 12px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; font-size: 12.8px; line-height: 1.55; color: var(--ink-soft); min-height: 110px; }
+  #detail h4 { margin: 0 0 4px; font-size: 14.5px; color: var(--ink); }
+  #detail .fig { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 8px; }
+  #detail .fig div { font-size: 11px; }
+  #detail .fig b { display: block; font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #detail .stat { margin-top: 8px; padding: 7px 9px; border-radius: 6px; background: #0f161f; border-left: 3px solid; }
+  #detail .src { display: block; margin-top: 8px; font-size: 10.5px; font-family: Consolas, monospace; color: var(--ink-muted); }
+  #detail .placeholder { color: var(--ink-muted); font-style: italic; }
+
+  section { padding: 26px 24px 8px; border-top: 1px solid var(--panel-border); margin-top: 18px; }
+  @media (max-width: 600px) { section { padding: 22px 16px 8px; } }
+  section h2 { margin: 0 0 4px; font-size: 18px; }
+  section > p.lead { margin: 0 0 14px; color: var(--ink-soft); font-size: 13.5px; max-width: 90ch; line-height: 1.55; }
+
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .charts { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 2px; font-size: 14px; }
+  .card .cap { font-size: 11.5px; color: var(--ink-soft); margin-bottom: 10px; line-height: 1.45; }
+  .card .foot { font-size: 10.5px; color: var(--ink-muted); margin-top: 8px; font-family: Consolas, monospace; line-height: 1.45; }
+  .hb { display: grid; grid-template-columns: 128px 1fr 92px; gap: 5px 8px; align-items: center; font-size: 12px; }
+  .hb .lab { color: var(--ink); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hb .track { position: relative; height: 14px; }
+  .hb .fill { position: absolute; left: 0; top: 1px; height: 12px; border-radius: 0 4px 4px 0; }
+  .hb .fill.b { top: 8px; height: 6px; }
+  .hb .fill.a2 { height: 6px; }
+  .hb .val { color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hb .row-hit { display: contents; }
+  .keyline { display: flex; gap: 14px; font-size: 11.5px; color: var(--ink-soft); margin-bottom: 8px; flex-wrap: wrap; }
+  .keyline i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .lc svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 4px; border-left: 2px solid var(--panel-border); max-width: 900px; }
+  .timeline li { position: relative; padding: 0 0 12px 16px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+  .timeline li::before { content: ""; position: absolute; left: -7px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--leg); }
+  .timeline li.war::before { border-color: var(--critical); }
+  .timeline li.future::before { border-style: dashed; border-color: var(--ink-muted); }
+  .timeline b { color: var(--ink); font-family: Consolas, monospace; font-size: 12px; margin-right: 8px; }
+
+  .primer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1000px) { .primer { grid-template-columns: 1fr; } }
+  .primer .card { font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+  .primer .card b { color: var(--ink); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 6px 0 0; font-size: 12.5px; }
+  dl.gloss dt { color: var(--ink); font-weight: 600; }
+  dl.gloss dd { margin: 0; color: var(--ink-soft); }
+  @media (max-width: 600px) { dl.gloss { grid-template-columns: 1fr; } }
+  table.conv { border-collapse: collapse; font-size: 12.5px; width: 100%; }
+  table.conv td { padding: 4px 6px; border-bottom: 1px solid var(--panel-border); color: var(--ink-soft); }
+  table.conv td:first-child { color: var(--ink); white-space: nowrap; }
+
+  #tip { position: fixed; pointer-events: none; z-index: 10; background: #0a0f15f2; border: 1px solid #3a4f66; border-radius: 6px;
+    padding: 7px 9px; font-size: 12px; line-height: 1.45; color: var(--ink-soft); max-width: 300px; display: none; box-shadow: 0 4px 16px #0008; }
+  #tip b { color: var(--ink); }
+  footer { padding: 18px 24px 30px; color: var(--ink-muted); font-size: 11px; border-top: 1px solid var(--panel-border); margin-top: 24px; line-height: 1.6; }
+  @media (max-width: 600px) { footer { padding: 16px 16px 26px; } }
+  footer ul { margin: 6px 0; padding-left: 18px; }
+  /* source strings carry long URLs: let them break anywhere rather than widen the page */
+  footer, #detail .src, #tip .src { overflow-wrap: anywhere; }
+  #legend-events { margin-top: 4px; }
+  #legend-events span { display: inline-flex; align-items: center; gap: 4px; }
+  .tabs { flex-wrap: wrap; }
+  .tab { flex: 1 1 30%; }
+  #tip .src { font-size: 10.5px; font-family: Consolas, monospace; color: var(--ink-muted); }
+  /* keyboard focus, search, table views */
+  :focus-visible { outline: 2px solid #8fc1f0; outline-offset: 2px; }
+  .row:focus-visible { outline-offset: -1px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .search { position: relative; margin-bottom: 8px; }
+  #q { width: 100%; font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 7px; background: var(--panel); color: var(--ink); border: 1px solid var(--panel-border); }
+  #q::placeholder { color: var(--ink-muted); }
+  @media (max-width: 600px) { #q { font-size: 16px; } } /* below 16px iOS zooms the page on focus */
+  #q-res { position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 3px); margin: 0; padding: 4px; list-style: none; background: var(--panel-2);
+    border: 1px solid #3a4f66; border-radius: 7px; box-shadow: 0 6px 18px #0009; max-height: 330px; overflow-y: auto; }
+  #q-res li { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 5px; cursor: pointer; font-size: 12.5px; color: var(--ink); }
+  #q-res li b { font-weight: 600; }
+  #q-res li span { color: var(--ink-soft); font-size: 11px; }
+  #q-res li[aria-selected="true"], #q-res li:hover { background: #22344a; }
+  #q-res li.none { color: var(--ink-muted); cursor: default; background: none; }
+  details.tview { margin-top: 8px; }
+  details.tview summary { cursor: pointer; color: #8fc1f0; font-size: 11.5px; width: max-content; }
+  .tv-wrap { overflow: auto; max-height: 380px; margin-top: 6px; }
+  table.tv { border-collapse: collapse; width: 100%; font-size: 11.5px; margin-bottom: 8px; }
+  table.tv caption { text-align: left; color: var(--ink-soft); font-size: 11px; padding: 2px 0 4px; }
+  table.tv th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 600; color: var(--ink-soft); padding: 4px 6px; border-bottom: 1px solid var(--panel-border); white-space: nowrap; }
+  table.tv td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #1c2733; color: var(--ink-soft); vertical-align: top; }
+  table.tv .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.tv td:first-child { color: var(--ink); }
+  table.tv td.src { text-align: left; font-size: 10.5px; color: var(--ink-muted); min-width: 200px; }
+  .linkbtn { display: block; margin-top: 10px; font-size: 11px; padding: 4px 9px; }
+  .print-only { display: none; }
+
+  /* print briefing: light page, one column, controls hidden; the globe keeps its dark ocean */
+  @media print {
+    :root { --bg: #fff; --panel: #fff; --panel-2: #f2f4f6; --panel-border: #c9d1d9; --ink: #111; --ink-soft: #333d47; --ink-muted: #56626e; }
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff; }
+    a { color: #1b5fa8; }
+    .topnav, .toolbar, .layers, .hint, .search, #tabs, #list, details.tview, .linkbtn, #tip, #detail .placeholder { display: none !important; }
+    .print-only { display: block; margin-top: 6px; font-size: 10px; color: var(--ink-muted); font-family: Consolas, monospace; }
+    header { padding: 0 0 8px; }
+    main { grid-template-columns: minmax(0, 1fr); }
+    .globe-pane, aside { padding: 0; }
+    #globe { max-width: 125mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .legend { font-size: 10px; }
+    #detail { min-height: 0; break-inside: avoid; }
+    #detail:empty { display: none; }
+    section { padding: 12px 0 4px; margin-top: 8px; }
+    section h2 { break-after: avoid; }
+    .charts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .card, .timeline li, .scen-banner { break-inside: avoid; }
+    .card svg { max-width: 100%; height: auto; }
+    .card svg text[fill="#e8edf2"] { fill: #111; }
+    .card svg text[fill="#8fa0b0"] { fill: #3a4550; }
+    .card svg line[stroke="#1c2733"] { stroke: #e1e5ea; }
+    /* hollow marks are filled with the dark page colour on screen */
+    .card svg [fill="#0b1016"], .card svg [fill="#16263a"], .card svg [fill="#2a1a14"], .card svg [fill="#2a1420"] { fill: #fff; }
+    .card svg [stroke="#0b1016"] { stroke: #fff; }
+    #detail .stat { background: var(--panel-2); }
+    .scen-banner, .bar, .hb .fill, .keyline i, .card svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    footer { font-size: 9.5px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="Pages">
+  <span class="brand">Commodity Trade Flows</span>
+  <a href="index.html">Oil, LNG &amp; products</a>
+  <a href="lng.html">LNG supply chain</a>
+  <a href="agri.html" aria-current="page">Agriculture</a>
+  <a class="gh" href="https://github.com/JskifterJ/trade-flow-disruptions">GitHub</a>
+</nav>
+
+<header>
+  <h1>Agriculture: how soy, corn, wheat and fertiliser cross the oceans</h1>
+  <p>Where the world's traded grain, oilseeds and fertiliser load, which sea lanes and straits they use, where they land, and what 2026 did to them. Spin and zoom the globe: <b>▲ triangles</b> are export hubs, <b>■ squares</b> are import hubs, <b style="color:var(--choke)">◇ amber diamonds</b> are chokepoints, and lines are shipping legs coloured by commodity (<b style="color:var(--soy)">soy</b>, <b style="color:var(--corn)">corn</b>, <b style="color:var(--wheat)">wheat</b>, <b style="color:var(--fert)">fertiliser</b>), drawn thicker for bigger flows. Dashed thin lines are a main trade direction without a publishable tonnage.</p>
+  <div class="meta-row" id="meta-row">loading data…</div>
+  <div class="print-only" id="print-meta"></div>
+</header>
+
+<main>
+  <div class="globe-pane">
+    <div class="toolbar">
+      <div class="seg" id="commodity" role="group" aria-label="Commodity">
+        <button type="button" data-c="all" class="on" aria-pressed="true">All</button>
+        <button type="button" data-c="soy" aria-pressed="false">Soy</button>
+        <button type="button" data-c="corn" aria-pressed="false">Corn</button>
+        <button type="button" data-c="wheat" aria-pressed="false">Wheat</button>
+        <button type="button" data-c="fert" aria-pressed="false">Fertiliser</button>
+      </div>
+      <div class="seg" id="scenario" role="group" aria-label="Scenario">
+        <button type="button" data-s="2025" class="on" aria-pressed="true">2025 baseline</button>
+        <button type="button" data-s="2026" aria-pressed="false">2026</button>
+      </div>
+      <button class="btn" type="button" id="zin" title="Zoom in">+</button>
+      <button class="btn" type="button" id="zout" title="Zoom out">−</button>
+      <button class="btn" type="button" id="zreset" title="Reset view">reset</button>
+      <button class="btn" type="button" id="spin" title="Auto-rotate">⟳ spin</button>
+      <button class="btn" type="button" id="print" title="Print or save as PDF: a one-document briefing of the current view">print briefing</button>
+    </div>
+    <div class="scen-banner" id="scen-banner"></div>
+    <div class="globe-wrap">
+      <svg id="globe" viewBox="0 0 760 760" role="img" aria-label="Rotatable, zoomable globe of seaborne soy, corn, wheat and fertiliser trade: hubs, shipping legs and chokepoints"></svg>
+    </div>
+    <div class="hint">drag to rotate · scroll / pinch / +− to zoom · hover for details · click a line, marker or list row to focus</div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <aside>
+    <div class="search">
+      <label for="q" class="sr">Search the map</label>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search hubs, legs, chokepoints…"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-res">
+      <ul id="q-res" role="listbox" aria-label="Search results" hidden></ul>
+    </div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Map lists">
+      <button class="tab on" type="button" role="tab" aria-controls="list" data-mode="legs">Shipping legs</button>
+      <button class="tab" type="button" role="tab" aria-controls="list" data-mode="hubs">Hubs</button>
+      <button class="tab" type="button" role="tab" aria-controls="list" data-mode="chokes">Chokepoints</button>
+    </div>
+    <div id="list" role="tabpanel"></div>
+    <div id="detail" aria-live="polite"><span class="placeholder">Select a leg, hub or chokepoint.</span></div>
+  </aside>
+</main>
+
+<footer>
+  <b>Data and caveats.</b> Hand-curated content is in <code>data/agri.json</code>; every figure carries its source and licence there and in the detail panel. Each leg says whether its tonnage is exporter- or importer-reported, and ≈ marks an estimate. Paths go through real ports and straits but are illustrative, not AIS tracks. Last updated <span id="upd"></span>.
+  <ul id="sources"></ul>
+  <a href="index.html">Back to the energy flows globe</a> · <a href="https://github.com/JskifterJ/trade-flow-disruptions">source on GitHub</a>
+</footer>
+
+<div id="tip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="agri.js"></script>
+</body>
+</html>
