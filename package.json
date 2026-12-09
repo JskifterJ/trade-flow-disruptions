@@ -6,6 +6,7 @@
   "scripts": {
     "validate": "node scripts/validate.mjs",
     "agri:fetch": "node scripts/agri/run-all.mjs",
+    "agri:eo": "PY=scripts/eo/.venv/bin/python; [ -x \"$PY\" ] || PY=python3; $PY scripts/eo/vhi_png.py; A=$?; $PY scripts/eo/gdo_png.py; B=$?; exit $((A | B))",
     "test:unit": "node --test scripts/agri/*.test.mjs",
     "smoke": "node tests/smoke.mjs",
     "test": "npm run validate && npm run test:unit && npm run smoke",

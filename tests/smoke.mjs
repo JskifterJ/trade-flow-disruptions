@@ -653,6 +653,91 @@ async function testAgri(vp) {
   check(Number(await page.locator('#detail #choke-spark path.spark-line').getAttribute('data-points')) === cp.chokepoints.panama.weekly.filter((w) => !w[2]).length, `${tag}: sparkline points disagree with chokepoints.json`);
   await page.locator('#detail').screenshot({ path: `${SHOTS}/${tag}-choke-detail.png` });
 
+  // EO raster layers (Task 11): switcher, canvas under the SVG globe, legend with as-of, ½ resolution while dragging,
+  // alignment after a phone resize (Review Focus 5), "none" clears the canvas
+  const eo = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/eo/layers.json'), 'utf8'));
+  const opts = await page.locator('#layers input[name="layer"]').evaluateAll((els) => els.map((e) => ({ id: e.value, off: e.disabled, text: e.closest('label').textContent.trim() })));
+  check(opts.map((o) => o.id).join() === 'none,vhi,gdo_fpanv,gdo_smang', `${tag}: layer switcher options are ${opts.map((o) => o.id).join()}`);
+  check(opts.map((o) => o.text).join('|') === 'None|Crop health|Vegetation anomaly|Soil moisture anomaly', `${tag}: layer switcher labels are ${opts.map((o) => o.text).join('|')}`);
+  check(opts.every((o) => o.off === (o.id !== 'none' && !eo[o.id])), `${tag}: a layer option should be disabled exactly when its PNG is missing`);
+  const rasterInfo = () => page.evaluate(() => {
+    const c = document.querySelector('#raster'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let opaque = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i]) opaque++;
+    return { opaque, ...window.__raster };
+  });
+  const rasterIdle = (id) => page.waitForFunction((l) => window.__raster?.layer === l && window.__raster.scale === 1, id, { timeout: 5000 }).then(() => true, () => false);
+  check(await page.evaluate(() => JSON.stringify(vhiScale.range())) === JSON.stringify(eo.vhi.legend.colors), `${tag}: the VHI raster legend colours must be the marker ramp vhiScale.range()`);
+  // the raster's closed-form inverse is projection.invert (current view, a rotated + zoomed one too)
+  const invErr = await page.evaluate(() => {
+    let worst = 0;
+    for (const [rot, k] of [[projection.rotate(), state.k], [[-123.4, 37.8, 0], 3.2], [[200, -70, 0], 0.9]]) {
+      const r0 = projection.rotate(), s0 = projection.scale();
+      projection.rotate(rot).scale(BASE_SCALE * k);
+      const inv = rasterInverse();
+      for (let x = 13; x < W; x += 47) for (let y = 7; y < H; y += 41) {
+        const a = projection.invert([x, y]), b = inv(x, y), d = Math.hypot(x - W / 2, y - H / 2) / projection.scale();
+        if (d > 0.999) continue;
+        worst = Math.max(worst, Math.abs(((a[0] - b[0] + 540) % 360) - 180), Math.abs(a[1] - b[1]));
+      }
+      projection.rotate(r0).scale(s0);
+    }
+    return worst;
+  });
+  check(invErr < 1e-6, `${tag}: rasterInverse() differs from projection.invert by ${invErr}°`);
+  for (const id of Object.keys(eo)) {
+    await page.check(`#layers input[value="${id}"]`);
+    check(await rasterIdle(id), `${tag}: layer ${id} never drew at full resolution`);
+    const r = await rasterInfo();
+    check(r.opaque > 0 && r.drawn > 0, `${tag}: layer ${id}: canvas has no raster pixels (${JSON.stringify(r)})`);
+    check(await page.evaluate(() => state.layer) === id && new URL(page.url()).hash.includes(`layer=${id}`), `${tag}: layer ${id}: state.layer or #layer= not set`);
+    const lg = page.locator('#layer-legend');
+    check(await lg.isVisible() && (await lg.locator('.asof').innerText()).includes(eo[id].date), `${tag}: layer ${id}: legend needs an .asof with ${eo[id].date}`);
+    check((await lg.innerText()).includes(eo[id].licence.slice(0, 12)), `${tag}: layer ${id}: legend lacks the licence`);
+    console.log(`  ${tag}: drawRaster ${id} ${r.ms.toFixed(1)} ms at full resolution (${r.drawn} raster px)`);
+    await page.locator('.globe-wrap').screenshot({ path: `${SHOTS}/${tag}-layer-${id}.png` });
+  }
+  // while dragging: ½ resolution; on release: full again
+  const gb = await page.locator('#globe').boundingBox();
+  await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(gb.x + gb.width / 2 + 60, gb.y + gb.height / 2 + 15, { steps: 8 });
+  const mid = await page.evaluate(() => ({ ...window.__raster }));
+  await page.mouse.up();
+  check(mid.scale === 0.5, `${tag}: raster should draw at ½ resolution while dragging (scale ${mid.scale})`);
+  console.log(`  ${tag}: drawRaster while dragging ${mid.ms.toFixed(1)} ms at ½ resolution`);
+  check(mid.ms < 50, `${tag}: drawRaster at ½ resolution took ${mid.ms.toFixed(1)} ms (target < 50)`);
+  check(await rasterIdle(Object.keys(eo).at(-1)), `${tag}: raster did not return to full resolution after the drag`);
+  // Review Focus 5: phone size, drag, canvas stays on top of the SVG globe
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  const pb = await page.locator('#globe').boundingBox();
+  await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(pb.x + pb.width / 2 - 40, pb.y + pb.height / 2 - 30, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  const rects = await page.evaluate(() => [document.querySelector('#raster'), document.querySelector('#globe')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }));
+  check(rects[0].every((v, i) => Math.abs(v - rects[1][i]) <= 1), `${tag}: raster canvas ${rects[0].map(Math.round)} not aligned with the SVG globe ${rects[1].map(Math.round)} at 390 px`);
+  const after = await rasterInfo();
+  check(after.scale === 1 && after.opaque > 0 && Math.abs(after.cssW - rects[1][2]) <= 1, `${tag}: raster not redrawn at full resolution for the 390 px globe (${JSON.stringify(after)})`);
+  await noOverflow(page, tag, 'raster layer at 390 px');
+  await page.locator('.globe-wrap').screenshot({ path: `${SHOTS}/${tag}-layer-390.png` });
+  await page.setViewportSize({ width: vp[1], height: vp[2] });
+  // none: canvas cleared, legend hidden, the SVG paints ocean and land again
+  await page.check('#layers input[value="none"]');
+  await page.waitForTimeout(250);
+  const cleared = await rasterInfo();
+  check(cleared.opaque === 0 && cleared.layer === 'none', `${tag}: layer none should clear the canvas (${cleared.opaque} opaque px)`);
+  check(!(await page.locator('#layer-legend').isVisible()) && !new URL(page.url()).hash.includes('layer='), `${tag}: layer none should hide the layer legend and drop #layer=`);
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('#globe > circle:nth-of-type(2)')).fillOpacity) === '1', `${tag}: layer none should restore the SVG ocean fill`);
+  // deep link
+  await page.evaluate(() => { location.hash = '#layer=gdo_fpanv'; });
+  check(await rasterIdle('gdo_fpanv'), `${tag}: #layer=gdo_fpanv did not switch the layer`);
+  await page.evaluate(() => { location.hash = '#layer=nope'; });
+  await page.waitForTimeout(300);
+  check(await page.evaluate(() => state.layer) === 'none' && (await rasterInfo()).opaque === 0, `${tag}: #layer=nope should fall back to none`);
+
   await page.screenshot({ path: `${SHOTS}/${tag}-full.png`, fullPage: true });
   await noOverflow(page, tag, 'end');
   for (const e of errors) failures.push(`${tag}: ${e}`);

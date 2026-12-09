@@ -66,8 +66,20 @@
   .btn:hover, .seg button:hover { color: var(--ink); }
   .layers { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-soft); margin: 2px 0 6px; }
   .layers label { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .layers .lab { color: var(--ink-muted); }
+  .layers label:has(input:disabled) { cursor: not-allowed; opacity: 0.5; }
   .globe-wrap { position: relative; }
-  #globe { width: 100%; max-width: 760px; display: block; margin: 0 auto; height: auto; cursor: grab; touch-action: none; }
+  /* the EO raster canvas sits exactly under the SVG globe (same width rule, square like the 760x760 viewBox) */
+  #raster { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 760px; aspect-ratio: 1 / 1; pointer-events: none; display: block; }
+  #globe { position: relative; width: 100%; max-width: 760px; display: block; margin: 0 auto; height: auto; cursor: grab; touch-action: none; }
+  /* while a raster is on, legs get a dark halo so they stay readable over it */
+  #globe.raster-on g.legs { filter: drop-shadow(0 0 1.2px #0b1016) drop-shadow(0 0 1.2px #0b1016); }
+  .layer-legend { justify-content: center; align-items: center; margin-top: 6px; }
+  .layer-legend[hidden] { display: none; }
+  .layer-legend .ramp { display: inline-block; width: 110px; height: 9px; vertical-align: middle; margin: 0 5px; border-radius: 2px; }
+  .layer-legend .cls { display: inline-flex; gap: 1px; vertical-align: middle; margin: 0 4px; }
+  .layer-legend .cls i { display: inline-block; width: 15px; height: 9px; }
+  .layer-legend .src a { color: #8fc1f0; overflow-wrap: anywhere; }
   #globe:active { cursor: grabbing; }
   .hint { color: var(--ink-muted); font-size: 11.5px; text-align: center; margin-top: 2px; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--ink-soft); margin-top: 8px; justify-content: center; }
@@ -225,7 +237,7 @@
     header { padding: 0 0 8px; }
     main { grid-template-columns: minmax(0, 1fr); }
     .globe-pane, aside { padding: 0; }
-    #globe { max-width: 125mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #globe, #raster { max-width: 125mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .legend { font-size: 10px; }
     #detail { min-height: 0; break-inside: avoid; }
     #detail:empty { display: none; }
@@ -284,10 +296,19 @@
       <button class="btn" type="button" id="print" title="Print or save as PDF: a one-document briefing of the current view">print briefing</button>
     </div>
     <div class="scen-banner" id="scen-banner"></div>
+    <div class="layers" id="layers" role="radiogroup" aria-label="Satellite layer">
+      <span class="lab">Satellite layer:</span>
+      <label><input type="radio" name="layer" value="none" checked>None</label>
+      <label title="NOAA STAR Vegetation Health Index on cropland"><input type="radio" name="layer" value="vhi" disabled>Crop health</label>
+      <label title="Copernicus GDO fAPAR anomaly"><input type="radio" name="layer" value="gdo_fpanv" disabled>Vegetation anomaly</label>
+      <label title="Copernicus GDO soil moisture anomaly"><input type="radio" name="layer" value="gdo_smang" disabled>Soil moisture anomaly</label>
+    </div>
     <div class="globe-wrap">
+      <canvas id="raster" aria-hidden="true"></canvas>
       <svg id="globe" viewBox="0 0 760 760" role="img" aria-label="Rotatable, zoomable globe of seaborne soy, corn, wheat and fertiliser trade: hubs, shipping legs and chokepoints"></svg>
     </div>
     <div class="hint">drag to rotate · scroll / pinch / +− to zoom · hover for details · click a line, marker or list row to focus</div>
+    <div class="legend layer-legend" id="layer-legend" hidden></div>
     <div class="legend" id="legend"></div>
   </div>
 

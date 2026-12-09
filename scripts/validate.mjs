@@ -943,6 +943,39 @@ export function validateManifest(D) {
   return { sources: entries.length, flags: entries.filter(([, m]) => m.status === 'flag').map(([id]) => id).join(', ') || 'none' };
 }
 
+// EO raster layers (Task 11, written by scripts/eo/): {id: {file, date, legend: {min, max, colors, label, classes?},
+// source, licence, fetchedAt}}. Each PNG must exist, be at most 200 kB and 1024x512 (equirectangular -180..180 x 90..-90).
+export const EO_LAYERS = ['vhi', 'gdo_fpanv', 'gdo_smang'];
+const EO_MAX_BYTES = 200_000;
+const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+export function validateEoLayers(D, dir = path.join(ROOT, 'data/agri/eo')) {
+  const F = 'eo/layers.json';
+  const ids = Object.keys(D || {});
+  check(ids.length > 0, `${F}: no layers`);
+  for (const id of ids) {
+    const L = D[id], w = `${F} ${id}`;
+    if (!check(EO_LAYERS.includes(id), `${w}: unknown layer (expected one of ${EO_LAYERS.join(', ')})`)) continue;
+    requireFields(w, L, ['file', 'date', 'legend', 'source', 'licence', 'fetchedAt']);
+    check(L.file === `${id}.png`, `${w}: file must be ${id}.png`);
+    check(isDate(L.date), `${w}: date must be YYYY-MM-DD`);
+    check(isISO(L.fetchedAt), `${w}: fetchedAt must be an ISO timestamp`);
+    check(/https?:\/\//.test(L.source ?? ''), `${w}: source needs a URL`);
+    const g = L.legend || {};
+    check(isNum(g.min) && isNum(g.max) && g.min < g.max, `${w}: legend.min must be below legend.max`);
+    check(Array.isArray(g.colors) && g.colors.length >= 2 && g.colors.every(isHex), `${w}: legend.colors must be 2 or more #rrggbb colours`);
+    check(isStr(g.label), `${w}: legend.label missing`);
+    if (g.classes != null) check(Array.isArray(g.classes) && g.classes.length === g.colors?.length && g.classes.every(isStr), `${w}: legend.classes needs one class label per colour`);
+    const png = path.join(dir, `${id}.png`);
+    if (!check(fs.existsSync(png), `${w}: ${id}.png missing in data/agri/eo/`)) continue;
+    const buf = fs.readFileSync(png);
+    check(buf.length <= EO_MAX_BYTES, `${w}: ${id}.png is ${buf.length} bytes, over 200 kB`);
+    if (!check(buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47 && buf.toString('latin1', 12, 16) === 'IHDR', `${w}: ${id}.png is not a PNG`)) continue;
+    const [pw, ph] = [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    check(pw === 1024 && ph === 512, `${w}: ${id}.png is ${pw}x${ph}, must be 1024x512`);
+  }
+  return { layers: ids.join(', '), dates: ids.map((id) => D[id]?.date).join(', ') };
+}
+
 // ------------------------------------------------------------ run
 // Only when executed directly, so the unit tests can import validateAgri / agriRouter.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
@@ -970,6 +1003,7 @@ function main() {
   run('agri/rivers.json', validateRivers);
   run('agri/vhi.json', validateVhi);
   run('agri/usdm.json', validateUsdm);
+  run('agri/eo/layers.json', validateEoLayers);
   run('agri/manifest.json', validateManifest);
   out.forEach((l) => console.log(l));
   if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);

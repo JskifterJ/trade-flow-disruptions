@@ -551,6 +551,7 @@ function render() {
   gRegions.selectAll('g').each(place);
   gEvents.selectAll('g.ev').each(place);
   placeTexts();
+  scheduleRaster();
 }
 
 // --------------------------------------------------------------- tooltips
@@ -650,6 +651,187 @@ function setZoom(k, rerender = true) {
   projection.scale(BASE_SCALE * state.k);
   if (rerender) render();
 }
+
+// ------------------------------------------------------------ EO raster layers
+// Satellite layers (Task 11) are committed 1024x512 equirectangular PNGs (data/agri/eo/, written by npm run agri:eo,
+// listed in layers.json with their date, legend, source and licence). They are drawn on #raster, a canvas
+// under the SVG: for every canvas pixel inside the globe, the inverse projection gives lon/lat and the PNG pixel
+// there is copied. The inverse is rasterInverse(): the closed form of projection.invert for d3's orthographic
+// projection and rotation (the smoke test checks it against projection.invert); calling projection.invert per pixel
+// cost ~0.5 µs, 300 ms for a 760 px globe. While a layer is on, the SVG drops its ocean, land and glow fills and the
+// canvas paints them instead (the raster sits between land and the borders, graticule, legs and markers).
+// ½ resolution while dragging, zooming or spinning; full resolution once the globe has been still for 180 ms.
+// ?debug in the URL logs each draw's time.
+// Colours: one diverging ramp for all three layers, the VHI marker ramp (vhiScale): clay brown = stressed / less
+// vegetation / drier than normal, warm white = normal, blue-violet = better / wetter. Opacity grows from 0.3 at
+// normal to 1 at the ends (scripts/eo/vhi_png.py ALPHA_*), so near-normal land stays faint. Composited over the land
+// colour every class but "normal" has >= 3.1:1 contrast with plain land; the ends keep >= 17 Lab ΔE from every
+// commodity, status, event and chokepoint colour, also under simulated deuteranopia (Machado 2009). Fertiliser
+// magenta comes close to the faint violet classes under deuteranopia (ΔE 4-8), but legs and hubs are lines and
+// markers over an area fill, and legs carry a dark halo while a raster is on (>= 4.3:1 for every commodity).
+const LAYER_NAME = { none: 'None', vhi: 'Crop health', gdo_fpanv: 'Vegetation anomaly', gdo_smang: 'Soil moisture anomaly' };
+const RASTER_ALPHA = [0.3, 1]; // normal, ends: mirrors ALPHA_NEUTRAL, ALPHA_END in scripts/eo/vhi_png.py
+const EO = { meta: {}, px: {}, loading: Promise.resolve() };
+const rasterCanvas = document.getElementById('raster');
+const rctx = rasterCanvas.getContext('2d');
+const rasterBuf = document.createElement('canvas');
+const rbctx = rasterBuf.getContext('2d', { willReadFrequently: true });
+const RASTER_DEBUG = /[?&]debug\b/.test(location.search);
+const rasterStats = (window.__raster = { layer: 'none', scale: 0, ms: 0, drawn: 0, cssW: 0 });
+
+// layers.json → decode every listed PNG once; options without a decodable PNG stay disabled
+function initLayers(meta) {
+  EO.meta = meta || {};
+  EO.loading = Promise.all(Object.entries(EO.meta).filter(([id]) => LAYER_NAME[id]).map(([id, m]) => new Promise((res) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0);
+      EO.px[id] = { w: c.width, h: c.height, data: x.getImageData(0, 0, c.width, c.height).data };
+      res();
+    };
+    img.onerror = () => { console.warn(`data/agri/eo/${m.file}: missing or unreadable`); res(); };
+    img.src = `data/agri/eo/${m.file}`;
+  }))).then(() => {
+    d3.selectAll('#layers input').property('disabled', function () { return this.value !== 'none' && !EO.px[this.value]; });
+  });
+  return EO.loading;
+}
+
+function clearRaster() {
+  clearTimeout(rasterIdle);
+  rctx.setTransform(1, 0, 0, 1, 0, 0);
+  rctx.clearRect(0, 0, rasterCanvas.width, rasterCanvas.height);
+  Object.assign(rasterStats, { layer: 'none', scale: 0, ms: 0, drawn: 0 });
+}
+
+// projection.invert for the current view, without d3's per-call overhead: (x, y) in viewBox units → [lon, lat]
+// in degrees, or null outside the globe. Orthographic: the view-frame unit vector is (√(1−ρ²), x, y); then the
+// inverse of d3's rotation (γ, φ, then λ).
+// drawRaster() inlines the same arithmetic with the same constants (inverseParams).
+function inverseParams() {
+  const [cx, cy] = projection.translate(), [l0, p0, g0] = projection.rotate().map((d) => d * Math.PI / 180);
+  return { s: projection.scale(), cx, cy, l0, cp: Math.cos(p0), sp: Math.sin(p0), cg: Math.cos(g0), sg: Math.sin(g0), deg: 180 / Math.PI };
+}
+function rasterInverse() {
+  const { s, cx, cy, l0, cp, sp, cg, sg, deg } = inverseParams();
+  return (x, y) => {
+    const X = (x - cx) / s, Y = (cy - y) / s, r2 = X * X + Y * Y;
+    if (r2 >= 1) return null;
+    const a = Math.sqrt(1 - r2), k = Y * cg - X * sg;
+    let lon = (Math.atan2(X * cg + Y * sg, a * cp + k * sp) - l0) * deg;
+    lon = ((lon + 540) % 360) - 180;
+    return [lon, Math.asin(Math.max(-1, Math.min(1, k * cp - a * sp))) * deg];
+  };
+}
+
+// The canvas backing store follows the device pixels (DPR capped at 2) so the land edge stays sharp; the raster
+// is sampled once per CSS pixel at scale 1 (the 1024x512 source has no finer detail at globe zooms) and once per
+// 2x2 CSS pixels at scale 0.5, then drawn scaled with smoothing.
+function drawRaster(scale = 1) {
+  const id = state.layer, src = EO.px[id];
+  if (id === 'none' || !src) { clearRaster(); return; }
+  const t0 = performance.now();
+  const cssW = rasterCanvas.getBoundingClientRect().width || W;
+  const n = Math.max(1, Math.round(cssW * Math.min(window.devicePixelRatio || 1, 2)));
+  if (rasterCanvas.width !== n) { rasterCanvas.width = n; rasterCanvas.height = n; }
+  const m = Math.max(1, Math.round(cssW * scale));
+  if (rasterBuf.width !== m) { rasterBuf.width = m; rasterBuf.height = m; }
+  const img = rbctx.createImageData(m, m), out = img.data;
+  const { s, cx, cy, l0, cp, sp, cg, sg, deg } = inverseParams(), u = W / m;
+  const sw = src.w, sh = src.h, sd = src.data;
+  const i0 = Math.max(0, Math.floor((cx - s) / u)), i1 = Math.min(m, Math.ceil((cx + s) / u));
+  const j0 = Math.max(0, Math.floor((cy - s) / u)), j1 = Math.min(m, Math.ceil((cy + s) / u));
+  let drawn = 0;
+  for (let j = j0; j < j1; j++) {
+    const Y = (cy - (j + 0.5) * u) / s;
+    for (let i = i0; i < i1; i++) {
+      const X = ((i + 0.5) * u - cx) / s, r2 = X * X + Y * Y;
+      if (r2 >= 1) continue;
+      const a0 = Math.sqrt(1 - r2), kk = Y * cg - X * sg; // as in rasterInverse()
+      const lon = (Math.atan2(X * cg + Y * sg, a0 * cp + kk * sp) - l0) * deg;
+      const lat = Math.asin(Math.max(-1, Math.min(1, kk * cp - a0 * sp))) * deg;
+      const sx = ((Math.floor((lon + 180) / 360 * sw) % sw) + sw) % sw;
+      const sy = Math.min(sh - 1, Math.max(0, Math.floor((90 - lat) / 180 * sh)));
+      const k = (sy * sw + sx) * 4, a = sd[k + 3];
+      if (!a) continue;
+      const o = (j * m + i) * 4;
+      out[o] = sd[k]; out[o + 1] = sd[k + 1]; out[o + 2] = sd[k + 2]; out[o + 3] = a;
+      drawn++;
+    }
+  }
+  rbctx.putImageData(img, 0, 0);
+  // base the SVG no longer paints: glow ring, ocean, land; then the raster
+  rctx.setTransform(n / W, 0, 0, n / H, 0, 0);
+  rctx.clearRect(0, 0, W, H);
+  const glow = rctx.createRadialGradient(cx, cy, 0, cx, cy, s * 1.08);
+  glow.addColorStop(0.85, 'rgba(57,135,229,0.18)'); glow.addColorStop(1, 'rgba(57,135,229,0)');
+  rctx.fillStyle = glow;
+  rctx.beginPath(); rctx.arc(cx, cy, s * 1.08, 0, 2 * Math.PI); rctx.fill();
+  rctx.fillStyle = C.ocean;
+  rctx.beginPath(); rctx.arc(cx, cy, s, 0, 2 * Math.PI); rctx.fill();
+  rctx.fillStyle = C.land;
+  rctx.beginPath(); d3.geoPath(projection, rctx)(state.k >= 2.5 && LAND.fine ? LAND.fine : LAND.coarse); rctx.fill();
+  rctx.imageSmoothingEnabled = true;
+  rctx.drawImage(rasterBuf, 0, 0, W, H);
+  const ms = performance.now() - t0;
+  Object.assign(rasterStats, { layer: id, scale, ms, drawn, cssW });
+  if (RASTER_DEBUG) console.log(`drawRaster ${id} ×${scale}: ${ms.toFixed(1)} ms, ${m}×${m} samples, ${drawn} raster px`);
+}
+
+// called by render(): a render within 200 ms of the end of the previous one means the globe is moving
+let rasterIdle = null, lastRasterCall = -1e9;
+function scheduleRaster() {
+  if (state.layer === 'none') return;
+  const moving = performance.now() - lastRasterCall < 200;
+  clearTimeout(rasterIdle);
+  if (moving) {
+    drawRaster(0.5);
+    rasterIdle = setTimeout(() => drawRaster(1), 180);
+  } else drawRaster(1);
+  lastRasterCall = performance.now();
+}
+
+// legend colour as seen on the globe: the class colour at its opacity over the land colour
+const onLand = (c, t) => d3.interpolateRgb(C.land, c)(RASTER_ALPHA[0] + (RASTER_ALPHA[1] - RASTER_ALPHA[0]) * Math.min(1, Math.abs(t)));
+function renderLayerLegend() {
+  const L = d3.select('#layer-legend');
+  const m = EO.meta[state.layer];
+  if (state.layer === 'none' || !m) { L.attr('hidden', true).html(''); return; }
+  const g = m.legend, k = g.colors.length;
+  let key;
+  if (g.classes) {
+    key = `<span class="cls" aria-hidden="true">${g.colors.map((c, i) => `<i style="background:${onLand(c, (2 * i) / (k - 1) - 1)}" title="${esc(g.classes[i])}"></i>`).join('')}</span>`;
+    key = `${esc(g.classes[0])}${key}${esc(g.classes[k - 1])}.`;
+  } else {
+    const ramp = d3.scaleLinear().domain(g.colors.map((c, i) => (2 * i) / (k - 1) - 1)).range(g.colors).interpolate(d3.interpolateRgb);
+    const stops = d3.range(-1, 1.0001, 0.25).map((t) => onLand(ramp(t), t));
+    key = `${g.min}<i class="ramp" style="background:linear-gradient(90deg,${stops.join(',')})"></i>${g.max}.`;
+  }
+  const note = state.layer === 'vhi'
+    ? ' Same colours as the crop-region markers, but on the 0–100 index (50 ≈ normal) rather than as a difference from the same-week mean. Cropland as mapped for 2000, so newer fields (parts of Mato Grosso) are missing.'
+    : ' Brown: below normal; violet: above; faint: within ±1.';
+  L.attr('hidden', null).html(`<span><b>${esc(LAYER_NAME[state.layer])}</b>: ${esc(g.label)}: ${key}${esc(note)}</span>` +
+    `<span class="src"><span class="asof">as of ${esc(m.date)}</span> · ${linkify(m.source)} · ${esc(m.licence)}</span>`);
+}
+
+function setLayer(id) {
+  if (!LAYER_NAME[id] || (id !== 'none' && !EO.px[id])) id = 'none';
+  state.layer = id;
+  const on = id !== 'none';
+  d3.selectAll('#layers input').property('checked', function () { return this.value === id; });
+  gSphere.attr('fill-opacity', on ? 0 : null);
+  gLand.attr('fill-opacity', on ? 0 : null);
+  gAtmo.style('display', on ? 'none' : null);
+  svg.classed('raster-on', on);
+  renderLayerLegend();
+  clearTimeout(rasterIdle);
+  if (on) drawRaster(1); else clearRaster();
+  writeHash();
+}
+d3.selectAll('#layers input').on('change', function () { if (this.checked) setLayer(this.value); });
 
 // ------------------------------------------------------------- interaction
 const zoomer = d3.zoom().scaleExtent([0.85, 14])
@@ -1052,6 +1234,7 @@ function writeHash() {
   if (state.scenario === '2026') q.push('scenario=2026');
   if (state.commodity !== 'all') q.push(`commodity=${state.commodity}`);
   if (state.selected) q.push(`${state.selected.kind}=${state.selected.id}`);
+  if (state.layer !== 'none') q.push(`layer=${state.layer}`);
   const url = location.pathname + location.search + (q.length ? '#' + q.join('&') : '');
   if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
 }
@@ -1067,6 +1250,9 @@ function applyHash() {
   if (target && !isShown(target.kind, target.id)) setCommodity('all');
   if (target) select(target.kind, target.id, { force: true });
   else if (state.selected) { state.selected = null; refresh(); }
+  // layers decode in the background: apply #layer= once they have (unknown or missing → none)
+  const ly = q.get('layer') ?? 'none';
+  EO.loading.then(() => { if (ly !== state.layer) setLayer(ly); });
   hashLock = false;
   writeHash(); // drop anything unrecognised
 }
@@ -1738,7 +1924,8 @@ Promise.all([
   optionalJson('data/agri/rivers.json'),
   optionalJson('data/agri/vhi.json'),
   optionalJson('data/agri/usdm.json'),
-]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData]) => {
+  optionalJson('data/agri/eo/layers.json'),
+]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData, eoLayers]) => {
   D = data;
   prices.data = pinkSheet;
   freight.data = ocean;
@@ -1770,13 +1957,14 @@ Promise.all([
   renderCropHealth();
   initSearch();
   syncTabs();
+  initLayers(eoLayers);
   hashLock = false;
   if (location.hash.length > 1) applyHash();
   let lastTS = TS;
   window.addEventListener('resize', () => {
     updateScreenScale();
     if (Math.abs(TS - lastTS) > 0.05) { lastTS = TS; buildTexts(); render(); }
-    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); renderRivers(); renderCropHealth(); if (state.selected && state.selected.kind === 'region') renderDetail(); }, 150); // line charts are drawn at pixel width
+    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); renderRivers(); renderCropHealth(); if (state.selected && state.selected.kind === 'region') renderDetail(); if (state.layer !== 'none') drawRaster(1); }, 150); // line charts are drawn at pixel width
   });
   // detailed coastline for close zooms, loaded in the background
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')

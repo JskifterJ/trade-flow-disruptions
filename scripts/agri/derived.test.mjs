@@ -3,7 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateVhi, validateUsdm, validateManifest, collect } from '../validate.mjs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateVhi, validateUsdm, validateManifest, validateEoLayers, collect } from '../validate.mjs';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
 const errorsOf = (fn, D) => collect(() => fn(D)).errors;
@@ -111,3 +114,49 @@ test('agri.json voyage.routeRates are rows of gtr-fixtures.json', () => {
     assert.ok(r.source.includes(fx.pdf), `${r.from}→${r.to}: source lacks the PDF URL`);
   }
 });
+
+// EO raster layers (Task 11): layers.json schema plus the committed PNGs (exist, <= 200 kB, 1024x512).
+const EO_DIR = new URL('../../data/agri/eo/', import.meta.url);
+// a fake PNG: signature + IHDR with the given size, padded to `bytes`
+function fakePng(w, h, bytes = 100) {
+  const b = Buffer.alloc(Math.max(bytes, 33));
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0);
+  b.writeUInt32BE(13, 8); b.write('IHDR', 12); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20);
+  return b;
+}
+function eoDir(files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eo-'));
+  for (const [name, buf] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), buf);
+  return dir;
+}
+const eoErrors = (D, dir) => collect(() => validateEoLayers(D, dir)).errors;
+const allPngs = () => Object.fromEntries(['vhi', 'gdo_fpanv', 'gdo_smang'].map((id) => [`${id}.png`, fakePng(1024, 512)]));
+
+test('committed eo/layers.json and its PNGs validate', () => {
+  assert.deepEqual(eoErrors(load('agri/eo/layers.json'), fileURLToPath(EO_DIR)), []);
+});
+
+const eoCases = [
+  ['unknown layer id', (D) => { D.ndvi = structuredClone(D.vhi); D.ndvi.file = 'ndvi.png'; }, {}, 'unknown layer'],
+  ['file not named after the layer', (D) => { D.vhi.file = 'other.png'; }, {}, 'file must be vhi.png'],
+  ['date not ISO', (D) => { D.gdo_fpanv.date = '2026-W48'; }, {}, 'date must be YYYY-MM-DD'],
+  ['legend colours not hex', (D) => { D.vhi.legend.colors = ['brown', 'white']; }, {}, 'legend.colors'],
+  ['legend min not below max', (D) => { D.vhi.legend.min = 90; }, {}, 'legend.min must be below legend.max'],
+  ['classes do not match colours', (D) => { D.gdo_smang.legend.classes.pop(); }, {}, 'one class label per colour'],
+  ['source without URL', (D) => { D.gdo_smang.source = 'Copernicus GDO'; }, {}, 'source needs a URL'],
+  ['missing licence', (D) => { delete D.vhi.licence; }, {}, 'missing "licence"'],
+  ['PNG missing', () => {}, { 'gdo_smang.png': null }, 'gdo_smang.png missing'],
+  ['PNG over 200 kB', () => {}, { 'vhi.png': fakePng(1024, 512, 200_001) }, 'over 200 kB'],
+  ['PNG not 1024x512', () => {}, { 'vhi.png': fakePng(512, 256) }, 'must be 1024x512'],
+  ['not a PNG', () => {}, { 'vhi.png': Buffer.from('GIF89a not a png at all, padded to be long enough') }, 'not a PNG'],
+];
+for (const [name, mutate, files, expect] of eoCases) {
+  test(`eo layers: ${name}`, () => {
+    const D = load('agri/eo/layers.json');
+    mutate(D);
+    const pngs = { ...allPngs(), ...files };
+    const dir = eoDir(Object.fromEntries(Object.entries(pngs).filter(([, b]) => b)));
+    const errs = eoErrors(D, dir);
+    assert.ok(errs.some((e) => e.includes(expect)), `expected "${expect}" in ${JSON.stringify(errs)}`);
+  });
+}

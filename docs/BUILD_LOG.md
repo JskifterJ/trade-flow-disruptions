@@ -207,6 +207,25 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **Verified (live, 2026-12-09):** 2026-W48 VHI Mato Grosso 53.56 (mean 45.87), Parana 56.76, Iowa 46.68, Buenos Aires
   57.61, as the recon saw. USDM 2026-12-01: Iowa 0 % D1+, Nebraska 35.1 %. Sources: NOAA STAR (public domain, labelled
   experimental), US Drought Monitor (NDMC credit line shown under the chart).
+- **Task 11 (EO raster layers on the globe):**
+  - `scripts/eo/` (Python, own venv at `scripts/eo/.venv`, pinned `requirements.txt`; `npm run agri:eo` uses the venv's
+    python when present, else `python3`; runs both scripts and exits non-zero if either flags). `common.py` writes the
+    PNG (palette, re-quantised until <= 200 kB), `data/agri/eo/layers.json` and the manifest, and implements the FLAG
+    rule like `scripts/agri/lib.mjs`.
+  - `vhi_png.py`: newest NOAA STAR weekly 4 km VHI GeoTIFF (listed in `Blended_VH_4km/geo_TIFF/`), block-averaged to
+    1024x512 with rasterio, masked to cells with >= 11 % cropland (SEDAC Global Agricultural Lands: Croplands 2000,
+    Ramankutty et al., doi:10.7927/H4C8276G, via NASA GIBS WMS, decoded with GIBS's colour map), coloured with the VHI
+    marker ramp over VHI 20..80. Cropland mask licence: SEDAC use constraints in NASA CMR ("free to use ... as long as
+    clear attribution"); the old sedac.ciesin.columbia.edu page did not answer.
+  - `gdo_png.py`: Copernicus GDO WMS `fpanv` (fAPAR anomaly, VIIRS) and `smang` (soil moisture anomaly), TIME = the end
+    of the layer's time extent in GetCapabilities, CROP=land; each of GDO's seven legend classes is recoloured with the
+    same ramp; an unknown palette colour is a FLAG. CC BY 4.0.
+  - `agri.js`: layer switcher (None, Crop health, Vegetation anomaly, Soil moisture anomaly), `#raster` canvas under the
+    SVG, `drawRaster()` with a closed-form inverse of the orthographic projection (checked against
+    `projection.invert` in smoke), ½ resolution while moving, legend with as-of, source and licence, `#layer=`.
+- **FLAGs:** none.
+- **Verified (live, 2026-12-09):** VHI 2026 week 48 (as of 2026-11-23), 27,585 cropland cells; GDO fpanv and smang
+  10-day maps of 2026-11-21. PNGs 23.5 to 31.8 kB.
 
 ## 2026-11-30 · Weekly refresh
 - **Changed:**

@@ -1,0 +1,79 @@
+{
+  "gdo_fpanv": {
+    "file": "gdo_fpanv.png",
+    "date": "2026-11-21",
+    "legend": {
+      "min": -2,
+      "max": 2,
+      "colors": [
+        "#a0654a",
+        "#b9907c",
+        "#d2bbae",
+        "#ebe6e0",
+        "#c3bfd3",
+        "#9b97c5",
+        "#7370b8"
+      ],
+      "classes": [
+        "≤ −2",
+        "−2 to −1.5",
+        "−1.5 to −1",
+        "−1 to 1",
+        "1 to 1.5",
+        "1.5 to 2",
+        "≥ 2"
+      ],
+      "label": "Vegetation anomaly: fAPAR vs its long-term mean for the same 10 days, in standard deviations"
+    },
+    "source": "Copernicus Emergency Management Service, Global Drought Observatory (GDO), fAPAR anomaly (VIIRS), 10-day map 2026-11-21, https://drought.emergency.copernicus.eu",
+    "licence": "CC BY 4.0 (Copernicus Emergency Management Service, JRC)",
+    "fetchedAt": "2026-12-09T21:45:48.271Z"
+  },
+  "gdo_smang": {
+    "file": "gdo_smang.png",
+    "date": "2026-11-21",
+    "legend": {
+      "min": -2,
+      "max": 2,
+      "colors": [
+        "#a0654a",
+        "#b9907c",
+        "#d2bbae",
+        "#ebe6e0",
+        "#c3bfd3",
+        "#9b97c5",
+        "#7370b8"
+      ],
+      "classes": [
+        "≤ −2",
+        "−2 to −1.5",
+        "−1.5 to −1",
+        "−1 to 1",
+        "1 to 1.5",
+        "1.5 to 2",
+        "≥ 2"
+      ],
+      "label": "Soil moisture anomaly vs the long-term mean for the same 10 days, in standard deviations"
+    },
+    "source": "Copernicus Emergency Management Service, Global Drought Observatory (GDO), Soil Moisture Index Anomaly, 10-day map 2026-11-21, https://drought.emergency.copernicus.eu",
+    "licence": "CC BY 4.0 (Copernicus Emergency Management Service, JRC)",
+    "fetchedAt": "2026-12-09T21:45:48.819Z"
+  },
+  "vhi": {
+    "file": "vhi.png",
+    "date": "2026-11-23",
+    "legend": {
+      "min": 20,
+      "max": 80,
+      "colors": [
+        "#a0654a",
+        "#ebe6e0",
+        "#7370b8"
+      ],
+      "label": "Vegetation Health Index on cropland (0-100; 50 about normal, under 40 stress), week 2026-W48"
+    },
+    "source": "NOAA STAR Blended Vegetation Health Product, weekly 4 km VHI (Kogan et al.; experimental) https://www.star.nesdis.noaa.gov/pub/corp/scsb/wguo/data/Blended_VH_4km/geo_TIFF/ ; cropland mask: Ramankutty et al. 2010, Global Agricultural Lands: Croplands, 2000, NASA SEDAC https://doi.org/10.7927/H4C8276G (imagery from NASA GIBS)",
+    "licence": "public domain (NOAA STAR, US Government work; STAR labels it experimental); cropland mask: free use with attribution (SEDAC use constraints)",
+    "fetchedAt": "2026-12-09T21:45:44.263Z"
+  }
+}
