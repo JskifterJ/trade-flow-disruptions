@@ -858,10 +858,10 @@ function tableView(chartSel, tables) {
 const parseDay = d3.utcParse('%Y-%m-%d');
 const parseMonth = d3.utcParse('%Y-%m');
 // Charts are drawn at the container's pixel width (not a scaled viewBox) so text stays readable on phones.
-function timeFrame(sel, xDomain, yDomain, yLabel, yFmt = (d) => d) {
+function timeFrame(sel, xDomain, yDomain, yLabel, yFmt = (d) => d, { top = 30, left = 34 } = {}) {
   const wrap = d3.select(sel).html('');
-  const w = Math.max(280, wrap.node().clientWidth || 600), h = w < 500 ? 250 : 280;
-  const m = { t: 30, r: w < 500 ? 14 : 20, b: 26, l: 34 };
+  const w = Math.max(280, wrap.node().clientWidth || 600), h = (w < 500 ? 250 : 280) + (top - 30);
+  const m = { t: top, r: w < 500 ? 14 : 20, b: 26, l: left };
   const x = d3.scaleUtc().domain(xDomain).range([m.l, w - m.r]);
   const y = d3.scaleLinear().domain(yDomain).range([h - m.b, m.t]).nice();
   const s = wrap.append('svg').attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
@@ -870,7 +870,7 @@ function timeFrame(sel, xDomain, yDomain, yLabel, yFmt = (d) => d) {
     .attr('stroke', (d) => (d === 0 ? '#3a4f66' : '#1c2733')).attr('stroke-width', 1);
   s.append('g').selectAll('text').data(y.ticks(5)).join('text')
     .attr('x', m.l - 6).attr('y', (d) => y(d) + 3.5).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', C.soft).text(yFmt);
-  s.append('text').attr('x', m.l - 6).attr('y', 12).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', C.soft).text(yLabel);
+  s.append('text').attr('x', m.l - 6).attr('y', top - 18).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', C.soft).text(yLabel);
   const ticks = x.ticks(w < 500 ? 4 : 7);
   s.append('g').selectAll('text').data(ticks).join('text')
     .attr('x', (d) => x(d)).attr('y', h - 8).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('fill', C.soft)
@@ -1073,7 +1073,7 @@ function renderWho() {
   pressed('#my button', 'y', who.year);
   ['soy', 'corn', 'wheat'].forEach((c) => {
     const data = psd?.crops?.[c];
-    if (!data) { ['exp', 'imp'].forEach((k) => { noData(`${c}-${k}`, 'No data: the USDA PSD fetch was flagged (see data/agri/manifest.json).'); chartFoot(`${c}-${k}`, null, 'USDA FAS PSD', ''); }); return; }
+    if (!data) { ['exp', 'imp'].forEach((k) => { noData(`${c}-${k}`, 'No data: data/agri/psd.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(`${c}-${k}`, null, 'USDA FAS PSD', ''); }); return; }
     const y = who.year, color = COMMODITY[c].c;
     d3.select(`#cap-${c}`).text(`Million tonnes, marketing year ${y}. World exports (sum of all countries) ${y}: ${fmtMt(data.world.exports[y])} Mt.`);
     const tables = [];
@@ -1093,7 +1093,7 @@ function renderWho() {
     .attr('data-p', (p) => p).text((p) => FERT_PRODUCTS[p]).on('click', function () { who.product = this.dataset.p; renderWho(); });
   pressed('#fert-product button', 'p', who.product);
   const f = fert?.products?.[who.product];
-  if (!f) { noData('fert-exp', 'No data: the FAOSTAT fetch was flagged (see data/agri/manifest.json).'); chartFoot('fert-exp', null, 'FAOSTAT Fertilizers by Product', ''); return; }
+  if (!f) { noData('fert-exp', 'No data: data/agri/fert.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot('fert-exp', null, 'FAOSTAT Fertilizers by Product', ''); return; }
   const rows = f.exporters.slice(0, SHOWN).map((r) => ({ name: r.name, v: r.mt, flag: r.flag }));
   hbars('#bars-fert-exp', rows, {
     color: COMMODITY.fert.c, labelWidth: 150,
@@ -1101,7 +1101,7 @@ function renderWho() {
     tipText: (r) => `<b>${esc(r.name)}</b><br>${fmtMt(r.v)} Mt ${FERT_PRODUCTS[who.product].toLowerCase()} exports, ${fert.year}<br>${d3.format('.0%')(r.v / f.world)} of world exports<br>${faoFlagText(r.flag)}`,
   });
   const note = d3.select('#ch-fert-exp').selectAll('.flagnote').data(rows.some((r) => r.flag === 'X') ? [0] : []).join('div').attr('class', 'flagnote');
-  note.text(`† ${faoFlagText('X')} (FAOSTAT's figure for a country that does not report to FAO).`);
+  note.text(`† ${faoFlagText('X')}.`);
   chartFoot('fert-exp', fert.asOf, `FAOSTAT Fertilizers by Product, ${fert.year}: ${fert.source}`, fert.licence);
   d3.select('#ch-fert-exp .foot').raise();
   d3.select('#fert-shares').selectAll('li').data(fert.shares).join('li').html((s) => `<b>${esc(s.label)}.</b> ${esc(s.text)} <span class="src">${linkify(s.source)}</span>`);
@@ -1111,6 +1111,134 @@ function renderWho() {
   })));
 }
 
+// ------------------------------------------------------------------ prices and affordability
+// Section 3: World Bank Pink Sheet monthly prices (data/agri/prices.json, written by scripts/agri/prices.mjs)
+// in three groups since 2020-01 with the 2026 events marked, and urea ÷ maize since 2000-01.
+const prices = { data: null };
+let priceTimer = null;
+const PRICE_FROM = '2020-01';
+const PRICE_GROUPS = {
+  grains: { title: 'Grains', cap: 'US export prices, US$ per tonne, monthly.', ids: ['maize', 'wheat_srw', 'wheat_hrw'], colors: ['#86ebe3', '#cfa6ff', '#8b6bc4'] },
+  oilseeds: { title: 'Oilseeds and products', cap: 'Soybeans, soybean oil and soybean meal, US$ per tonne, monthly.', ids: ['soybeans', 'soy_oil', 'soy_meal'], colors: ['#2f7fe0', '#8fc1f0', '#1f56a0'] },
+  fertiliser: { title: 'Fertiliser', cap: 'Urea (Middle East), DAP (US Gulf) and potash (Brazil), US$ per tonne, monthly.', ids: ['urea', 'dap', 'kcl'], colors: ['#c8459a', '#f0a3d3', '#8e2e6c'] },
+};
+const DASHES = [null, '6 3', '2 3'];
+// events from agri.json (matched by date, so the wording stays in one place) with a short chart label
+const PRICE_EVENTS = [['2026-02-28', 'Hormuz closes'], ['2026-03-04', 'QAFCO shuts'], ['2026-07-03', 'Panama draft cut']];
+const fmtUsd = d3.format(',.0f'), fmtMonth = d3.utcFormat('%b %Y');
+const priceSource = (P) => `World Bank Commodity Markets, Pink Sheet monthly prices (nominal US$): ${P.source}`;
+
+// vertical annotation lines. marks: [{date: Date, label, tip, dotted?, row}], label baselines stack in rows.
+function addMarks(s, x, m, h, marks) {
+  marks.forEach((mk) => {
+    const px = x(mk.date), ty = 11 + mk.row * 12;
+    const g = s.append('g').attr('class', 'mark-g').attr('data-mark', mk.label);
+    g.append('line').attr('x1', px).attr('x2', px).attr('y1', ty + 3).attr('y2', h - m.b)
+      .attr('stroke', mk.dotted ? C.soft : C.choke).attr('stroke-width', 1).attr('stroke-dasharray', mk.dotted ? '1 3' : '4 3').attr('opacity', 0.9);
+    g.append('text').attr('class', 'mark').attr('x', px - 3).attr('y', ty).attr('text-anchor', 'end').text(mk.label);
+  });
+}
+function eventMarks(only) {
+  return PRICE_EVENTS.filter(([, l]) => !only || only.includes(l)).map(([date, label], row) => {
+    const ev = D.events.find((e) => e.date === date);
+    return ev ? { date: parseDay(date), label, tip: ev.title, row } : null;
+  }).filter(Boolean);
+}
+// hover: nearest month under the pointer → tooltip with rows [{name, color, v}]
+function hoverLayer(s, x, m, w, h, months, rowsAt) {
+  const line = s.append('line').attr('y1', m.t).attr('y2', h - m.b).attr('stroke', C.ink).attr('stroke-width', 1).attr('opacity', 0).attr('pointer-events', 'none');
+  s.append('rect').attr('class', 'hit').attr('x', m.l).attr('y', m.t).attr('width', w - m.l - m.r).attr('height', h - m.t - m.b).attr('fill', 'transparent')
+    .on('mousemove', (e) => {
+      const t = x.invert(d3.pointer(e)[0]);
+      const i = d3.bisector((d) => d.date).center(months, t), mo = months[i];
+      line.attr('x1', x(mo.date)).attr('x2', x(mo.date)).attr('opacity', 0.5);
+      showTip(e, `<b>${fmtMonth(mo.date)}</b><br>${rowsAt(mo).join('<br>')}`);
+    })
+    .on('mouseleave', () => { line.attr('opacity', 0); hideTip(); });
+}
+function legend(id, items) {
+  const lg = d3.select(`#ch-${id}`).selectAll('.legend').data([0]).join('div').attr('class', 'legend');
+  lg.lower();
+  lg.selectAll('span').data(items).join('span').html((d) => `<svg width="22" height="8" aria-hidden="true"><line x1="0" x2="22" y1="4" y2="4" stroke="${d.color}" stroke-width="2.5"${d.dash ? ` stroke-dasharray="${d.dash}"` : ''}/></svg>${esc(d.label)}`);
+  d3.select(`#ch-${id} h4`).lower();
+}
+function priceNotes(id, breaks) {
+  d3.select(`#ch-${id}`).selectAll('.flagnote').data(breaks).join('div').attr('class', 'flagnote').text((b) => `† Basis change, ${fmtMonth(parseMonth(b.month))}: ${b.text}`);
+  d3.select(`#ch-${id} .foot`)?.raise();
+}
+
+function priceChart(group) {
+  const g = PRICE_GROUPS[group], P = prices.data, id = `price-${group}`;
+  const ser = g.ids.map((sid, i) => ({ sid, s: P.series[sid], color: g.colors[i], dash: DASHES[i] }));
+  const from = parseMonth(PRICE_FROM), to = parseMonth(P.latest);
+  const pts = ser.map((o) => new Map(o.s.points.filter((p) => p[0] >= PRICE_FROM).map((p) => [p[0], p[1]])));
+  const months = [...new Set(pts.flatMap((mp) => [...mp.keys()]))].sort().map((mo) => ({ month: mo, date: parseMonth(mo) }));
+  const yMax = d3.max(pts.flatMap((mp) => [...mp.values()]));
+  const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [from, to], [0, yMax * 1.05], 'US$/t', fmtUsd, { top: 62, left: 42 });
+  s.attr('role', 'img').attr('aria-label', `${g.title}: monthly prices in US dollars per tonne, ${PRICE_FROM} to ${P.latest}. The same numbers are in the table below.`);
+  const breaks = [...new Map(ser.filter((o) => o.s.break && o.s.break.month > PRICE_FROM).map((o) => [o.s.break.month, o.s.break])).values()];
+  const marks = [...eventMarks(), ...breaks.map((b) => ({ date: parseMonth(b.month), label: 'basis change †', dotted: true, row: 3 }))];
+  addMarks(s, x, m, h, marks);
+  ser.forEach((o, i) => {
+    const mp = pts[i], data = months.filter((d) => mp.has(d.month));
+    s.append('path').attr('class', `line line-${o.sid}`).attr('data-points', data.length).attr('fill', 'none').attr('stroke', o.color).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
+      .attr('stroke-dasharray', o.dash).attr('d', d3.line().x((d) => x(d.date)).y((d) => y(mp.get(d.month)))(data));
+  });
+  hoverLayer(s, x, m, w, h, months, (mo) => ser.map((o, i) => `<span style="color:${o.color}">●</span> ${esc(o.s.label)}: <b>${pts[i].has(mo.month) ? `$${fmtUsd(pts[i].get(mo.month))}` : 'n/a'}</b>`));
+  legend(id, ser.map((o) => ({ label: o.s.label, color: o.color, dash: o.dash })));
+  priceNotes(id, breaks);
+  chartFoot(id, P.asOf, priceSource(P), P.licence);
+  d3.select(`#ch-${id} .foot`).raise();
+  tableView(`#ch-${id}`, [{ caption: `${g.title}, US$ per tonne, nominal (latest month first)`, cols: ['Month', ...ser.map((o) => o.s.label)],
+    rows: [...months].reverse().map((mo) => [mo.month, ...pts.map((mp) => (mp.has(mo.month) ? fmtUsd(mp.get(mo.month)) : null))]) }]);
+}
+
+function affordChart() {
+  const P = prices.data, id = 'afford';
+  const maize = new Map(P.series.maize.points), urea = P.series.urea.points;
+  const rows = urea.filter((p) => maize.has(p[0])).map((p) => ({ month: p[0], date: parseMonth(p[0]), urea: p[1], maize: maize.get(p[0]), r: p[1] / maize.get(p[0]) }));
+  const med = d3.median(rows, (d) => d.r), last = rows.at(-1);
+  d3.select('#cap-afford').text(`Tonnes of maize that buy one tonne of urea (urea price ÷ maize price, both US$ per tonne). Higher means fertiliser is dearer relative to grain. ${fmtMonth(last.date)}: ${last.r.toFixed(2)}; median since ${rows[0].month}: ${med.toFixed(2)}.`);
+  const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [rows[0].date, last.date], [0, d3.max(rows, (d) => d.r) * 1.05], 't maize', d3.format('.1f'), { top: 40, left: 42 });
+  s.attr('role', 'img').attr('aria-label', `Tonnes of maize per tonne of urea, monthly, ${rows[0].month} to ${last.month}. Median ${med.toFixed(2)}, latest ${last.r.toFixed(2)}. The same numbers are in the table below.`);
+  const brk = P.series.urea.break, hormuz = D.events.find((e) => e.date === PRICE_EVENTS[0][0]);
+  addMarks(s, x, m, h, [...(brk ? [{ date: parseMonth(brk.month), label: 'urea basis change †', dotted: true, row: 1 }] : []), ...(hormuz ? [{ date: parseDay(hormuz.date), label: PRICE_EVENTS[0][1], row: 0 }] : [])]);
+  s.append('line').attr('class', 'median').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(med)).attr('y2', y(med)).attr('stroke', C.soft).attr('stroke-width', 1).attr('stroke-dasharray', '5 4');
+  s.append('text').attr('class', 'mark').attr('x', m.l + 4).attr('y', y(med) - 4).text(`median ${med.toFixed(2)}`);
+  s.append('path').attr('class', 'line line-afford').attr('data-points', rows.length).attr('fill', 'none').attr('stroke', COMMODITY.fert.c).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
+    .attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.r))(rows));
+  hoverLayer(s, x, m, w, h, rows, (d) => [`<b>${d.r.toFixed(2)}</b> t maize per t urea`, `urea $${fmtUsd(d.urea)} ÷ maize $${d.maize.toFixed(1)}`]);
+  priceNotes(id, brk ? [brk] : []);
+  chartFoot(id, P.asOf, priceSource(P), P.licence);
+  d3.select(`#ch-${id} .foot`).raise();
+  tableView(`#ch-${id}`, [{ caption: `Urea ÷ maize, ${rows[0].month} to ${last.month} (median ${med.toFixed(2)}; latest month first)`, cols: ['Month', 'Urea (US$/t)', 'Maize (US$/t)', 't maize per t urea'],
+    rows: [...rows].reverse().map((d) => [d.month, fmtUsd(d.urea), d.maize.toFixed(1), d.r.toFixed(2)]) }]);
+}
+
+function renderPrices() {
+  const wrap = d3.select('#price-charts');
+  if (wrap.select('.card').empty()) {
+    for (const [group, g] of Object.entries(PRICE_GROUPS)) {
+      const card = wrap.append('div').attr('class', 'card').attr('id', `card-price-${group}`);
+      card.append('h3').text(g.title);
+      card.append('div').attr('class', 'cap').text(g.cap);
+      chartBlock(card, `price-${group}`, null);
+    }
+    const ac = wrap.append('div').attr('class', 'card').attr('id', 'card-afford');
+    ac.append('h3').text('Fertiliser affordability: urea against maize');
+    ac.append('div').attr('class', 'cap').attr('id', 'cap-afford');
+    chartBlock(ac, 'afford', null);
+  }
+  const ids = [...Object.keys(PRICE_GROUPS).map((g) => `price-${g}`), 'afford'];
+  if (!prices.data) {
+    ids.forEach((id) => { noData(id, 'No data: data/agri/prices.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(id, null, 'World Bank Pink Sheet', ''); });
+    d3.select('#cap-afford').text('Tonnes of maize that buy one tonne of urea.');
+    return;
+  }
+  Object.keys(PRICE_GROUPS).forEach(priceChart);
+  affordChart();
+}
+
 // ------------------------------------------------------------------ print
 // "print briefing": the print stylesheet in agri.html does the layout; this stamps the date and the link.
 window.addEventListener('beforeprint', () => {
@@ -1118,13 +1246,18 @@ window.addEventListener('beforeprint', () => {
 });
 
 // ------------------------------------------------------------------- boot
+// The derived files are written by npm run agri:fetch. A missing or unreadable one leaves its charts saying
+// so (warn, not error: the page still works without it).
+const optionalJson = (file) => d3.json(file).catch((e) => { console.warn(`${file}: file missing or unreadable (${e.message})`); return null; });
 Promise.all([
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json'),
   d3.json('data/agri.json'),
-  d3.json('data/agri/psd.json').catch(() => null),
-  d3.json('data/agri/fert.json').catch(() => null),
-]).then(([world, data, psd, fert]) => {
+  optionalJson('data/agri/psd.json'),
+  optionalJson('data/agri/fert.json'),
+  optionalJson('data/agri/prices.json'),
+]).then(([world, data, psd, fert, pinkSheet]) => {
   D = data;
+  prices.data = pinkSheet;
   who.psd = psd; who.fert = fert; who.year = psd?.years?.at(-1) ?? null;
   HUB = new Map(D.hubs.map((h) => [h.id, h]));
   const titles = D.legs.map(legBaseTitle);
@@ -1143,6 +1276,7 @@ Promise.all([
   d3.select('#upd').text(D.lastUpdated);
   d3.select('#sources').selectAll('li').data(D.sources).join('li').text((d) => d);
   renderWho();
+  renderPrices();
   initSearch();
   syncTabs();
   hashLock = false;
@@ -1151,6 +1285,7 @@ Promise.all([
   window.addEventListener('resize', () => {
     updateScreenScale();
     if (Math.abs(TS - lastTS) > 0.05) { lastTS = TS; buildTexts(); render(); }
+    clearTimeout(priceTimer); priceTimer = setTimeout(renderPrices, 150); // line charts are drawn at pixel width
   });
   // detailed coastline for close zooms, loaded in the background
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')

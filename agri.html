@@ -114,12 +114,17 @@
   .card .cap { font-size: 11.5px; color: var(--ink-soft); margin-bottom: 10px; line-height: 1.45; }
   .card .foot { font-size: 10.5px; color: var(--ink-muted); margin-top: 8px; font-family: Consolas, monospace; line-height: 1.45; }
   .who-lab { font-size: 12px; color: var(--ink-soft); margin-right: 4px; }
-  #who .card { min-width: 0; }
-  #who .card h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
-  #who .chart .flagnote, #who .shares li { font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; margin-top: 6px; }
+  #who .card, #prices .card { min-width: 0; }
+  #who .card h4, #prices .card h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  #who .chart .flagnote, #who .shares li, #prices .chart .flagnote { font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; margin-top: 6px; }
   #who .shares { margin: 10px 0 0; padding-left: 16px; }
-  #who .nodata { color: var(--ink-soft); font-size: 12.5px; }
-  #who .foot a, #who .shares a { color: #8fc1f0; overflow-wrap: anywhere; }
+  #who .nodata, #prices .nodata { color: var(--ink-soft); font-size: 12.5px; }
+  #who .foot a, #who .shares a, #prices .foot a { color: #8fc1f0; overflow-wrap: anywhere; }
+  #prices .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 4px; }
+  #prices .legend svg { vertical-align: middle; margin-right: 4px; }
+  #prices .chart svg { display: block; max-width: 100%; }
+  #prices .chart .hit { cursor: crosshair; }
+  #prices .chart svg text.mark { font-size: 10.5px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
   .hb { display: grid; grid-template-columns: 128px 1fr 92px; gap: 5px 8px; align-items: center; font-size: 12px; }
   .hb .lab { color: var(--ink); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hb .track { position: relative; height: 14px; }
@@ -294,6 +299,12 @@
   <div class="toolbar"><span class="who-lab" id="my-lab">Crop marketing year</span>
     <div class="seg" id="my" role="group" aria-labelledby="my-lab"></div></div>
   <div class="charts" id="who-charts"></div>
+</section>
+
+<section id="prices" aria-labelledby="prices-h">
+  <h2 id="prices-h">Prices and fertiliser affordability</h2>
+  <p class="lead">World Bank "Pink Sheet" monthly prices in nominal US$ per tonne, since January 2020, with the 2026 events marked. Soybeans, soybean oil and meal changed basis in January 2025; urea and potash changed basis earlier (notes under each chart). The last chart divides the urea price by the maize price, back to 2000: how many tonnes of maize it takes to buy one tonne of urea.</p>
+  <div class="charts" id="price-charts"></div>
 </section>
 
 <footer>

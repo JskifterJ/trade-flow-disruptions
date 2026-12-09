@@ -41,6 +41,13 @@
       "rows": 40,
       "licence": "CC BY 4.0 (FAO)",
       "status": "ok"
+    },
+    "worldbank-pinksheet": {
+      "url": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx",
+      "fetchedAt": "2026-12-09T19:33:20.354Z",
+      "rows": 2907,
+      "licence": "CC BY 4.0 (World Bank, Commodity Markets / Pink Sheet)",
+      "status": "ok"
     }
   }
 }

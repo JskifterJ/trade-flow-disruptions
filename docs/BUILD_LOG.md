@@ -135,6 +135,18 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **Sources:** USDA FAS PSD bulk CSVs (CC BY 4.0), FAOSTAT Fertilizers by Product bulk zip (CC BY 4.0), FAO note CD8875EN (CC BY 4.0).
 - **FLAGs:** none. Verified live: world urea exports 51.3 Mt, Gulf share 27.3% urea / 18.4% ammonia, soy exports 186.6 Mt
   (match recon); all 9 fertiliser hub totals in agri.json match fert.json; `flows.mjs`: 64 values, 0 mismatches.
+- **Task 6 (Pink Sheet prices and fertiliser affordability), branch `agri-page`:**
+  - Lib hardening from the Task 5 review: `count`, `asOf` and the output write are inside the flag path; metadata wins
+    over parsed keys; 60 s fetch timeout (`timeoutMs`); atomic `writeDerived` (temp file + rename); a flag keeps the
+    previous `fetchedAt` and records `lastAttempt`; `url` may be an async resolver. New `readXlsx` (zip + XML, ~40 lines,
+    no dependency, so no devDependency added).
+  - `prices.mjs` scrapes the monthly xlsx link from the World Bank commodity-markets page (it changes monthly), reads
+    sheet "Monthly Prices" and writes `data/agri/prices.json` (9 series, 2000-01 to 2026-11, CC BY 4.0). Basis breaks
+    attached: soy complex 2025-01, urea 2022-03, potash 2020-01. Added to `npm run agri:fetch`; `validatePinkSheet`.
+  - Section 3 "Prices and fertiliser affordability": grains, oilseeds, fertiliser since 2020-01 with Hormuz, QAFCO and
+    Panama marks, urea / maize since 2000-01 with long-run median; as-of, hover, table view. Boot now warns
+    ("file missing or unreadable") and the flag-X gloss is gone.
+- **FLAGs:** none. Verified live: latest 2026-11, soybeans 508, maize 211.8, urea 414.4.
 
 ## 2026-11-30 · Weekly refresh
 - **Changed:**

@@ -483,6 +483,36 @@ async function testAgri(vp) {
   await page.locator('#who').screenshot({ path: `${SHOTS}/${tag}-who.png` });
   await page.locator(`#my button[data-y="${psd.years[1]}"]`).click();
 
+  // section 3, "Prices and fertiliser affordability": three monthly groups with event marks, urea ÷ maize since 2000
+  const prices = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/prices.json'), 'utf8'));
+  const priceIds = await page.locator('#prices .chart').evaluateAll((els) => els.map((e) => e.id));
+  check(JSON.stringify(priceIds) === JSON.stringify(['ch-price-grains', 'ch-price-oilseeds', 'ch-price-fertiliser', 'ch-afford']), `${tag}: section 3 charts are ${priceIds}`);
+  for (const id of priceIds) {
+    check(await page.locator(`#${id} .asof`).count() === 1 && /\d{4}-\d\d-\d\d/.test(await page.locator(`#${id} .asof`).innerText()), `${tag}: #${id} lacks an ISO as-of date`);
+    check(await page.locator(`#${id} svg path.line`).count() >= 1, `${tag}: #${id} draws no line`);
+    check(/creativecommons|CC BY 4\.0/.test(await page.locator(`#${id} .foot`).innerText()), `${tag}: #${id} foot lacks the licence`);
+  }
+  for (const id of ['ch-price-grains', 'ch-price-oilseeds', 'ch-price-fertiliser']) {
+    check(await page.locator(`#${id} svg path.line`).count() === 3, `${tag}: #${id} should draw 3 series`);
+    const marks = await page.locator(`#${id} .mark-g`).evaluateAll((els) => els.map((e) => e.dataset.mark));
+    for (const l of ['Hormuz closes', 'QAFCO shuts', 'Panama draft cut']) check(marks.includes(l), `${tag}: #${id} lacks the "${l}" annotation`);
+  }
+  check(await page.locator('#ch-price-oilseeds .mark-g[data-mark^="basis change"]').count() === 1, `${tag}: oilseeds chart lacks the Jan 2025 basis-change mark`);
+  check(/Jan 2025/.test(await page.locator('#ch-price-oilseeds .flagnote').innerText()), `${tag}: oilseeds basis note`);
+  const afford = Number(await page.locator('#ch-afford path.line-afford').getAttribute('data-points'));
+  check(afford > 300, `${tag}: affordability chart has ${afford} points, needs > 300`);
+  check(await page.locator('#ch-afford line.median').count() === 1, `${tag}: affordability chart lacks the median line`);
+  const lastPrice = (id) => prices.series[id].points.at(-1);
+  check(lastPrice('urea')[0] === prices.latest && lastPrice('urea')[1] === 414.4 && lastPrice('maize')[1] === 211.8 && lastPrice('soybeans')[1] === 508, `${tag}: prices.json latest values changed (urea ${lastPrice('urea')}); update this check when the source month moves`);
+  check(await page.locator('#prices details.tview').count() === 4, `${tag}: each of the 4 price cards needs a table view`);
+  await page.locator('#card-afford details.tview summary').click();
+  check((await page.locator('#card-afford table.tv tbody tr').first().innerText()).startsWith(prices.latest), `${tag}: affordability table should start at the latest month`);
+  await page.locator('#ch-price-fertiliser .hit').hover({ position: { x: 200, y: 100 } });
+  check(/\$/.test(await page.locator('#tip').innerText()) && /Urea/.test(await page.locator('#tip').innerText()), `${tag}: hovering the fertiliser chart shows no values`);
+  await page.mouse.move(0, 0);
+  await page.locator('#prices').scrollIntoViewIfNeeded();
+  await page.locator('#prices').screenshot({ path: `${SHOTS}/${tag}-prices.png` });
+
   await page.screenshot({ path: `${SHOTS}/${tag}-full.png`, fullPage: true });
   await noOverflow(page, tag, 'end');
   for (const e of errors) failures.push(`${tag}: ${e}`);

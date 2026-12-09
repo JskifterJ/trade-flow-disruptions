@@ -795,6 +795,32 @@ export function validateFert(D) {
   (D.shares || []).forEach((s, i) => check(isStr(s.label) && isStr(s.text) && /https?:\/\//.test(s.source ?? ''), `${F} shares[${i}]: needs label, text and a source URL`));
   return { year: D.year, asOf: D.asOf };
 }
+export function validatePinkSheet(D) {
+  const F = 'prices.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['latest', 'series']);
+  const isMonth = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m ?? '');
+  check(isMonth(D.latest), `${F}: latest must be YYYY-MM`);
+  const GROUPS = ['grains', 'oilseeds', 'fertiliser'];
+  const ids = Object.keys(D.series || {});
+  for (const g of GROUPS) check(ids.some((id) => D.series[id].group === g), `${F}: no series in group ${g}`);
+  let newest = '';
+  for (const id of ids) {
+    const s = D.series[id], w = `${F} series.${id}`;
+    check(GROUPS.includes(s.group) && isStr(s.label) && s.unit === 'US$/mt', `${w}: needs group (${GROUPS.join('/')}), label and unit "US$/mt"`);
+    const pts = s.points || [];
+    check(pts.length >= 12, `${w}: only ${pts.length} points`);
+    check(pts.every((p, i) => isMonth(p[0]) && isNum(p[1]) && p[1] > 0 && (i === 0 || pts[i - 1][0] < p[0])), `${w}: points must be [YYYY-MM, value > 0], strictly ascending by month`);
+    if (pts.length) newest = pts.at(-1)[0] > newest ? pts.at(-1)[0] : newest;
+    if (s.break) check(isMonth(s.break.month) && isStr(s.break.text) && pts.some((p) => p[0] <= s.break.month) && pts.some((p) => p[0] >= s.break.month), `${w}: break needs a month inside the series and a text`);
+  }
+  check(newest === D.latest, `${F}: latest ${D.latest} is not the newest month in the series (${newest})`);
+  // the affordability chart (urea ÷ maize since 2000-01) needs both series over the same months
+  const months = new Set((D.series?.maize?.points || []).map((p) => p[0]));
+  const both = (D.series?.urea?.points || []).filter((p) => months.has(p[0])).length;
+  check(both > 300, `${F}: urea and maize overlap in only ${both} months, the affordability chart needs more than 300`);
+  return { series: ids.length, latest: D.latest, asOf: D.asOf };
+}
 export function validateManifest(D) {
   const F = 'manifest.json';
   check(D?.sources && typeof D.sources === 'object', `${F}: missing sources`);
@@ -830,6 +856,7 @@ function main() {
   run('agri.json', validateAgri);
   run('agri/psd.json', validatePsd);
   run('agri/fert.json', validateFert);
+  run('agri/prices.json', validatePinkSheet);
   run('agri/manifest.json', validateManifest);
   out.forEach((l) => console.log(l));
   if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { validatePsd, validateFert, validateManifest, collect } from '../validate.mjs';
+import { validatePsd, validateFert, validatePinkSheet, validateManifest, collect } from '../validate.mjs';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
 const errorsOf = (fn, D) => collect(() => fn(D)).errors;
@@ -11,6 +11,7 @@ const errorsOf = (fn, D) => collect(() => fn(D)).errors;
 test('committed psd.json, fert.json and manifest.json validate', () => {
   assert.deepEqual(errorsOf(validatePsd, load('agri/psd.json')), []);
   assert.deepEqual(errorsOf(validateFert, load('agri/fert.json')), []);
+  assert.deepEqual(errorsOf(validatePinkSheet, load('agri/prices.json')), []);
   assert.deepEqual(errorsOf(validateManifest, load('agri/manifest.json')), []);
 });
 
@@ -22,6 +23,13 @@ const cases = [
   ['fert: flag dropped', validateFert, 'agri/fert.json', (D) => { delete D.products.urea.exporters[0].flag; }, 'one-letter FAOSTAT flag'],
   ['fert: share without a source URL', validateFert, 'agri/fert.json', (D) => { D.shares[0].source = 'FAO'; }, 'source URL'],
   ['fert: a product missing', validateFert, 'agri/fert.json', (D) => { delete D.products.dap; }, 'products.dap missing'],
+  ['prices: points out of order', validatePinkSheet, 'agri/prices.json', (D) => { D.series.maize.points.reverse(); }, 'strictly ascending'],
+  ['prices: zero price', validatePinkSheet, 'agri/prices.json', (D) => { D.series.urea.points[3][1] = 0; }, 'value > 0'],
+  ['prices: latest disagrees', validatePinkSheet, 'agri/prices.json', (D) => { D.latest = '2020-01'; }, 'not the newest month'],
+  ['prices: a group missing', validatePinkSheet, 'agri/prices.json', (D) => { for (const id of ['urea', 'dap', 'kcl']) delete D.series[id]; }, 'no series in group fertiliser'],
+  ['prices: too short for the affordability chart', validatePinkSheet, 'agri/prices.json', (D) => { D.series.urea.points = D.series.urea.points.slice(-100); }, 'affordability chart needs more than 300'],
+  ['prices: break outside the series', validatePinkSheet, 'agri/prices.json', (D) => { D.series.urea.break.month = '1990-01'; }, 'break needs a month inside the series'],
+  ['prices: missing licence', validatePinkSheet, 'agri/prices.json', (D) => { delete D.licence; }, 'missing "licence"'],
   ['manifest: flag without reason', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'flag'; delete D.sources.psd.note; }, 'needs its reason'],
   ['manifest: bad status', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'maybe'; }, 'must be "ok" or "flag"'],
 ];

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { fetchOrFlag, updateManifest, appendFlag, writeDerived, readZipEntry, listZip } from './lib.mjs';
+import { fetchOrFlag, updateManifest, appendFlag, writeDerived, readZipEntry, listZip, readXlsx } from './lib.mjs';
 
 function sandbox() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agri-lib-'));
@@ -197,4 +197,136 @@ test('fetchOrFlag with binary:true hands parse the Buffer', async () => {
     const r = await fetchOrFlag(base(s, { binary: true, parse: (buf) => parseRows(readZipEntry(buf, 'a.csv').toString()) }));
     assert.equal(r.rows, 3);
   });
+});
+
+// ---- Task 6 hardening (carried from the Task 5 review)
+test('a throwing count() or asOf() is a FLAG, not an unhandled rejection', async () => {
+  for (const extra of [{ count: () => { throw new Error('count boom'); } }, { asOf: () => { throw new Error('asOf boom'); } }]) {
+    const s = sandbox();
+    await withFetch(() => new Response('a\nb\n'), async (code) => {
+      const r = await fetchOrFlag(base(s, extra));
+      assert.equal(r.status, 'flag');
+      assert.match(r.note, /boom/);
+      assert.equal(code(), 1);
+    });
+    assert.equal(fs.existsSync(s.out), false);
+    assert.equal(JSON.parse(fs.readFileSync(s.manifestPath, 'utf8')).sources.demo.status, 'flag');
+    assert.match(fs.readFileSync(s.log, 'utf8'), /FLAG.*demo.*boom/);
+  }
+});
+
+test('a disk error while writing the output is a FLAG and leaves the old file', async () => {
+  const s = sandbox();
+  fs.writeFileSync(s.out, '{"old":true}\n');
+  const real = fs.renameSync;
+  fs.renameSync = (a, b) => { if (b === s.out) throw new Error('ENOSPC: no space left'); return real(a, b); };
+  try {
+    await withFetch(() => new Response('a\nb\n'), async (code) => {
+      const r = await fetchOrFlag(base(s));
+      assert.equal(r.status, 'flag');
+      assert.match(r.note, /ENOSPC/);
+      assert.equal(code(), 1);
+    });
+  } finally { fs.renameSync = real; }
+  assert.equal(fs.readFileSync(s.out, 'utf8'), '{"old":true}\n');
+  assert.deepEqual(fs.readdirSync(s.dir).filter((f) => f.includes('.tmp')), [], 'no temp file left behind');
+});
+
+test('metadata wins over parsed data with the same key names', async () => {
+  const s = sandbox();
+  await withFetch(() => new Response('a\nb\n'), async () => {
+    await fetchOrFlag(base(s, { parse: () => ({ source: 'evil', licence: 'none', asOf: '1999-01-01', fetchedAt: 'x', rows: [1, 2] }), count: (d) => d.rows.length, asOf: () => '2026-11-01' }));
+  });
+  const j = JSON.parse(fs.readFileSync(s.out, 'utf8'));
+  assert.equal(j.source, 'https://example.test/x.csv');
+  assert.equal(j.licence, 'CC BY 4.0');
+  assert.equal(j.asOf, '2026-11-01');
+  assert.match(j.fetchedAt, /^\d{4}-\d\d-\d\dT/);
+});
+
+test('a hung server is a FLAG after the timeout', async () => {
+  const s = sandbox();
+  // AbortSignal.timeout timers are unref'd (a real socket keeps the loop alive), so hold it open here
+  const hang = (u, o) => new Promise((_, rej) => { const keep = setTimeout(() => {}, 2000); o?.signal?.addEventListener('abort', () => { clearTimeout(keep); rej(o.signal.reason); }); });
+  await withFetch(hang, async (code) => {
+    const r = await fetchOrFlag(base(s, { timeoutMs: 20 }));
+    assert.equal(r.status, 'flag');
+    assert.match(r.note, /timed? ?out|abort/i);
+    assert.equal(code(), 1);
+  });
+});
+
+test('writeDerived is atomic: temp file in the same folder, renamed into place', () => {
+  const s = sandbox();
+  const seen = [];
+  const real = fs.renameSync;
+  fs.renameSync = (a, b) => { seen.push([path.dirname(a), path.dirname(b), fs.existsSync(a)]); return real(a, b); };
+  try { writeDerived(s.out, { a: 1 }); } finally { fs.renameSync = real; }
+  assert.deepEqual(seen, [[s.dir, s.dir, true]]);
+  assert.deepEqual(fs.readdirSync(s.dir).filter((f) => f.includes('.tmp')), []);
+});
+
+test('on a flag the manifest keeps the previous fetchedAt and records lastAttempt', async () => {
+  const s = sandbox();
+  await withFetch(() => new Response('a\nb\n'), () => fetchOrFlag(base(s)));
+  const first = JSON.parse(fs.readFileSync(s.manifestPath, 'utf8')).sources.demo;
+  await new Promise((r) => setTimeout(r, 15));
+  await withFetch(() => new Response('', { status: 500 }), () => fetchOrFlag(base(s)));
+  const m = JSON.parse(fs.readFileSync(s.manifestPath, 'utf8')).sources.demo;
+  assert.equal(m.status, 'flag');
+  assert.equal(m.fetchedAt, first.fetchedAt);
+  assert.ok(m.lastAttempt > first.fetchedAt, 'lastAttempt is the failed attempt time');
+  assert.equal(m.rows, first.rows);
+  await withFetch(() => new Response('a\nb\n'), () => fetchOrFlag(base(s)));
+  assert.equal(JSON.parse(fs.readFileSync(s.manifestPath, 'utf8')).sources.demo.lastAttempt, undefined, 'an ok run clears lastAttempt');
+});
+
+test('url may be an async resolver; a throw in it is a FLAG', async () => {
+  const s = sandbox();
+  await withFetch(() => new Response('a\nb\n'), async () => {
+    const r = await fetchOrFlag(base(s, { url: async () => 'https://example.test/2026-12.csv' }));
+    assert.equal(r.status, 'ok');
+  });
+  assert.equal(JSON.parse(fs.readFileSync(s.out, 'utf8')).source, 'https://example.test/2026-12.csv');
+  const s2 = sandbox();
+  await withFetch(() => new Response('a\nb\n'), async (code) => {
+    const r = await fetchOrFlag(base(s2, { url: async () => { throw new Error('no xlsx link on the page'); } }));
+    assert.equal(r.status, 'flag');
+    assert.match(r.note, /no xlsx link/);
+    assert.equal(code(), 1);
+  });
+  assert.equal(JSON.parse(fs.readFileSync(s2.manifestPath, 'utf8')).sources.demo.status, 'flag');
+});
+
+// ---- xlsx reader: a minimal workbook built in the test
+function makeXlsx() {
+  const sheet = `<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+<row r="1"><c r="A1" t="s"><v>0</v></c></row>
+<row r="3"><c r="A3" s="2"/><c r="B3" t="s"><v>1</v></c><c r="AA3"><v>12.5</v></c><c r="AB3" t="inlineStr"><is><t>inline &amp; ok</t></is></c></row>
+<row r="4" spans="1:2"/>
+<row r="5"><c r="A5" t="s"><v>2</v></c><c r="B5"><v>1e3</v></c></row>
+</sheetData></worksheet>`;
+  return makeZip([
+    { name: 'xl/workbook.xml', data: '<workbook><sheets><sheet name="Other" sheetId="1" r:id="rId1"/><sheet name="Monthly &amp; Prices" sheetId="2" r:id="rId2"/></sheets></workbook>', deflate: true },
+    { name: 'xl/_rels/workbook.xml.rels', data: '<Relationships><Relationship Id="rId1" Type="x" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="x" Target="worksheets/sheet2.xml"/></Relationships>' },
+    { name: 'xl/sharedStrings.xml', data: '<sst><si><t>Title</t></si><si><r><t>Soy</t></r><r><t xml:space="preserve">beans </t></r></si><si><t>2026M11</t></si></sst>', deflate: true },
+    { name: 'xl/worksheets/sheet1.xml', data: '<worksheet><sheetData/></worksheet>' },
+    { name: 'xl/worksheets/sheet2.xml', data: sheet, deflate: true },
+  ]);
+}
+test('readXlsx returns rows as arrays: shared strings, rich text, numbers, inline strings, gaps', () => {
+  const rows = readXlsx(makeXlsx(), 'Monthly & Prices');
+  assert.equal(rows.length, 5);
+  assert.deepEqual(rows[0], ['Title']);
+  assert.equal(rows[1].length, 0);
+  assert.equal(rows[2][1], 'Soybeans ');
+  assert.equal(rows[2][26], 12.5);
+  assert.equal(rows[2][27], 'inline & ok');
+  assert.equal(rows[2][0], undefined);
+  assert.deepEqual(rows[3], []);
+  assert.deepEqual([rows[4][0], rows[4][1]], ['2026M11', 1000]);
+});
+test('readXlsx throws on a missing sheet and on a non-zip', () => {
+  assert.throws(() => readXlsx(makeXlsx(), 'Nope'), /sheet "Nope" not in workbook/);
+  assert.throws(() => readXlsx(Buffer.from('<html/>'), 'x'), /not a zip/i);
 });

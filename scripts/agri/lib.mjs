@@ -17,10 +17,15 @@ export const PATHS = { manifest: path.join(DATA, 'manifest.json'), buildLog: pat
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-// Pretty JSON with a trailing newline; creates the folder.
+// Pretty JSON with a trailing newline; creates the folder. Atomic: written to a temp file in the same
+// folder, then renamed, so a crash or full disk never leaves half a file where the page reads one.
 export function writeDerived(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n');
+    fs.renameSync(tmp, file);
+  } catch (e) { fs.rmSync(tmp, { force: true }); throw e; }
 }
 
 // manifest: {sources: {id: {url, fetchedAt, rows, licence, status: "ok"|"flag", note?}}}
@@ -60,29 +65,36 @@ export function appendFlag(id, reason, file = PATHS.buildLog, date = today()) {
 }
 
 // fetchOrFlag({id, url, licence, parse, out, minRows, binary?, count?, asOf?, manifestPath?, logPath?})
-//   url     one URL or a list; parse gets the body (text, or Buffer if binary) or the list of bodies.
+//   url     one URL or a list, or an (async) function returning either (for a link that changes, such as a
+//           monthly file scraped from an index page; a throw in it is a FLAG). parse gets the body (text, or
+//           Buffer if binary) or the list of bodies.
 //   parse   (body) => data (object, or array). Throw on a changed shape: that is a FLAG.
 //   count   (data) => derived row count for minRows and the manifest; default array length or key count.
 //   asOf    (data) => "YYYY-MM-DD"; default the newest Last-Modified header, else the fetch date.
-// Output file: {source, licence, asOf, fetchedAt, ...data} (an array is stored as `data`).
+// timeoutMs  per-request timeout, default 60 s (a hung server is a FLAG).
+// Output file: {...data, source, licence, asOf, fetchedAt} (an array is stored as `data`); the metadata
+// always wins over parsed keys of the same name.
 // Returns {status: "ok"|"flag", rows, note?}.
-export async function fetchOrFlag({ id, url, licence, parse, out, minRows = 1, binary = false, count, asOf, manifestPath = PATHS.manifest, logPath = PATHS.buildLog }) {
-  const urls = [].concat(url);
-  const source = urls.join(' ; ');
+export async function fetchOrFlag({ id, url, licence, parse, out, minRows = 1, binary = false, count, asOf, timeoutMs = 60_000, manifestPath = PATHS.manifest, logPath = PATHS.buildLog }) {
+  let urls = [], source = typeof url === 'function' ? '(link not resolved)' : [].concat(url).join(' ; ');
   const fetchedAt = new Date().toISOString();
   const flag = (note) => {
     const prev = readManifest(manifestPath).sources[id];
-    updateManifest(id, { url: source, fetchedAt, rows: prev?.rows ?? 0, licence, status: 'flag', note }, manifestPath);
+    // fetchedAt stays the last good fetch; the failed attempt is lastAttempt
+    updateManifest(id, { url: source, fetchedAt: prev?.fetchedAt ?? fetchedAt, lastAttempt: fetchedAt, rows: prev?.rows ?? 0, licence, status: 'flag', note }, manifestPath);
     appendFlag(id, note, logPath);
     console.error(`FLAG ${id}: ${note}${fs.existsSync(out) ? ` (kept ${path.relative(ROOT, out)})` : ''}`);
     process.exitCode = 1;
     return { status: 'flag', rows: 0, note };
   };
+  let multi = Array.isArray(url);
+  try { if (typeof url === 'function') { const r = await url(); multi = Array.isArray(r); urls = [].concat(r); source = urls.join(' ; '); } else urls = [].concat(url); }
+  catch (e) { return flag(`could not find the source link: ${e.message}`); }
   const bodies = [];
   let modified = null;
   for (const u of urls) {
     let res;
-    try { res = await fetch(u); } catch (e) { return flag(`${u}: ${e.message}`); }
+    try { res = await fetch(u, { signal: AbortSignal.timeout(timeoutMs) }); } catch (e) { return flag(`${u}: ${e.message}`); }
     if (!res.ok) return flag(`HTTP ${res.status} for ${u}`);
     const buf = Buffer.from(await res.arrayBuffer());
     if (!buf.length || (!binary && !buf.toString('utf8').trim())) return flag(`empty response from ${u}`);
@@ -90,13 +102,15 @@ export async function fetchOrFlag({ id, url, licence, parse, out, minRows = 1, b
     const lm = Date.parse(res.headers.get('last-modified') ?? '');
     if (!Number.isNaN(lm) && (modified == null || lm > modified)) modified = lm;
   }
-  let data;
-  try { data = parse(Array.isArray(url) ? bodies : bodies[0]); } catch (e) { return flag(`parse failed (source shape changed?): ${e.message}`); }
-  const rows = count ? count(data) : Array.isArray(data) ? data.length : Object.keys(data ?? {}).length;
-  if (!(rows >= minRows)) return flag(`only ${rows} rows parsed, minimum ${minRows} (source shape changed?)`);
-  const asOfDate = asOf?.(data) ?? (modified != null ? new Date(modified).toISOString().slice(0, 10) : today());
-  writeDerived(out, { source, licence, asOf: asOfDate, fetchedAt, ...(Array.isArray(data) ? { data } : data) });
-  updateManifest(id, { url: source, fetchedAt, rows, licence, status: 'ok' }, manifestPath);
+  let data, rows, asOfDate;
+  try {
+    try { data = parse(multi ? bodies : bodies[0]); } catch (e) { return flag(`parse failed (source shape changed?): ${e.message}`); }
+    rows = count ? count(data) : Array.isArray(data) ? data.length : Object.keys(data ?? {}).length;
+    if (!(rows >= minRows)) return flag(`only ${rows} rows parsed, minimum ${minRows} (source shape changed?)`);
+    asOfDate = asOf?.(data) ?? (modified != null ? new Date(modified).toISOString().slice(0, 10) : today());
+    writeDerived(out, { ...(Array.isArray(data) ? { data } : data), source, licence, asOf: asOfDate, fetchedAt });
+    updateManifest(id, { url: source, fetchedAt, rows, licence, status: 'ok' }, manifestPath);
+  } catch (e) { return flag(`${e.message}`); }
   console.log(`ok ${id}: ${rows} rows → ${path.relative(ROOT, out)} (as of ${asOfDate})`);
   return { status: 'ok', rows };
 }
@@ -151,4 +165,44 @@ export function csvLine(line) {
   }
   out.push(cur);
   return out;
+}
+
+// ------------------------------------------------------------------ xlsx (OOXML = zip + XML)
+// readXlsx(buf, sheetName) → rows: any[][] (row r at index r-1, column A at index 0; numbers as numbers,
+// text as strings, empty cells undefined). Enough for plain data sheets; no dates, styles or formulas.
+const XML_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const unxml = (t) => t.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) =>
+  e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : XML_ENT[e] ?? m);
+const textOf = (xml) => unxml([...xml.matchAll(/<t(?:\s[^>]*)?>([^<]*)<\/t>/g)].map((m) => m[1]).join(''));
+const colIndex = (ref) => [...ref].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+export function readXlsx(buf, sheetName) {
+  const wb = readZipEntry(buf, 'xl/workbook.xml').toString('utf8');
+  const sheet = [...wb.matchAll(/<sheet\s([^>]*?)\/>/g)].map((m) => m[1]).find((a) => unxml(/name="([^"]*)"/.exec(a)?.[1] ?? '') === sheetName);
+  if (!sheet) throw new Error(`sheet "${sheetName}" not in workbook`);
+  const rid = /r:id="([^"]*)"/.exec(sheet)?.[1];
+  const rels = readZipEntry(buf, 'xl/_rels/workbook.xml.rels').toString('utf8');
+  const rel = [...rels.matchAll(/<Relationship\s([^>]*?)\/>/g)].map((m) => m[1]).find((a) => a.includes(`Id="${rid}"`));
+  const target = /Target="([^"]*)"/.exec(rel ?? '')?.[1];
+  if (!target) throw new Error(`no worksheet file for sheet "${sheetName}"`);
+  let strings = [];
+  try { strings = [...readZipEntry(buf, 'xl/sharedStrings.xml').toString('utf8').matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => textOf(m[1])); }
+  catch (e) { if (!/not in zip/.test(e.message)) throw e; }
+  const xml = readZipEntry(buf, 'xl/' + target.replace(/^\/?(xl\/)?/, '')).toString('utf8');
+  const rows = [];
+  for (const r of xml.matchAll(/<row\s[^>]*?r="(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+    const row = rows[Number(r[1]) - 1] = [];
+    for (const c of (r[2] ?? '').matchAll(/<c\s+r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      const type = /\bt="(\w+)"/.exec(c[2])?.[1], body = c[3] ?? '';
+      const v = /<v>([^<]*)<\/v>/.exec(body)?.[1];
+      let val;
+      if (type === 'inlineStr') val = textOf(body);
+      else if (v == null) continue;
+      else if (type === 's') val = strings[Number(v)];
+      else if (type === 'str' || type === 'e') val = unxml(v);
+      else if (type === 'b') val = v === '1';
+      else val = Number(v);
+      row[colIndex(c[1])] = val;
+    }
+  }
+  return Array.from(rows, (r) => r ?? []);
 }

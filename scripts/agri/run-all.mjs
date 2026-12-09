@@ -2,8 +2,9 @@
 // code 1) and leaves its previous output in place, so one broken source never stops the others.
 import { run as psd } from './psd.mjs';
 import { run as fert } from './fert.mjs';
+import { run as prices } from './prices.mjs';
 
-const fetchers = { psd, fert };
+const fetchers = { psd, fert, prices };
 for (const [name, run] of Object.entries(fetchers)) {
   console.log(`— ${name}`);
   await run();
