@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateVhi, validateUsdm, validateManifest, validateEoLayers, collect } from '../validate.mjs';
+import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateVhi, validateUsdm, validateManifest, validateEoLayers, validateAnchorage, collect } from '../validate.mjs';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
 const errorsOf = (fn, D) => collect(() => fn(D)).errors;
@@ -157,6 +157,37 @@ for (const [name, mutate, files, expect] of eoCases) {
     const pngs = { ...allPngs(), ...files };
     const dir = eoDir(Object.fromEntries(Object.entries(pngs).filter(([, b]) => b)));
     const errs = eoErrors(D, dir);
+    assert.ok(errs.some((e) => e.includes(expect)), `expected "${expect}" in ${JSON.stringify(errs)}`);
+  });
+}
+
+// Ships at anchor (Task 12): anchorage.json + one quicklook PNG (<= 60 kB) per port
+const anchErrors = (D, dir) => collect(() => validateAnchorage(D, undefined, dir)).errors;
+const anchPngs = (D) => Object.fromEntries(Object.values(D.ports).map((p) => [p.passes.at(-1).quicklook, fakePng(480, 400)]));
+
+test('committed anchorage.json and its quicklooks validate', () => {
+  assert.deepEqual(anchErrors(load('agri/anchorage.json'), fileURLToPath(EO_DIR)), []);
+});
+
+const anchCases = [
+  ['a port missing', (D) => { delete D.ports.santos; }, {}, 'santos: no entry'],
+  ['an unknown port', (D) => { D.ports.odesa = structuredClone(D.ports.santos); }, {}, 'odesa: not an anchorage in agri.json'],
+  ['too few passes', (D) => { D.ports.santos.passes = D.ports.santos.passes.slice(-5); }, {}, '10 or more passes'],
+  ['negative count', (D) => { D.ports.santos.passes[0].count = -1; }, {}, 'count must be an integer >= 0'],
+  ['passes out of order', (D) => { D.ports.santos.passes.reverse(); }, {}, 'oldest first'],
+  ['quicklook not on the latest pass', (D) => { delete D.ports.santos.passes.at(-1).quicklook; }, {}, 'latest pass needs quicklook anchor-santos.png'],
+  ['asOf is not the newest pass', (D) => { D.asOf = '2020-01-01'; }, {}, 'newest pass'],
+  ['credit missing', (D) => { D.credit = 'ESA'; }, {}, 'Contains modified Copernicus Sentinel data'],
+  ['quicklook missing', () => {}, { 'anchor-santos.png': null }, 'anchor-santos.png missing'],
+  ['quicklook over 60 kB', () => {}, { 'anchor-santos.png': fakePng(480, 400, 60_001) }, 'over 60 kB'],
+];
+for (const [name, mutate, files, expect] of anchCases) {
+  test(`anchorage: ${name}`, () => {
+    const D = load('agri/anchorage.json');
+    const pngs = { ...anchPngs(D), ...files };
+    mutate(D);
+    const dir = eoDir(Object.fromEntries(Object.entries(pngs).filter(([, b]) => b)));
+    const errs = anchErrors(D, dir);
     assert.ok(errs.some((e) => e.includes(expect)), `expected "${expect}" in ${JSON.stringify(errs)}`);
   });
 }

@@ -643,6 +643,43 @@ async function testAgri(vp) {
   await page.mouse.move(0, 0);
   await page.locator('#crophealth').scrollIntoViewIfNeeded();
   await page.locator('#crophealth').screenshot({ path: `${SHOTS}/${tag}-crophealth.png` });
+  // ships at anchor (Task 12): five markers with the latest count, a detail with the series (>= 10 passes) and the
+  // quicklook image for each, section 8 with one small chart per port, credit and as-of from the same file
+  const anch = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/anchorage.json'), 'utf8'));
+  check(agri.anchorages.length === 5, `${tag}: agri.json should list 5 anchorages, has ${agri.anchorages.length}`);
+  check(await page.locator('#globe g.anchorages > g').count() === 5, `${tag}: expected 5 anchorage markers, got ${await page.locator('#globe g.anchorages > g').count()}`);
+  const anchTags = await page.locator('#globe g.anchorages > g').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.id, e.querySelector('text.n').textContent])));
+  check(agri.anchorages.every((a) => anchTags[a.id] === String(anch.ports[a.id].passes.at(-1).count)), `${tag}: anchorage markers ${JSON.stringify(anchTags)} disagree with the latest counts in anchorage.json`);
+  check((await page.locator('#legend .anch-legend .asof').innerText()).includes(anch.asOf), `${tag}: the anchorage legend needs the newest pass date as its as-of`);
+  const tabBefore = await page.evaluate(() => state.tab);
+  for (const a of agri.anchorages) {
+    await page.evaluate((id) => { location.hash = `#anchorage=${id}`; }, a.id);
+    await page.waitForTimeout(300);
+    const ps = anch.ports[a.id].passes;
+    check(await page.evaluate(() => state.selected && `${state.selected.kind}:${state.selected.id}`) === `anchorage:${a.id}`, `${tag}: #anchorage=${a.id} did not select it`);
+    const n = Number(await page.locator('#detail #anchor-chart path.anch-line').getAttribute('data-points'));
+    check(n === ps.length && n >= 10, `${tag}: ${a.id} detail plots ${n} passes, anchorage.json has ${ps.length} (need >= 10)`);
+    const img = await page.waitForFunction(() => { const i = document.querySelector('#detail figure.quicklook img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).then(() => true, () => false);
+    check(img && (await page.locator('#detail figure.quicklook img').getAttribute('src')) === `data/agri/eo/${ps.at(-1).quicklook}`, `${tag}: ${a.id} detail has no loaded quicklook image`);
+    const det = await page.locator('#detail').innerText();
+    check(det.includes(ps.at(-1).date) && det.includes(anch.credit) && /every ship type/i.test(det) && /snapshot/i.test(det) && /platforms/i.test(det), `${tag}: ${a.id} detail needs the latest pass date, the Copernicus credit and the caveats`);
+    check(/\d{4}-\d{2}-\d{2}/.test(await page.locator('#detail #anchor-chart .asof').innerText()), `${tag}: ${a.id} chart has no ISO as-of date`);
+  }
+  check(await page.evaluate(() => state.tab) === tabBefore, `${tag}: selecting an anchorage should not change the side-panel tab`);
+  await page.locator('#detail').screenshot({ path: `${SHOTS}/${tag}-anchorage-detail.png` });
+  // section 8
+  check(await page.locator('#anchorage .mini[data-anchorage]').count() === 5, `${tag}: section 8 needs 5 small charts`);
+  for (const a of agri.anchorages) check(Number(await page.locator(`#anchorage .mini[data-anchorage="${a.id}"] path.anch-line`).getAttribute('data-points')) === anch.ports[a.id].passes.length, `${tag}: section 8 chart ${a.id} plots the wrong number of passes`);
+  check((await page.locator('#ch-anchorage .asof').innerText()).includes(anch.asOf) && (await page.locator('#ch-anchorage .foot').innerText()).includes(anch.credit), `${tag}: section 8 footer needs the as-of and the Copernicus credit`);
+  const s8 = await page.locator('#anchorage').innerText();
+  check(/every ship type/i.test(s8) && /every 6 days/.test(s8) && /snapshot/i.test(s8) && /platforms/i.test(s8) && s8.includes(anch.credit), `${tag}: section 8 must state all ship types, the ~6-day revisit, snapshot not queue, platform/coast false positives and the credit`);
+  check(await page.locator('#anchorage details.tview').count() === 1, `${tag}: section 8 needs a table view`);
+  await page.locator('#anchorage .mini[data-anchorage="paranagua"]').click();
+  await page.waitForTimeout(300);
+  check(await page.evaluate(() => state.selected?.id) === 'paranagua', `${tag}: clicking a section 8 chart should select its anchorage`);
+  await page.locator('#anchorage').scrollIntoViewIfNeeded();
+  await page.locator('#anchorage').screenshot({ path: `${SHOTS}/${tag}-anchorage.png` });
+
   // chokepoint detail: sparkline from the same file, plus the 2026 status text
   await page.evaluate(() => { location.hash = '#choke=panama'; });
   await page.waitForTimeout(600);

@@ -131,9 +131,9 @@
   #who .chart .flagnote, #who .shares li, #prices .chart .flagnote, #freight .chart .flagnote, #traffic .chart .flagnote, #rivers .chart .flagnote, #crophealth .chart .flagnote { font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; margin-top: 6px; }
   #who .shares { margin: 10px 0 0; padding-left: 16px; }
   #who .nodata, #prices .nodata, #freight .nodata, #traffic .nodata, #rivers .nodata, #crophealth .nodata { color: var(--ink-soft); font-size: 12.5px; }
-  #who .foot a, #who .shares a, #prices .foot a, #freight .foot a, #traffic .foot a, #rivers .foot a, #crophealth .foot a { color: #8fc1f0; overflow-wrap: anywhere; }
-  #traffic .foot, #rivers .foot, #crophealth .foot { overflow-wrap: anywhere; }
-  #freight .wide, #traffic .wide, #rivers .wide, #crophealth .wide { grid-column: 1 / -1; }
+  #who .foot a, #who .shares a, #prices .foot a, #freight .foot a, #traffic .foot a, #rivers .foot a, #crophealth .foot a, #anchorage .foot a { color: #8fc1f0; overflow-wrap: anywhere; }
+  #traffic .foot, #rivers .foot, #crophealth .foot, #anchorage .foot { overflow-wrap: anywhere; }
+  #freight .wide, #traffic .wide, #rivers .wide, #crophealth .wide, #anchorage .wide { grid-column: 1 / -1; }
   .vhi-legend .vhi-ramp { display: inline-block; width: 90px; height: 9px; vertical-align: middle; margin: 0 5px; border-radius: 2px; }
   .mini-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; }
   .mini { min-width: 0; }
@@ -143,6 +143,11 @@
   .spark { margin-top: 8px; }
   .spark svg { display: block; max-width: 100%; }
   .spark .cap { font-size: 11px; color: var(--ink-soft); line-height: 1.4; margin-top: 3px; }
+  #detail figure.quicklook { margin: 8px 0 0; }
+  #detail figure.quicklook img { display: block; width: 100%; max-width: 400px; height: auto; border-radius: 4px; border: 1px solid var(--panel-border); }
+  #detail figure.quicklook figcaption, #detail .anch-caveat { font-size: 11px; color: var(--ink-soft); line-height: 1.4; margin-top: 4px; }
+  #anchorage .mini { border-radius: 6px; padding: 4px; }
+  #anchorage .mini:hover, #anchorage .mini:focus-visible { background: var(--panel-2); outline: none; }
   #freight .fx-wrap { overflow-x: auto; }
   #freight table.fx { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
   #freight table.fx caption { text-align: left; color: var(--ink-soft); font-size: 11.5px; padding-bottom: 6px; }
@@ -367,6 +372,12 @@
   <h2 id="crophealth-h">Crop health from space and the US Drought Monitor</h2>
   <p class="lead">NOAA's Vegetation Health Index (VHI, 0 to 100, from satellite measurements of how green and how hot the crop land is) averaged over the cropland of each growing region, weekly. Each small chart draws the latest calendar year (blue-grey: the year before) against the mean of the same week in 1982 to 2025 (dashed). NOAA labels the product experimental. The second card is the US Drought Monitor: the share of each Corn Belt state in drought of category D1 (moderate) or worse. It blends satellite data with expert judgement and covers the US only.</p>
   <div class="charts" id="crophealth-charts"></div>
+</section>
+
+<section id="anchorage" aria-labelledby="anchorage-h">
+  <h2 id="anchorage-h">Ships waiting at anchor, counted from radar</h2>
+  <p class="lead">Sentinel-1 is a European radar satellite pair that images day and night. On its images a ship at anchor is a bright point on dark water. For five grain ports (Santos, Paranaguá, the Up-River terminals above Rosario, Novorossiysk and Chornomorsk) we count the bright points inside a fixed anchorage area on every pass, so the line shows how crowded each anchorage was at the moment of each pass. Read it with care: every ship type is counted (container ships, tankers, tugs as well as grain ships); a pass comes only every few days (about every 6 days at Santos, see each chart), so a count is a snapshot, not a queue length or a waiting time; and bright fixed objects such as platforms, or the edge of the coast, can be counted as ships. At Rosario the area is the river itself, and at 10 m a pixel the radar cannot tell a ship at anchor from one moored at a terminal jetty: read it as ships at the up-river terminals.</p>
+  <div class="charts" id="anchorage-charts"></div>
 </section>
 
 <footer>

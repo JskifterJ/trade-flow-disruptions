@@ -976,6 +976,47 @@ export function validateEoLayers(D, dir = path.join(ROOT, 'data/agri/eo')) {
   return { layers: ids.join(', '), dates: ids.map((id) => D[id]?.date).join(', ') };
 }
 
+// Ships at anchor (Task 12, scripts/eo/anchorage.py): {source, licence, credit, asOf, fetchedAt, method,
+// ports: {id: {name, windowDays, params, passes: [{date, count, scene, quicklook?}]}}}. One entry per agri.json
+// anchorage, passes oldest first, the latest with its quicklook data/agri/eo/anchor-<id>.png (a PNG of at most 60 kB).
+const ANCH_MAX_BYTES = 60_000;
+export function validateAnchorage(D, agri = loadJSON('data/agri.json'), dir = path.join(ROOT, 'data/agri/eo')) {
+  const F = 'anchorage.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['credit', 'method', 'ports']);
+  check(/Contains modified Copernicus Sentinel data \d{4}/.test(D.credit ?? ''), `${F}: credit must read "Contains modified Copernicus Sentinel data <year>"`);
+  check(/https?:\/\//.test(D.source ?? ''), `${F}: source needs a URL`);
+  const ids = (agri?.anchorages || []).map((a) => a.id);
+  for (const id of Object.keys(D.ports || {})) check(ids.includes(id), `${F} ${id}: not an anchorage in agri.json`);
+  let newest = '';
+  for (const id of ids) {
+    const p = D.ports?.[id], w = `${F} ${id}`;
+    if (!check(p, `${w}: no entry for this anchorage`)) continue;
+    const ps = p.passes || [];
+    check(ps.length >= 10, `${w}: needs 10 or more passes (has ${ps.length})`);
+    check(Number.isInteger(p.windowDays) && p.windowDays > 0, `${w}: windowDays must be a positive integer`);
+    ps.forEach((x, i) => {
+      check(isDate(x.date), `${w} passes[${i}]: date must be YYYY-MM-DD`);
+      check(Number.isInteger(x.count) && x.count >= 0, `${w} passes[${i}]: count must be an integer >= 0`);
+      check(i === ps.length - 1 || x.quicklook == null, `${w} passes[${i}]: only the latest pass has a quicklook`);
+    });
+    check(ps.every((x, i) => i === 0 || ps[i - 1].date <= x.date), `${w}: passes must be oldest first`);
+    check(new Set(ps.map((x) => x.scene)).size === ps.length, `${w}: a scene is counted twice`);
+    const last = ps.at(-1);
+    if (!last) continue;
+    if (last.date > newest) newest = last.date;
+    const q = `anchor-${id}.png`;
+    if (!check(last.quicklook === q, `${w}: latest pass needs quicklook ${q}`)) continue;
+    const png = path.join(dir, q);
+    if (!check(fs.existsSync(png), `${w}: ${q} missing in data/agri/eo/`)) continue;
+    const buf = fs.readFileSync(png);
+    check(buf.length <= ANCH_MAX_BYTES, `${w}: ${q} is ${buf.length} bytes, over 60 kB`);
+    check(buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47 && buf.toString('latin1', 12, 16) === 'IHDR', `${w}: ${q} is not a PNG`);
+  }
+  check(D.asOf === newest, `${F}: asOf must equal the newest pass (${newest})`);
+  return { ports: Object.keys(D.ports || {}).length, passes: Object.values(D.ports || {}).reduce((n, p) => n + (p.passes?.length || 0), 0), asOf: D.asOf };
+}
+
 // ------------------------------------------------------------ run
 // Only when executed directly, so the unit tests can import validateAgri / agriRouter.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
@@ -1004,6 +1045,7 @@ function main() {
   run('agri/vhi.json', validateVhi);
   run('agri/usdm.json', validateUsdm);
   run('agri/eo/layers.json', validateEoLayers);
+  run('agri/anchorage.json', validateAnchorage);
   run('agri/manifest.json', validateManifest);
   out.forEach((l) => console.log(l));
   if (routerStats) console.log(`router: ${routerStats.ok}/${routerStats.pairs} plant→terminal pairs routable over ${routerStats.nodes} lane nodes`);

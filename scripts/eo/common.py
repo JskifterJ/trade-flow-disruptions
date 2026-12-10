@@ -41,9 +41,10 @@ def now_iso():
     return dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3] + 'Z'
 
 
-def fetch(url, timeout=120):
-    """GET url and return the body as bytes; HTTP errors, network errors and empty bodies raise Flag."""
-    req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+def fetch(url, timeout=120, data=None, headers=None):
+    """GET url (POST when data is given) and return the body as bytes; HTTP errors, network errors and empty bodies
+    raise Flag."""
+    req = urllib.request.Request(url, data=data, headers={'User-Agent': USER_AGENT, **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             body = r.read()

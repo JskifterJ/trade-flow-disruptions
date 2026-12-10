@@ -238,6 +238,39 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
   Mato Grosso 26 % -> 71 %, Goias 21 % -> 33 %, Buenos Aires 93 % -> 93 %, none lower than before. In MODIS 2024 only
   about 10 % of the central Mato Grosso box is cropland, so gaps there are real, and the legend says so. Live run
   2026-12-09: 31,215 cropland cells (MODIS 19,523, SEDAC 27,585); vhi.png 30.9 kB. FLAGs: none.
+- **Task 12 (ships at anchor from Sentinel-1):**
+  - `scripts/eo/anchorage.py` (`npm run agri:eo` runs it after the raster scripts): Copernicus Sentinel-1 GRD (IW, VV)
+    from Microsoft Planetary Computer only. STAC search `POST https://planetarycomputer.microsoft.com/api/stac/v1/search`
+    (collection `sentinel-1-grd`) over each anchorage ring, one scene per pass (platform, orbit direction, date) whose
+    footprint holds the whole ring; anonymous SAS token from `/api/sas/v1/token/sentinel-1-grd`; windowed COG reads of
+    the ring only (pixel <-> lon/lat from the scene GCPs, local affine fit). Last 183 days; a port with fewer than 10
+    passes would get 365 days (none needed it). Counts of already-counted scenes are reused when the parameters are
+    unchanged, so a weekly run reads only new passes. STAC, token or COG failure, or a port with no pass, is a FLAG.
+  - Detection: 5x5 boxcar of VV intensity in dB; a vessel is a connected patch >= 10 dB over the median of the
+    window's open water whose peak is >= 15 dB over it, 15..5000 px, centre inside the ring. Land: Natural Earth 10 m
+    land (public domain, `nvkelso/natural-earth-vector` GeoJSON) clipped per port and committed as
+    `scripts/eo/anchorage_land.geojson`, grown by 300 m. Rosario: NE land covers the Parana, so open water comes from
+    the radar itself (Otsu split, ship-sized holes filled, islands kept as land, 80 m off the banks).
+  - Tuning: the peak >= 15 dB rule was added after Novorossiysk 2026-12-09, where a diffuse bright sea-surface patch
+    (peak +10.5 dB; ships peak +18..46 dB) counted as a ship. Rings were drawn from where detections cluster on
+    wide survey windows: Santos offshore anchorage; Paranagua outer anchorage; Novorossiysk outer roads plus the open
+    mouth of Tsemes Bay (>= 400 m off the shore traced on the radar image; the dense "cluster" at 37.90-37.93 E is the
+    town on the cape that NE 10 m misses, the CPC moorings are left out); Chornomorsk: open Gulf of Odesa clear of the
+    harbours; Rosario: the main channel from Timbues to Puerto General San Martin.
+  - Eye checks (my count on zoomed crops vs algorithm): Santos 2026-12-06 two quadrants 25/25 and 19/19, a third
+    ~11/11 (total 57 after the peak rule); Santos 2026-09-13 (the 183-day maximum, 90) one quadrant ~28-29/29;
+    Paranagua 2026-12-05 two quadrants ~14/15 and ~13/13; Novorossiysk 2026-12-05 4/4, 2026-12-09 2/3 before the peak
+    rule on the first ring (2/2 after it; the widened ring adds one ship in the bay mouth, 3); Chornomorsk 2026-12-02 0/0 and 2026-07-10 (its maximum) 3/3; Rosario 2026-11-24 ~9/9.
+  - Rosario: kept, not dropped: the radar water mask is clean (no land counted), but the ships counted line the west
+    bank, and at 10 m a pixel a ship at anchor there cannot be told from one moored at a terminal jetty. The page says
+    to read it as ships at the up-river terminals. The only track covering it puts a frame edge on Rosario city
+    (about -32.95), so the ring stops at -32.88.
+  - Live run 2026-12-10: 254 passes; Santos 30 (every ~6 days, 53-90 ships), Paranagua 16 (~12 days, 23-53), Rosario
+    16 (~12 days, 3-9), Novorossiysk 99 (~2 days, 0-8), Chornomorsk 93 (~2 days, 0-3); as of 2026-12-09. Quicklooks
+    north-up, 44-60 kB. Licence: Copernicus Sentinel data free, full and open (Delegated Regulation (EU) No 1159/2013,
+    legal notice https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice), credit "Contains
+    modified Copernicus Sentinel data 2026" on the chart, detail panel and in the file.
+- **FLAGs:** none.
 
 ## 2026-11-30 · Weekly refresh
 - **Changed:**

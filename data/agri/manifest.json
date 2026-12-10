@@ -111,6 +111,13 @@
       "rows": 124120,
       "licence": "CC BY 4.0 (Copernicus Emergency Management Service, JRC)",
       "status": "ok"
+    },
+    "sentinel1_anchorage": {
+      "url": "https://planetarycomputer.microsoft.com/api/stac/v1/search ; https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-1-grd",
+      "fetchedAt": "2026-12-10T08:35:54.745Z",
+      "rows": 254,
+      "licence": "Copernicus Sentinel data: free, full and open access (Delegated Regulation (EU) No 1159/2013; legal notice https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice); credit \"Contains modified Copernicus Sentinel data 2026\"; land mask Natural Earth 10 m land, public domain",
+      "status": "ok"
     }
   }
 }

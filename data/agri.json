@@ -2585,7 +2585,13 @@
     {"id": "western-australia", "name": "Western Australia", "country": "Australia", "lat": -31.0, "lon": 117.5, "crops": ["wheat"], "noaa": {"country": "AUS", "provinceId": 11, "province": "Western Australia"}},
     {"id": "saskatchewan", "name": "Saskatchewan", "country": "Canada", "lat": 52.5, "lon": -106.0, "crops": ["wheat"], "noaa": {"country": "CAN", "provinceId": 12, "province": "Saskatchewan"}}
   ],
-  "anchorages": [],
+  "anchorages": [
+    {"id": "santos", "name": "Santos", "lat": -24.18, "lon": -46.29, "aoi": [[-46.42, -24.07], [-46.14, -24.07], [-46.12, -24.3], [-46.46, -24.3], [-46.46, -24.12], [-46.42, -24.07]], "note": "The offshore anchorage south of the bay entrance, where ships wait for a berth at Santos (all cargoes: containers, tankers, bulk)."},
+    {"id": "paranagua", "name": "Paranaguá", "lat": -25.72, "lon": -48.2, "aoi": [[-48.3, -25.58], [-48.04, -25.58], [-48.04, -25.86], [-48.36, -25.86], [-48.36, -25.66], [-48.3, -25.58]], "note": "The outer anchorage off the entrance to Paranaguá Bay, south-east of Ilha do Mel."},
+    {"id": "rosario", "name": "Rosario / Up-River", "lat": -32.79, "lon": -60.7, "aoi": [[-60.7236, -32.7], [-60.7248, -32.72], [-60.7256, -32.74], [-60.724, -32.76], [-60.7167, -32.78], [-60.7083, -32.8], [-60.7009, -32.82], [-60.6957, -32.84], [-60.6917, -32.86], [-60.6853, -32.88], [-60.6779, -32.88], [-60.6643, -32.86], [-60.6531, -32.84], [-60.6617, -32.82], [-60.6801, -32.8], [-60.6883, -32.78], [-60.6903, -32.76], [-60.6961, -32.74], [-60.6927, -32.72], [-60.6987, -32.7], [-60.7236, -32.7]], "note": "The Paraná between Timbúes, San Lorenzo and Puerto General San Martín, upstream of Rosario. Open river water is taken from the radar image itself, so ships at anchor and ships moored off the terminal jetties both count."},
+    {"id": "novorossiysk", "name": "Novorossiysk", "lat": 44.58, "lon": 37.78, "aoi": [[37.68, 44.52], [37.87, 44.52], [37.87, 44.61], [37.89, 44.64], [37.87, 44.665], [37.845, 44.685], [37.825, 44.685], [37.825, 44.665], [37.8, 44.64], [37.68, 44.63], [37.68, 44.52]], "note": "The outer roads and the open mouth of Tsemes Bay, clear of the berths at its head. The CPC oil terminal moorings to the west are left out."},
+    {"id": "chornomorsk", "name": "Chornomorsk", "lat": 46.3, "lon": 30.85, "aoi": [[30.74, 46.2], [30.95, 46.2], [30.95, 46.4], [30.82, 46.4], [30.74, 46.32], [30.74, 46.2]], "note": "Open water in the Gulf of Odesa off Chornomorsk and Odesa, clear of the harbours."}
+  ],
   "events": [
     {
       "date": "2026-01-29",

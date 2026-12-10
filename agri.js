@@ -360,6 +360,81 @@ function regionDetail(el, r) {
   srcLine(el, 'Source: ', `${vhiSourceText()}. ${VHI.data.licence}`);
 }
 
+// ------------------------------------------------------------------ ships at anchor (Task 12)
+// Sentinel-1 radar counts per anchorage (data/agri/anchorage.json, written by scripts/eo/anchorage.py). The globe
+// marker is a dark tag with the latest pass's count; the detail panel has the series and the latest quicklook;
+// section 8 has one small chart per port. Neutral blue-grey: not a commodity, status, event or chokepoint colour.
+const ANCH = { data: null };
+const ANCH_C = '#b8c7d6';
+const anchorOf = (id) => D.anchorages.find((a) => a.id === id);
+const ANCH_CAVEAT = 'Every ship type is counted (bulk carriers, tankers, container ships, tugs), not only grain ships. Each count is one radar snapshot at the moment the satellite passed, not a queue length or a waiting time. Bright fixed objects (platforms, large buoys) and the edge of the coast can be counted as ships, and small boats can be missed.';
+// latest pass, the passes of the 30 days before it and their median, and the median gap between passes
+function anchorStat(id) {
+  const p = ANCH.data?.ports?.[id];
+  if (!p || !p.passes?.length) return null;
+  const last = p.passes.at(-1), t = parseDay(last.date), from = d3.utcDay.offset(t, -30);
+  const prior = p.passes.slice(0, -1).filter((x) => { const d = parseDay(x.date); return d >= from && d <= t; });
+  const days = p.passes.map((x) => parseDay(x.date));
+  const gap = d3.median(days.slice(1).map((d, i) => (d - days[i]) / 864e5).filter((g) => g > 0));
+  return { p, last, prior, med: prior.length ? d3.median(prior, (x) => x.count) : null, gap };
+}
+const fmtCount = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+function anchorTrend(st) {
+  if (st.med == null) return 'no other pass in the 30 days before';
+  const d = st.last.count - st.med;
+  return `${d > 0 ? 'above' : d < 0 ? 'below' : 'level with'} the median of the ${st.prior.length} pass${st.prior.length === 1 ? '' : 'es'} in the 30 days before (${fmtCount(st.med)})`;
+}
+const revisitText = (st) => (st.gap == null ? '' : `one pass every ≈ ${fmtCount(Math.round(st.gap * 2) / 2)} day${st.gap === 1 ? '' : 's'} (median gap)`);
+function anchorTip(a) {
+  const st = anchorStat(a.id);
+  const body = st ? `<b>${st.last.count}</b> ships on the radar pass of ${esc(st.last.date)}<br>${esc(anchorTrend(st))}<br>Sentinel-1, every ship type` : 'No radar counts (see data/agri/manifest.json)';
+  return `<b>${esc(a.name)}</b>: ships at anchor<br>${body}`;
+}
+// count per pass; opts.axes adds scales, a dot per pass and the hover; the mini version is a bare sparkline
+function anchorChart(box, id, { w, h, axes }) {
+  const st = anchorStat(id), ps = st.p.passes.map((x) => ({ ...x, d: parseDay(x.date) }));
+  const m = axes ? { t: 14, r: 10, b: 20, l: 28 } : { t: 4, r: 4, b: 4, l: 4 };
+  const x = d3.scaleUtc().domain(d3.extent(ps, (q) => q.d)).range([m.l, w - m.r]);
+  const y = d3.scaleLinear().domain([0, Math.max(4, d3.max(ps, (q) => q.count))]).nice(4).range([h - m.b, m.t]);
+  const s = d3.select(box).append('svg').attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
+  if (axes) {
+    s.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).attr('stroke', '#1c2733');
+    s.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', m.l - 4).attr('y', (d) => y(d) + 3.5).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', C.soft).text((d) => d);
+    s.append('g').selectAll('text').data(x.ticks(4)).join('text').attr('x', (d) => x(d)).attr('y', h - 6).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', C.soft).text(d3.utcFormat('%b'));
+  }
+  s.append('path').attr('class', 'anch-line').attr('data-points', ps.length).attr('fill', 'none').attr('stroke', ANCH_C).attr('stroke-width', axes ? 1.6 : 1.4)
+    .attr('stroke-linejoin', 'round').attr('d', d3.line().x((q) => x(q.d)).y((q) => y(q.count))(ps));
+  if (axes) s.append('g').selectAll('circle').data(ps).join('circle').attr('cx', (q) => x(q.d)).attr('cy', (q) => y(q.count)).attr('r', 1.8).attr('fill', ANCH_C);
+  s.append('circle').attr('cx', x(ps.at(-1).d)).attr('cy', y(ps.at(-1).count)).attr('r', axes ? 3.2 : 2.4).attr('fill', '#f1f4f7');
+  if (axes) {
+    s.append('rect').attr('class', 'hit').attr('x', 0).attr('y', 0).attr('width', w).attr('height', h).attr('fill', 'transparent')
+      .on('mousemove', (e) => { const q = ps[d3.bisector((v) => v.d).center(ps, x.invert(d3.pointer(e)[0]))]; showTip(e, `<b>${esc(anchorOf(id).name)}, ${esc(q.date)}</b><br>${q.count} ships counted`); })
+      .on('mouseleave', hideTip);
+  }
+  return s;
+}
+const anchSource = () => ANCH.data?.source ?? 'Copernicus Sentinel-1 GRD via Microsoft Planetary Computer, https://planetarycomputer.microsoft.com/dataset/sentinel-1-grd';
+function anchorDetail(el, a) {
+  el.append('h4').text(`${a.name}: ships at anchor (radar)`);
+  el.append('div').style('font-size', '11.5px').text(a.note);
+  const st = anchorStat(a.id);
+  if (!st) { el.append('div').attr('class', 'stat').text('No radar counts: data/agri/anchorage.json is missing or has no entry for this anchorage (see data/agri/manifest.json).'); srcLine(el, 'Source: ', anchSource()); return; }
+  el.append('div').attr('class', 'stat').style('border-color', ANCH_C).html(`<b style="color:${ANCH_C}">${st.last.count} ships</b> on the Sentinel-1 pass of ${esc(st.last.date)}, ${esc(anchorTrend(st))}.`);
+  const box = el.append('div').attr('class', 'spark').attr('id', 'anchor-chart');
+  const w = Math.max(220, Math.min(400, (el.node().clientWidth || 320) - 4));
+  const ps = st.p.passes;
+  anchorChart(box.node(), a.id, { w, h: 130, axes: true }).attr('role', 'img').attr('aria-label', `${a.name}: ships counted on each of ${ps.length} Sentinel-1 passes from ${ps[0].date} to ${st.last.date}; latest ${st.last.count}.`);
+  box.append('div').attr('class', 'cap').html(`Ships counted on each radar pass, ${esc(ps[0].date)} to ${esc(st.last.date)}: ${ps.length} passes, ${esc(revisitText(st))}${st.p.windowDays > ANCH.data.method.windowDays ? ` (window widened to ${st.p.windowDays} days: fewer passes cover this port)` : ''}. <span class="asof">as of ${esc(st.last.date)}</span>`);
+  if (st.last.quicklook) {
+    const fig = el.append('figure').attr('class', 'quicklook');
+    fig.append('img').attr('src', `data/agri/eo/${st.last.quicklook}`)
+      .attr('alt', `Sentinel-1 radar image of the ${a.name} anchorage on ${st.last.date}, north up: ships are bright dots, the ${st.last.count} counted are circled in cyan and the counting area is outlined in amber.`);
+    fig.append('figcaption').html(`Latest pass, ${esc(st.last.date)}, north up: ships are bright, counted ships circled, counting area outlined. ${esc(ANCH.data.credit)}. <span class="asof">as of ${esc(st.last.date)}</span>`);
+  }
+  el.append('div').attr('class', 'cap anch-caveat').text(ANCH_CAVEAT);
+  srcLine(el, 'Source: ', `${anchSource()}. ${ANCH.data.credit}. ${ANCH.data.licence}`);
+}
+
 function drawAssets() {
   const tri = d3.symbol().type(d3.symbolTriangle);
   const sq = d3.symbol().type(d3.symbolSquare);
@@ -380,6 +455,19 @@ function drawAssets() {
     g.append('circle').attr('class', 'm').attr('r', 6).attr('stroke', '#ffffff').attr('stroke-opacity', 0.85).attr('stroke-width', 1.4);
     return g;
   }).each(function (d) { d3.select(this).select('.m').attr('fill', vhiColor(regionStat(d.id)?.delta)); });
+
+  gAnchorages.selectAll('g').data(D.anchorages, (d) => d.id).join((en) => {
+    const g = en.append('g').attr('data-id', (d) => d.id).style('cursor', 'pointer')
+      .on('mousemove', (e, d) => showTip(e, anchorTip(d))).on('mouseleave', hideTip)
+      .on('click', (e, d) => select('anchorage', d.id));
+    g.append('rect').attr('class', 'm').attr('y', -7).attr('height', 14).attr('rx', 3).attr('fill', C.bg).attr('stroke', ANCH_C).attr('stroke-width', 1.2);
+    g.append('text').attr('class', 'n').attr('y', 3.4).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', ANCH_C);
+    return g;
+  }).each(function (d) {
+    const st = anchorStat(d.id), t = st ? String(st.last.count) : '–', w = 9 + 6 * t.length;
+    d3.select(this).select('rect.m').attr('x', -w / 2).attr('width', w);
+    d3.select(this).select('text.n').text(t);
+  });
 
   gChokes.selectAll('g').data(D.chokepoints, (d) => d.id).join((en) => {
     const g = en.append('g').style('cursor', 'pointer')
@@ -416,6 +504,8 @@ function styleAssets() {
   gHubs.selectAll('g').attr('opacity', (d) => (!a || isAct('hub', d.id) || near.has(d.id) ? 1 : 0.35));
   gRegions.selectAll('g').attr('opacity', (d) => (!a || a.kind !== 'region' || isAct('region', d.id) ? 1 : 0.4));
   gRegions.selectAll('circle.m').attr('stroke-width', (d) => (isAct('region', d.id) ? 2.6 : 1.4));
+  gAnchorages.selectAll('g').attr('opacity', (d) => (!a || a.kind !== 'anchorage' || isAct('anchorage', d.id) ? 1 : 0.4));
+  gAnchorages.selectAll('rect.m').attr('stroke-width', (d) => (isAct('anchorage', d.id) ? 2.4 : 1.2));
   gChokes.selectAll('rect').attr('fill', (d) => (isAct('choke', d.id) ? C.choke : C.ocean));
   gEvents.selectAll('g.ev').attr('opacity', (d) => (!a || a.kind !== 'event' || isAct('event', d.idx) ? 1 : 0.4));
 }
@@ -549,6 +639,7 @@ function render() {
   gHubs.selectAll('g').each(place);
   gChokes.selectAll('g').each(place);
   gRegions.selectAll('g').each(place);
+  gAnchorages.selectAll('g').each(place);
   gEvents.selectAll('g.ev').each(place);
   placeTexts();
   scheduleRaster();
@@ -593,7 +684,7 @@ function isShown(kind, id) {
   if (kind === 'leg') return visibleLegs().some((l) => l.id === id);
   if (kind === 'hub') return visibleHubs().some((h) => h.id === id);
   if (kind === 'event') return D.events[id] != null && eventShown(D.events[id]);
-  return kind === 'choke' || kind === 'region';
+  return kind === 'choke' || kind === 'region' || kind === 'anchorage';
 }
 
 function refresh() { styleLegs(); styleAssets(); renderList(); renderDetail(); render(); writeHash(); }
@@ -605,7 +696,7 @@ function select(kind, id, opts = {}) {
   state.selected = same ? null : { kind, id };
   if (state.selected) {
     const tabFor = { leg: 'legs', hub: 'hubs', choke: 'chokes', region: 'regions', event: 'events' }[kind];
-    if (state.tab !== tabFor) { state.tab = tabFor; syncTabs(); }
+    if (tabFor && state.tab !== tabFor) { state.tab = tabFor; syncTabs(); } // anchorages have no tab (Ruling 5)
   }
   // in the baseline view only a selected event has a marker, so redraw the markers
   if (kind === 'event' || wasEvent) drawAssets();
@@ -623,7 +714,7 @@ function select(kind, id, opts = {}) {
     focus = [e.lon, e.lat];
     zoom = Math.max(state.k, 2.2);
   } else {
-    const p = (kind === 'hub' ? D.hubs : kind === 'region' ? D.regions : D.chokepoints).find((x) => x.id === id);
+    const p = (kind === 'hub' ? D.hubs : kind === 'region' ? D.regions : kind === 'anchorage' ? D.anchorages : D.chokepoints).find((x) => x.id === id);
     focus = [p.lon, p.lat];
     zoom = Math.max(state.k, 2.2);
   }
@@ -933,6 +1024,7 @@ function updateScenarioChrome() {
   const rl = L.append('span').attr('class', 'vhi-legend');
   rl.html(`<svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="${vhiColor(0)}" stroke="#fff" stroke-opacity="0.85" stroke-width="1.4"/></svg>crop region, VHI minus its ${VHI.data?.normalYears ?? '1982-2025'} same-week mean: ${signed(-VHI_SPAN)}<i class="vhi-ramp" style="background:linear-gradient(90deg,${vhiColor(-VHI_SPAN)},${vhiColor(0)},${vhiColor(VHI_SPAN)})"></i>${signed(VHI_SPAN)} (grey: no data) <span class="asof">${VHI.data ? `as of ${esc(VHI.data.asOf)}` : 'no data yet'}</span>`);
   rl.attr('title', `Vegetation Health Index (NOAA STAR, cropland mean) minus its mean for the same week in ${VHI.data?.normalYears ?? '1982-2025'}`);
+  L.append('span').attr('class', 'anch-legend').html(`<svg width="22" height="14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" rx="3" fill="${C.bg}" stroke="${ANCH_C}" stroke-width="1.2"/><text x="11" y="10.4" text-anchor="middle" font-size="9" font-weight="700" fill="${ANCH_C}">12</text></svg>ships at anchor on the latest radar pass (Sentinel-1) <span class="asof">${ANCH.data ? `as of ${esc(ANCH.data.asOf)}` : 'no data yet'}</span>`);
   if (!now) return;
   sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${STATUS.halted.c}" stroke-width="3" stroke-dasharray="5,3"/>`, 'halted in 2026');
   sw(`<line x1="1" y1="6" x2="17" y2="6" stroke="${STATUS.disrupted.c}" stroke-width="3"/>`, 'disrupted in 2026');
@@ -1037,7 +1129,7 @@ function renderDetail() {
   const el = d3.select('#detail').html('');
   const a = state.selected;
   if (!a) {
-    el.append('span').attr('class', 'placeholder').text('Select a shipping leg, hub, chokepoint, crop region or 2026 event, in the list, the search box or on the globe, to see its figures, its source and its 2026 status.');
+    el.append('span').attr('class', 'placeholder').text('Select a shipping leg, hub, chokepoint, crop region, anchorage or 2026 event, in the list, the search box or on the globe, to see its figures, its source and its 2026 status.');
     return;
   }
   renderDetailBody(el, a);
@@ -1089,6 +1181,8 @@ function renderDetailBody(el, a) {
     srcLine(el, 'Source: ', e.source);
   } else if (a.kind === 'region') {
     regionDetail(el, regionOf(a.id));
+  } else if (a.kind === 'anchorage') {
+    anchorDetail(el, anchorOf(a.id));
   } else {
     const c = D.chokepoints.find((x) => x.id === a.id), e = chokeExposure(c.id), st = STATUS[c.status2026];
     el.append('h4').text(c.name);
@@ -1219,12 +1313,12 @@ function chokesOn(keys) {
 // #choke=hormuz, #commodity=wheat, #scenario=2026. Ids are slugs; links are
 // matched by slug, so they survive capitalisation and accents. A linked leg or
 // hub that the commodity in the link would hide wins: the filter goes back to All.
-const LINK = { leg: 'leg', hub: 'hub', choke: 'choke', region: 'region' };
+const LINK = { leg: 'leg', hub: 'hub', choke: 'choke', region: 'region', anchorage: 'anchorage' };
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let hashLock = true; // until boot has read the incoming hash
 function fromLink(kind, v) {
   if (v == null) return null;
-  const pool = { leg: D.legs, hub: D.hubs, choke: D.chokepoints, region: D.regions }[kind];
+  const pool = { leg: D.legs, hub: D.hubs, choke: D.chokepoints, region: D.regions, anchorage: D.anchorages }[kind];
   const hit = pool.find((x) => x.id === slug(v));
   return hit ? hit.id : null;
 }
@@ -1902,6 +1996,44 @@ function renderCropHealth() {
   usdmChart();
 }
 
+// ------------------------------------------------------------------ ships at anchor (section 8)
+// the method sentence comes from the parameters stored in the file, so it cannot drift from what was run
+function anchMethod(A) {
+  const P = A.method.params, p = Object.values(P).find((q) => q.water !== 'sar') ?? Object.values(P)[0];
+  const river = Object.entries(P).filter(([, q]) => q.water === 'sar').map(([id, q]) => `${anchorOf(id)?.name ?? id}: open water taken from the radar image itself, ${q.coast_buffer_m} m off the banks`);
+  return `Method: VV radar backscatter smoothed over 5 × 5 pixels of 10 m; a ship is a patch at least ${p.threshold_db} dB brighter than the open water in the image, peaking at least ${p.peak_db} dB brighter, of ${p.min_px} to ${p.max_px} pixels, with its centre inside the anchorage area; land (Natural Earth 10 m land, grown by ${p.coast_buffer_m} m) is left out${river.length ? ` (${river.join('; ')})` : ''}.`;
+}
+// One small chart per anchorage (data/agri/anchorage.json): ships counted on every Sentinel-1 pass of the window.
+function renderAnchorages() {
+  const wrap = d3.select('#anchorage-charts'), id = 'anchorage', A = ANCH.data;
+  if (wrap.select('.card').empty()) {
+    const c = wrap.append('div').attr('class', 'card wide').attr('id', 'card-anchorage');
+    c.append('h3').text('Ships at anchor off five grain ports, counted on Sentinel-1 radar images');
+    c.append('div').attr('class', 'cap').attr('id', 'cap-anchorage');
+    chartBlock(c, id, null);
+  }
+  if (!A) { noData(id, 'No data: data/agri/anchorage.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(id, null, anchSource(), ''); return; }
+  const host = d3.select(`#bars-${id}`).html('').append('div').attr('class', 'mini-grid');
+  const avail = host.node().clientWidth || 600, w = Math.max(200, Math.floor(avail / Math.max(1, Math.floor(avail / 244))) - 14);
+  const have = [];
+  D.anchorages.forEach((a) => {
+    const st = anchorStat(a.id);
+    const m = host.append('div').attr('class', 'mini').attr('data-anchorage', a.id).attr('role', 'button').attr('tabindex', 0)
+      .attr('title', `Open ${a.name} on the globe`).style('cursor', 'pointer').on('click', () => select('anchorage', a.id, { force: true }))
+      .on('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select('anchorage', a.id, { force: true }); } });
+    m.append('h5').text(a.name);
+    if (!st) { m.append('div').attr('class', 'nodata').text('no radar counts (flagged in the build log)'); return; }
+    have.push({ a, st });
+    anchorChart(m.node(), a.id, { w, h: 64, axes: false }).attr('role', 'img').attr('aria-label', `${a.name}: ships counted on ${st.p.passes.length} Sentinel-1 passes since ${st.p.passes[0].date}; latest ${st.last.date}: ${st.last.count}.`);
+    m.append('div').attr('class', 'mini-cap').html(`${esc(st.last.date)}: <b>${st.last.count}</b> ships · ${esc(revisitText(st))}`);
+  });
+  const gaps = have.map(({ a, st }) => `${a.name} ≈ ${fmtCount(Math.round(st.gap * 2) / 2)}`).join(', ');
+  d3.select('#cap-anchorage').html(`Ships counted inside each anchorage area on every Sentinel-1 radar pass of the last ${A.method.windowDays} days; each small chart has its own vertical scale, from zero. Days between passes (median): ${esc(gaps)}. Select a chart to open the port on the globe with the latest radar image. ${esc(ANCH_CAVEAT)} ${esc(anchMethod(A))} <b>${esc(A.credit)}</b>. <span class="asof">as of ${esc(A.asOf)}</span> (newest pass).`);
+  chartFoot(id, A.asOf, A.source, `${A.credit}. ${A.licence}`);
+  tableView(`#ch-${id}`, [{ caption: 'Ships counted per Sentinel-1 pass (latest first)', cols: ['Anchorage', 'Pass date', 'Ships'],
+    rows: have.flatMap(({ a, st }) => st.p.passes.slice().reverse().map((x) => [a.name, x.date, String(x.count)])) }]);
+}
+
 // ------------------------------------------------------------------ print
 // "print briefing": the print stylesheet in agri.html does the layout; this stamps the date and the link.
 window.addEventListener('beforeprint', () => {
@@ -1925,13 +2057,15 @@ Promise.all([
   optionalJson('data/agri/vhi.json'),
   optionalJson('data/agri/usdm.json'),
   optionalJson('data/agri/eo/layers.json'),
-]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData, eoLayers]) => {
+  optionalJson('data/agri/anchorage.json'),
+]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData, eoLayers, anchors]) => {
   D = data;
   prices.data = pinkSheet;
   freight.data = ocean;
   traffic.data = ports; traffic.bsgi = grain;
   rivers.data = rivs;
   VHI.data = vhiData; USDM.data = usdmData;
+  ANCH.data = anchors;
   who.psd = psd; who.fert = fert; who.year = psd?.years?.at(-1) ?? null;
   HUB = new Map(D.hubs.map((h) => [h.id, h]));
   const titles = D.legs.map(legBaseTitle);
@@ -1955,6 +2089,7 @@ Promise.all([
   renderTraffic();
   renderRivers();
   renderCropHealth();
+  renderAnchorages();
   initSearch();
   syncTabs();
   initLayers(eoLayers);
@@ -1964,7 +2099,7 @@ Promise.all([
   window.addEventListener('resize', () => {
     updateScreenScale();
     if (Math.abs(TS - lastTS) > 0.05) { lastTS = TS; buildTexts(); render(); }
-    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); renderRivers(); renderCropHealth(); if (state.selected && state.selected.kind === 'region') renderDetail(); if (state.layer !== 'none') drawRaster(1); }, 150); // line charts are drawn at pixel width
+    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); renderRivers(); renderCropHealth(); renderAnchorages(); if (state.selected && ['region', 'anchorage'].includes(state.selected.kind)) renderDetail(); if (state.layer !== 'none') drawRaster(1); }, 150); // line charts are drawn at pixel width
   });
   // detailed coastline for close zooms, loaded in the background
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')
