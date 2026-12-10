@@ -783,7 +783,8 @@ async function testAgri(vp) {
   const open0 = await voyRow();
   check(open0 && open0.nm > 5000 && open0.days > 10, `${tag}: voyage open route row looks wrong: ${open0?.text}`);
   check(/Panama/.test(open0.via) && /\$[\d,.]+ laden/.test(open0.text), `${tag}: US Gulf → N. China with every passage open should go via Panama and show a toll (${open0.text})`);
-  check(/\$77\.00\/t/.test(open0.text) && !/≈ \$77\.00/.test(open0.text), `${tag}: the sourced US Gulf → N. China rate should show exactly, not as ≈ (${open0.text})`);
+  const gulfRate = agri.voyage.routeRates.find((r) => r.from === 'us-gulf' && r.to === 'china-north').usdPerT.toFixed(2);
+  check(open0.text.includes(`$${gulfRate}/t`) && !open0.text.includes(`≈ $${gulfRate}`), `${tag}: the sourced US Gulf → N. China rate ($${gulfRate} in agri.json) should show exactly, not as ≈ (${open0.text})`);
   check(await page.locator('#voy-in .why').count() >= 5 && /assumption, not sourced/.test(await page.locator('#voy-in').innerText()), `${tag}: voyage inputs should say which defaults are assumptions`);
   await setOpen('panama', false);
   const shut0 = await voyRow();
