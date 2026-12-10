@@ -2326,6 +2326,40 @@ window.addEventListener('beforeprint', () => {
   d3.select('#print-meta').text(`Briefing printed ${new Date().toISOString().slice(0, 10)} from ${location.href} · data as of ${D ? D.lastUpdated : '?'}`);
 });
 
+
+// ------------------------------------------------- sections 1 and 11: chain, calendar, timeline, glossary, units, method
+// Everything here is read from data/agri.json (primer, timeline, sources) and data/agri/manifest.json: nothing is typed in twice.
+function renderPrimer() {
+  const P = D.primer;
+  d3.select('#chain-steps').selectAll('li').data(P.chain).join('li').attr('class', 'chain-step')
+    .html((c) => `<b>${esc(c.step)}</b>${esc(c.text)}`);
+  d3.select('#calendar tbody').selectAll('tr').data(P.calendar).join('tr').html((c) =>
+    `<td><span style="color:${COMMODITY[c.commodity].c}">●</span> ${esc(COMMODITY[c.commodity].label)}</td><td>${esc(c.origin)}</td><td>${esc(c.months)}</td><td>${linkify(c.source)}</td>`);
+  // timeline: oldest first; each date opens the event with the same date (events carry the sources)
+  const rows = D.timeline.map((t, i) => ({ ...t, i })).sort((a, b) => a.date.localeCompare(b.date) || a.i - b.i);
+  d3.select('#timeline').selectAll('li').data(rows).join('li')
+    .attr('class', (t) => (t.date > D.lastUpdated ? 'future' : 'war'))
+    .html((t) => {
+      const ev = D.events.find((e) => e.date === t.date);
+      return `<b>${ev ? `<a href="#event=${esc(ev.id)}">${esc(t.date)}</a>` : esc(t.date)}</b>${esc(t.text)}`;
+    });
+  d3.select('#gloss').selectAll('*').remove();
+  for (const g of P.glossary) { d3.select('#gloss').append('dt').text(g.term); d3.select('#gloss').append('dd').text(g.text); }
+  d3.select('#units tbody').selectAll('tr').data(P.units).join('tr').html((u) =>
+    `<td>${esc(u.from)}</td><td>${esc(u.factor.toLocaleString('en-US', { maximumFractionDigits: 7 }))} ${esc(u.to)}</td><td>${linkify(u.source)}</td>`);
+}
+// Data and method: one row per manifest source id (the fetchers write it), with licence, last fetch and status.
+function renderMethod(manifest) {
+  const tb = d3.select('#method-sources tbody');
+  if (!manifest) { tb.html('<tr><td colspan="4">data/agri/manifest.json is missing or unreadable.</td></tr>'); return; }
+  const ids = Object.keys(manifest.sources);
+  tb.selectAll('tr').data(ids).join('tr').attr('data-src', (id) => id).html((id) => {
+    const m = manifest.sources[id];
+    return `<td>${esc(id)}</td><td>${linkify(m.licence)}<br><span class="cap">${linkify(m.url.split(' ; ')[0])}${m.url.includes(' ; ') ? ' (and more)' : ''}</span></td>` +
+      `<td>${esc((m.fetchedAt || '').slice(0, 10))}</td><td class="${m.status === 'ok' ? '' : 'flag'}">${esc(m.status)}${m.note ? `: ${esc(m.note)}` : ''}</td>`;
+  });
+}
+
 // ------------------------------------------------------------------- boot
 // The derived files are written by npm run agri:fetch. A missing or unreadable one leaves its charts saying
 // so (warn, not error: the page still works without it).
@@ -2344,7 +2378,8 @@ Promise.all([
   optionalJson('data/agri/usdm.json'),
   optionalJson('data/agri/eo/layers.json'),
   optionalJson('data/agri/anchorage.json'),
-]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData, eoLayers, anchors]) => {
+  optionalJson('data/agri/manifest.json'),
+]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData, eoLayers, anchors, manifest]) => {
   D = data;
   prices.data = pinkSheet;
   freight.data = ocean;
@@ -2369,6 +2404,8 @@ Promise.all([
   d3.select('#meta-row').text(`data as of ${D.lastUpdated} · ${D.legs.length} shipping legs · ${D.hubs.length} hubs · ${D.chokepoints.length} chokepoints · ${D.events.length} 2026 events`);
   d3.select('#upd').text(D.lastUpdated);
   d3.select('#sources').selectAll('li').data(D.sources).join('li').text((d) => d);
+  renderPrimer();
+  renderMethod(manifest);
   renderWho();
   renderPrices();
   renderFreight();

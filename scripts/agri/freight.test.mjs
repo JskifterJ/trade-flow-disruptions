@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseGtrOcean, readFixtures } from './freight.mjs';
+import { parseGtrOcean, readFixtures, freightAsOf } from './freight.mjs';
 
 const sample = JSON.parse(fs.readFileSync(new URL('./fixtures/ocean-sample.json', import.meta.url), 'utf8'));
 
@@ -32,4 +32,12 @@ test('readFixtures › the committed GTR table: dated, linked, every row priced'
   assert.match(f.pdf, /^https:\/\/www\.ams\.usda\.gov\/.+\.pdf$/);
   assert.ok(f.rows.length >= 3 && f.source.includes(f.pdf));
   assert.ok(f.rows.every((r) => r.route.includes(' → ') && r.usdPerT > 0 && /^\d{4}-\d\d-\d\d$/.test(r.entry)));
+});
+test('freightAsOf › the newest month in the data, as its first day (not the fetch date)', () => {
+  assert.equal(freightAsOf({ monthly: parseGtrOcean(sample) }), '2026-11-01');
+  assert.equal(freightAsOf({ monthly: { gulf_japan: [['2026-03', 1]], pnw_japan: [['2026-05', 1]] } }), '2026-05-01');
+});
+test('committed freight.json › asOf is the newest monthly data date, not the fetch date', () => {
+  const f = JSON.parse(fs.readFileSync(new URL('../../data/agri/freight.json', import.meta.url), 'utf8'));
+  assert.equal(f.asOf, freightAsOf(f));
 });

@@ -196,6 +196,24 @@
   .keyline i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   .lc svg { display: block; width: 100%; height: auto; overflow: visible; }
 
+  /* chain, calendar and method (sections 1 and 11) */
+  .chain { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: step; }
+  @media (max-width: 1000px) { .chain { grid-template-columns: 1fr; } }
+  .chain .chain-step { counter-increment: step; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 14px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
+  .chain .chain-step b { display: block; color: var(--ink); margin-bottom: 2px; }
+  .chain .chain-step b::before { content: counter(step) ". "; color: var(--ink-muted); }
+  table.sheet { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 1.5; }
+  table.sheet th, table.sheet td { text-align: left; vertical-align: top; padding: 5px 12px 5px 0; border-bottom: 1px solid var(--panel-border); color: var(--ink-soft); overflow-wrap: anywhere; }
+  table.sheet th { color: var(--ink); font-weight: 600; }
+  table.sheet td:first-child { color: var(--ink); }
+  table.sheet .flag { color: #ffb199; font-weight: 600; }
+  .scroll-x { overflow-x: auto; }
+  #units td:first-child { min-width: 120px; }
+  #calendar td:first-child, #units td:nth-child(2), #method-sources td:nth-child(3), #method-sources td:nth-child(4) { white-space: nowrap; }
+  #method h3 { margin: 18px 0 6px; font-size: 14px; }
+  #method ul { margin: 6px 0; padding-left: 18px; font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); overflow-wrap: anywhere; }
+  #method .agent-note { font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; max-width: 90ch; }
+
   .timeline { list-style: none; margin: 0; padding: 0 0 0 4px; border-left: 2px solid var(--panel-border); max-width: 900px; }
   .timeline li { position: relative; padding: 0 0 12px 16px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
   .timeline li::before { content: ""; position: absolute; left: -7px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--leg); }
@@ -371,6 +389,16 @@
   </aside>
 </main>
 
+<section id="chain" aria-labelledby="chain-h">
+  <h2 id="chain-h">The chain: from field to mill</h2>
+  <p class="lead">Grain, oilseeds and fertiliser pass through the same links, and a delay at any one of them (a low river, a closed strait, a full port) shows up as a price or a freight rate further on. The calendar under the chain says when each origin harvests, and so when its ships load.</p>
+  <ol class="chain" id="chain-steps"></ol>
+  <div class="card scroll-x"><h3>Crop calendar</h3>
+    <div class="cap">Only the origins and crops that an official page states are listed; each row names its source.</div>
+    <table class="sheet" id="calendar"><thead><tr><th>Crop</th><th>Origin</th><th>When</th><th>Source</th></tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
 <section id="who" aria-labelledby="who-h">
   <h2 id="who-h">Who exports, who imports</h2>
   <p class="lead">The countries behind the legs on the globe. Crops: USDA's marketing-year balance sheets (exports and imports in the countries' own marketing years; the EU counts extra-EU trade only). Fertiliser: FAOSTAT country totals for 2024, product tonnes. Each chart carries its own as-of date; the table under it has the same numbers.</p>
@@ -429,9 +457,40 @@
   <div class="charts" id="origin-charts"></div>
 </section>
 
-<footer>
-  <b>Data and caveats.</b> Hand-curated content is in <code>data/agri.json</code>; every figure carries its source and licence there and in the detail panel. Each leg says whether its tonnage is exporter- or importer-reported, and ≈ marks an estimate. Paths go through real ports and straits but are illustrative, not AIS tracks. Last updated <span id="upd"></span>.
+<section id="primer" aria-labelledby="primer-h">
+  <h2 id="primer-h">What happened in 2026, glossary and units</h2>
+  <p class="lead">The dated events behind the globe, oldest first. Each date opens the event in the side panel, with its source. Below: the terms the page uses and the unit conversions.</p>
+  <ul class="timeline" id="timeline"></ul>
+  <div class="charts" style="margin-top:16px">
+    <div class="card"><h3>Glossary</h3><dl class="gloss" id="gloss"></dl></div>
+    <div class="card scroll-x"><h3>Units</h3>
+      <table class="sheet" id="units"><thead><tr><th>From</th><th>Tonnes</th><th>Basis</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="method" aria-labelledby="method-h">
+  <h2 id="method-h">Data and method</h2>
+  <p class="lead">Every source the page reads, with the licence it came under and whether its last fetch worked. A source marked <b>flag</b> failed its last fetch (404, empty or a changed shape): its chart keeps the previous data and its own "as of" date, and the reason is in the manifest and the build log. Nothing here is fetched from your browser except the map outline: the pages read committed files under <code>data/</code>, refreshed by <code>npm run agri:fetch</code> and <code>npm run agri:eo</code>.</p>
+  <div class="card scroll-x">
+    <table class="sheet" id="method-sources"><thead><tr><th>Source id</th><th>Licence and terms</th><th>Fetched</th><th>Status</th></tr></thead><tbody></tbody></table>
+  </div>
+  <h3>Credit lines the licences require</h3>
+  <ul id="credits">
+    <li>Ship counts at anchor: <b>Contains modified Copernicus Sentinel data 2026</b> (Sentinel-1 radar, free and open access).</li>
+    <li>Brazilian flows: Comex Stat, Ministry of Development, Industry, Trade and Services (MDIC), licence <b>CC BY-ND 3.0</b>. Figures are shown exactly as returned by the API (one partner, one product, one year), converted only from kilograms to million tonnes; there are no sums or regroupings.</li>
+    <li>Chokepoint traffic: <b>IMF PortWatch</b> (International Monetary Fund and Oxford University), non-commercial use with attribution; weekly means are computed here from the daily series.</li>
+    <li>Crop health: NOAA STAR Vegetation Health Index. NOAA labels these products <b>experimental</b>, not official operational products.</li>
+    <li>Drought: the <b>U.S. Drought Monitor</b> is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the United States Department of Agriculture and the National Oceanic and Atmospheric Administration. Map courtesy of NDMC-UNL.</li>
+    <li>Anomaly maps: Copernicus Emergency Management Service, Global Drought Observatory (JRC), CC BY 4.0.</li>
+  </ul>
+  <h3>Sources of the hand-curated data</h3>
   <ul id="sources"></ul>
+  <p class="agent-note">Built with an AI coding agent (Claude) and checked against the cited sources. Every figure carries its source string with a link; estimates are marked ≈. Open the <a href="https://github.com/JskifterJ/trade-flow-disruptions">source on GitHub</a> to see the fetchers, the tests and the build log.</p>
+</section>
+
+<footer>
+  <b>Data and caveats.</b> Hand-curated content is in <code>data/agri.json</code>; every figure carries its source and licence there and in the detail panel. Each leg says whether its tonnage is exporter- or importer-reported, and ≈ marks an estimate. Paths go through real ports and straits but are illustrative, not AIS tracks. All sources and licences are listed under the Data and method section above. Last updated <span id="upd"></span>.
   <a href="index.html">Back to the energy flows globe</a> · <a href="https://github.com/JskifterJ/trade-flow-disruptions">source on GitHub</a>
 </footer>
 

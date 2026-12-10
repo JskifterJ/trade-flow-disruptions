@@ -43,6 +43,12 @@ export function readFixtures(file = FIXTURES) {
   };
 }
 
+// The newest monthly value across both routes, as the first day of its month ("2026-11-01": the date the source
+// gives that month's row). The page's "as of" names the data's own latest period, never the fetch date.
+export function freightAsOf(d) {
+  return `${Object.values(d.monthly).map((pts) => pts.at(-1)[0]).sort().at(-1)}-01`;
+}
+
 export function run() {
   return fetchOrFlag({
     id: 'usda-gtr-ocean',
@@ -50,6 +56,7 @@ export function run() {
     licence: LICENCE,
     out: path.join(DATA, 'freight.json'),
     minRows: 100, // ~143 months since 2015 x 2 routes
+    asOf: freightAsOf,
     count: (d) => d.monthly.gulf_japan.length + d.monthly.pnw_japan.length,
     parse: (text) => ({ monthly: parseGtrOcean(JSON.parse(text), { from: FROM }), fixtures: readFixtures() }),
   });

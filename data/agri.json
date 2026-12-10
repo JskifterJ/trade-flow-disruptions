@@ -3147,10 +3147,148 @@
     ]
   ],
   "primer": {
-    "chain": [],
-    "calendar": [],
-    "glossary": [],
-    "units": []
+    "chain": [
+      {
+        "step": "Field",
+        "text": "Farmers plant and harvest the crop. Each origin has its own season (calendar below), which decides when its ships load."
+      },
+      {
+        "step": "Elevator",
+        "text": "A grain elevator is a silo that collects the harvest near the farm, dries and grades it and stores it until it is sold."
+      },
+      {
+        "step": "River or rail",
+        "text": "The crop travels to the port by truck, rail or barge. Two river routes are tracked in the Rivers section: the Mississippi to the US Gulf and the Paraná to the terminals around Rosario."
+      },
+      {
+        "step": "Port",
+        "text": "An export terminal loads the grain into the hold of a bulk carrier (a ship built to carry loose cargo such as grain). The anchorage section counts the ships waiting outside five such ports."
+      },
+      {
+        "step": "Ship",
+        "text": "The ship follows the sea lanes drawn on the globe, through the chokepoints (narrow straits and canals) that the Chokepoints section counts. Voyage length and freight rate depend on the route."
+      },
+      {
+        "step": "Crusher, feed mill, flour mill",
+        "text": "At the importing end, soybeans are crushed into meal (animal feed) and oil, corn goes mostly to feed mills and wheat to flour mills. Fertiliser runs the other way: made or mined in a few exporting countries and shipped to farms."
+      }
+    ],
+    "calendar": [
+      {
+        "commodity": "soy",
+        "origin": "Brazil",
+        "months": "Planted from September in Mato Grosso, usually in October elsewhere; harvest from early January to April. Exports were concentrated in April to July; since 2018 Brazilian shipments in September to December have grown.",
+        "source": "USDA ERS, Soybean Production, Marketing Costs, and Export Competitiveness in Brazil and the United States (EIB-262), https://www.ers.usda.gov/sites/default/files/_laserfiche/publications/108176/EIB-262.pdf"
+      },
+      {
+        "commodity": "corn",
+        "origin": "Brazil, second crop (safrinha)",
+        "months": "Planted in January to February after the soybean harvest; harvest begins in June.",
+        "source": "USDA ERS, EIB-262 (citing CONAB 2022), https://www.ers.usda.gov/sites/default/files/_laserfiche/publications/108176/EIB-262.pdf"
+      },
+      {
+        "commodity": "soy",
+        "origin": "United States",
+        "months": "Planted in the spring, harvested in the fall (about six months before Brazil's crop).",
+        "source": "USDA ERS, EIB-262, https://www.ers.usda.gov/sites/default/files/_laserfiche/publications/108176/EIB-262.pdf"
+      },
+      {
+        "commodity": "wheat",
+        "origin": "United States, winter wheat",
+        "months": "Sown in the fall; harvested in the summer.",
+        "source": "USDA ERS, Wheat Sector at a Glance, https://www.ers.usda.gov/topics/crops/wheat/wheat-sector-at-a-glance"
+      },
+      {
+        "commodity": "wheat",
+        "origin": "United States, spring and durum wheat",
+        "months": "Planted from mid-March to early June as soon as soil allows; harvested in late summer or fall.",
+        "source": "USDA ERS, Wheat Sector at a Glance, https://www.ers.usda.gov/topics/crops/wheat/wheat-sector-at-a-glance"
+      }
+    ],
+    "glossary": [
+      {
+        "term": "Marketing year (MY)",
+        "text": "The 12 months that start when a crop is harvested and sold, not the calendar year. A crop's \"2025/26\" is harvested in 2025 (northern hemisphere) or early 2026 (Brazil, Argentina). USDA's balance sheets use each country's own marketing year."
+      },
+      {
+        "term": "Mt",
+        "text": "Million tonnes (metric tonnes of 1,000 kg)."
+      },
+      {
+        "term": "FOB",
+        "text": "Free on board: the price at the export port with the cargo loaded, before freight and insurance."
+      },
+      {
+        "term": "CFR / CIF",
+        "text": "Cost and freight / cost, insurance and freight: the price delivered to the importer's port. CFR minus FOB is roughly the freight."
+      },
+      {
+        "term": "Fixture",
+        "text": "A booked ship charter: one ship, one cargo, one route, one rate. The Freight table lists reported fixtures."
+      },
+      {
+        "term": "Bulk carrier",
+        "text": "A ship with open holds for loose cargo (grain, coal, ore, fertiliser). Handysize, Supramax, Panamax and Capesize are its size classes, in rising order."
+      },
+      {
+        "term": "Crush",
+        "text": "Pressing soybeans into soybean meal (animal feed) and soybean oil."
+      },
+      {
+        "term": "Safrinha",
+        "text": "Portuguese for \"little crop\": Brazil's second corn crop, planted after the early soybean harvest."
+      },
+      {
+        "term": "Chokepoint",
+        "text": "A narrow strait or canal that many ships must pass, so a closure or delay there holds up trade far away."
+      },
+      {
+        "term": "AIS",
+        "text": "Automatic Identification System: the position signal ships broadcast. IMF PortWatch counts transits from it."
+      },
+      {
+        "term": "VHI",
+        "text": "Vegetation Health Index: NOAA's 0 to 100 score for how green and how stressed vegetation is (low means stressed)."
+      },
+      {
+        "term": "D1 (drought)",
+        "text": "Category \"moderate drought\" on the US Drought Monitor; the chart counts the share of a state in D1 or worse."
+      },
+      {
+        "term": "Exporter- or importer-reported",
+        "text": "Each leg on the globe takes its tonnes from one country's customs or statistics: the exporter's shipments or the importer's receipts. The two rarely match exactly, so each leg says which it is."
+      },
+      {
+        "term": "Stage and discharge",
+        "text": "River stage is the water level at a gauge (feet or metres); discharge is the volume of water flowing past (cubic feet per second)."
+      }
+    ],
+    "units": [
+      {
+        "from": "1 bushel of soybeans or wheat",
+        "to": "tonnes",
+        "factor": 0.0272155,
+        "source": "computed here: 1 lb = 0.45359237 kg exactly (international avoirdupois pound); standard bushel weights 60 lb for soybeans and wheat, 56 lb for corn (60 lb = 27.2155 kg; 1 tonne is about 36.74 bushels)"
+      },
+      {
+        "from": "1 bushel of corn",
+        "to": "tonnes",
+        "factor": 0.0254012,
+        "source": "computed here: 1 lb = 0.45359237 kg exactly (international avoirdupois pound); standard bushel weights 60 lb for soybeans and wheat, 56 lb for corn (56 lb = 25.4012 kg; 1 tonne is about 39.37 bushels)"
+      },
+      {
+        "from": "1 short ton (2,000 lb)",
+        "to": "tonnes",
+        "factor": 0.907185,
+        "source": "computed here: 2,000 lb × 0.45359237 kg"
+      },
+      {
+        "from": "1 Mt",
+        "to": "tonnes",
+        "factor": 1000000,
+        "source": "definition: million tonnes"
+      }
+    ]
   },
   "voyage": {
     "defaults": {

@@ -839,6 +839,69 @@ async function testAgri(vp) {
   await ctx.close();
 }
 
+// Task 15: chain + calendar, timeline, primer, data & method (every manifest source with its licence), briefing links, README shots
+async function testAgriDocs(vp) {
+  const agri = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/manifest.json'), 'utf8'));
+  const { page, ctx, errors, tag } = await openPage('agri.html', vp);
+  await agriReady(page); await page.waitForTimeout(1200);
+  const P = agri.primer;
+  check(P.chain.length >= 5 && P.calendar.length >= 4 && P.glossary.length >= 8 && P.units.length >= 3, `${tag}: primer needs chain (>=5), calendar (>=4), glossary (>=8) and units (>=3)`);
+  check(P.calendar.every((c) => /https?:\/\//.test(c.source ?? '')) && P.chain.every((c) => c.text.length > 20), `${tag}: every calendar row needs a source URL`);
+  check(await page.locator('#chain .chain-step').count() === P.chain.length, `${tag}: chain section should show ${P.chain.length} steps`);
+  check(await page.locator('#calendar tbody tr').count() === P.calendar.length && await page.locator('#calendar a[href^="http"]').count() >= P.calendar.length, `${tag}: calendar should list every row with its source link`);
+  check(await page.locator('#timeline li').count() === agri.timeline.length, `${tag}: timeline should list every entry`);
+  check(await page.locator('#timeline li a[href^="#event="]').count() >= agri.timeline.length, `${tag}: each timeline entry should link its event`);
+  check(await page.locator('#gloss dt').count() === P.glossary.length, `${tag}: glossary should list every term`);
+  check(await page.locator('#units tbody tr').count() === P.units.length, `${tag}: units table should list every conversion`);
+  // data & method: every manifest source id with its licence and status, every agri.json source, the required credit lines
+  const ids = Object.keys(manifest.sources);
+  check(await page.locator('#method-sources tbody tr[data-src]').count() === ids.length, `${tag}: method table should have ${ids.length} source rows`);
+  for (const id of ids) {
+    const row = page.locator(`#method-sources tr[data-src="${id}"]`);
+    const t = await row.count() ? await row.innerText() : '';
+    check(t.includes(id) && t.includes(manifest.sources[id].licence.slice(0, 30)) && t.includes(manifest.sources[id].status), `${tag}: method row for "${id}" lacks its id, licence or status`);
+  }
+  const mtxt = await page.locator('#method').count() ? await page.locator('#method').innerText() : '';
+  for (const src of agri.sources) check(mtxt.replace(/\s+/g, ' ').includes(src.replace(/\s+/g, ' ').slice(0, 60)), `${tag}: method section lacks agri.json source "${src.slice(0, 40)}"`);
+  for (const credit of ['Contains modified Copernicus Sentinel data 2026', 'IMF PortWatch', 'U.S. Drought Monitor', 'exactly as', 'experimental', 'CC BY-ND 3.0'])
+    check(mtxt.includes(credit), `${tag}: method section lacks the credit text "${credit}"`);
+  check(/AI coding agent/i.test(await page.locator('#method .agent-note').count() ? await page.locator('#method .agent-note').innerText() : ''), `${tag}: agent-built disclosure missing`);
+  for (const id of ['chain', 'primer', 'method']) await page.locator(`#${id}`).screenshot({ path: `${SHOTS}/${tag}-${id}.png` });
+  await noOverflow(page, tag, 'chain, primer and method sections');
+  for (const e of errors) failures.push(`${tag} docs: ${e}`);
+  await ctx.close();
+
+  if (vp[0] === 'desktop') {
+    // every deep link in docs/AGRI_BRIEFING.md resolves (an unknown value would be dropped from the hash)
+    const brief = fs.readFileSync(path.join(ROOT, 'docs/AGRI_BRIEFING.md'), 'utf8');
+    const bl = [...new Set([...brief.matchAll(/\(\.\.\/agri\.html(#[^)]+)\)/g)].map((m) => m[1]))];
+    check(bl.length >= 5, `AGRI_BRIEFING.md: expected at least 5 deep links into agri.html, found ${bl.length}`);
+    for (const hash of bl) {
+      const o = await openPage('agri.html', vp, hash);
+      await agriReady(o.page); await o.page.waitForTimeout(1300);
+      check((await hashOf(o.page)) === hash, `${o.tag} AGRI_BRIEFING.md link ${hash}: hash rewritten to ${await hashOf(o.page)}`);
+      for (const e of o.errors) failures.push(`${o.tag} briefing link ${hash}: ${e}`);
+      await o.ctx.close();
+    }
+    // README screenshots (npm run shots)
+    const a = await openPage('agri.html', vp, '#scenario=2026&leg=us-china-soy');
+    await agriReady(a.page); await a.page.waitForTimeout(1800);
+    await readmeShot(a.page, 'agri-2026');
+    await a.ctx.close();
+  }
+  const b = await openPage('agri.html', vp, '#commodity=soy');
+  await agriReady(b.page); await b.page.waitForTimeout(1800);
+  await readmeShot(b.page, vp[0] === 'desktop' ? 'agri-desktop' : 'agri-phone');
+  if (vp[0] === 'desktop') {
+    for (const [id, name] of [['crophealth', 'agri-crop-health'], ['voyage', 'agri-voyage'], ['prices', 'agri-prices']]) {
+      await b.page.locator(`#${id}`).scrollIntoViewIfNeeded(); await b.page.waitForTimeout(300);
+      await readmeShot(b.page.locator(`#${id}`), name);
+    }
+  }
+  await b.ctx.close();
+}
+
 // --------------------------------------------- lng.html: links, search, keys, tables, print
 const hashOf = (page) => page.evaluate(() => decodeURIComponent(location.hash));
 const lngReady = (page) => page.waitForFunction(() => /shipping legs/.test(document.querySelector('#meta-row')?.textContent || ''), null, { timeout: 15000 });
@@ -1321,10 +1384,11 @@ try {
   const only = process.env.SMOKE_ONLY;
   for (const vp of VIEWPORTS) {
     if (only === 'agri-ux') { await testAgriUx(vp); continue; }
+    if (only === 'agri-docs') { await testAgriDocs(vp); continue; }
     console.log(`index.html @ ${vp[1]}×${vp[2]}`); await testIndex(vp);
     console.log(`lng.html @ ${vp[1]}×${vp[2]}`); await testLng(vp);
     console.log(`agri.html @ ${vp[1]}×${vp[2]}`); await testAgri(vp);
-    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp); await testAgriUx(vp);
+    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp); await testAgriUx(vp); await testAgriDocs(vp);
   }
 } catch (e) {
   failures.push(`test crashed: ${e.stack || e}`);
