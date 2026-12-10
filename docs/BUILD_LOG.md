@@ -283,6 +283,8 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **FLAG** (not a fetcher) `usda-ipad-crop-calendar`: https://ipad.fas.usda.gov/rssiws/al/crop_calendar/sam.aspx and `nam.aspx` refused the connection from this machine on 2026-12-10 (ECONNREFUSED, curl exit 7), so USDA's own crop-calendar tables could not be read. Dependent work skipped: calendar rows for US corn and for Argentina, Ukraine, Russia, Australia and Canada; the rows that are shown are the ones ERS pages state in words. No alternate endpoint was guessed.
 - **FLAGs:** the `usda-ipad-crop-calendar` line above; no fetcher FLAGs.
 
+- **Final review fixes (agri page):** source links now come from one shared extractor (`agri-links.js`: trailing `:` `.` stripped, balanced parentheses kept) and the smoke test checks every rendered external link against the URLs in the data; anchorage copy says "large ships of every type" (small craft fall under the 15 px minimum); anchorage counts carry a cache key (params, ring, land mask, `METHOD_VERSION`) and are recounted when it changes, `data/agri/anchorage.json` migrated with the current keys; the credit year follows the newest pass; rivers FLAGs a gauge with fewer than 15 band years; the unsourced "collapsed in 2025" clause on the US–China soy leg is dropped; event dates are read from `agri.json` by id.
+
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.

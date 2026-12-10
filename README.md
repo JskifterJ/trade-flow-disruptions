@@ -160,7 +160,7 @@ npm test             # validate, unit tests, browser smoke tests
 
 `npm run agri:fetch` exits 1 when a source 404s, comes back empty or changes shape. That is the **FLAG rule**: the fetcher records `status: "flag"` and the reason in the manifest, appends a FLAG line to `docs/BUILD_LOG.md`, and leaves the previous output file in place, so the page keeps showing the old data with its own as-of date. Nothing is retried against a guessed alternative.
 
-`npm run agri:eo` needs Python 3 with the packages in `scripts/eo/requirements.txt` (numpy, rasterio, Pillow, scipy, pytest). Set up a virtual environment once; the script uses it when present and falls back to `python3`:
+`npm run agri:eo` needs a POSIX shell (Linux, macOS or WSL; the npm script uses shell variables and does not run in Windows cmd or PowerShell) and Python 3 with the packages in `scripts/eo/requirements.txt` (numpy, rasterio, Pillow, scipy, pytest). Set up a virtual environment once; the script uses it when present and falls back to `python3`:
 
 ```
 python3 -m venv scripts/eo/.venv

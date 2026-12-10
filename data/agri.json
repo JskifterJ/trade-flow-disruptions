@@ -1604,7 +1604,7 @@
       "statusSource": "USDA AMS Grain Transportation Report, 1 Oct 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR10012026.pdf ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf",
       "days": "≈ 32–37",
       "days2026": "≈ 47–54",
-      "why": "US soybeans for China, the second-largest soy flow. FAOSTAT gives the US total for all ports; most of it loads in the Gulf and crosses Panama, the rest leaves the Pacific Northwest. US sales to China collapsed in 2025 during the tariff dispute, so the 2024 figure is the last full year.",
+      "why": "US soybeans for China, the second-largest soy flow. FAOSTAT gives the US total for all ports; most of it loads in the Gulf and crosses Panama, the rest leaves the Pacific Northwest. The 2024 figure is the latest full year in the FAOSTAT matrix used here.",
       "source": "FAOSTAT Detailed Trade Matrix, 2024 (FAO, CC BY 4.0), https://www.fao.org/faostat/en/#data/TM (United States exports to China, mainland, soya beans, exporter-reported)"
     },
     {

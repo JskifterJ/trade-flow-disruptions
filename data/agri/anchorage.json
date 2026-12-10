@@ -58,6 +58,7 @@
         "max_px": 5000,
         "coast_buffer_m": 300
       },
+      "cacheKey": "03dd17de11b349c7",
       "passes": [
         {
           "date": "2026-06-15",
@@ -222,6 +223,7 @@
         "max_px": 5000,
         "coast_buffer_m": 300
       },
+      "cacheKey": "2fedcc9f05b05145",
       "passes": [
         {
           "date": "2026-06-13",
@@ -317,6 +319,7 @@
         "coast_buffer_m": 80,
         "water": "sar"
       },
+      "cacheKey": "d0b2d4681e96287b",
       "passes": [
         {
           "date": "2026-06-14",
@@ -411,6 +414,7 @@
         "max_px": 5000,
         "coast_buffer_m": 300
       },
+      "cacheKey": "ff7c32b5b38fdc7c",
       "passes": [
         {
           "date": "2026-06-11",
@@ -920,6 +924,7 @@
         "max_px": 5000,
         "coast_buffer_m": 300
       },
+      "cacheKey": "2e4df3caa25195bb",
       "passes": [
         {
           "date": "2026-06-10",

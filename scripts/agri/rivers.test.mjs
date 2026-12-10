@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseUsgs, parseIna, dayOfYearBand, doyOf, buildGauge, GAUGES } from './rivers.mjs';
+import { parseUsgs, parseIna, dayOfYearBand, doyOf, buildGauge, GAUGES, MIN_BAND_YEARS } from './rivers.mjs';
 
 const fx = (f) => fs.readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
 const STAGE = { site: '07010000', param: '00065', unit: 'ft' }, FLOW = { site: '07032000', param: '00060', unit: 'ft3/s' };
@@ -71,4 +71,10 @@ test('buildGauge › keeps this and last year, band excludes this year', () => {
   assert.deepEqual(g.series.map((p) => p[0].slice(0, 4)), ['2025', '2025', '2026', '2026']);
   assert.equal(g.bandYears, 36); assert.equal(g.band.length, 2);
   assert.equal(g.bandFrom, 1990);
+});
+test('buildGauge › fewer than MIN_BAND_YEARS band years throws (FLAG), a full record passes', () => {
+  const rows = (from, to) => { const r = []; for (let y = from; y <= to; y++) r.push([`${y}-03-01`, y % 10]); return r; };
+  assert.throws(() => buildGauge(GAUGES[0], rows(2023, 2026)), /only 3 band years.*truncated/);
+  assert.throws(() => buildGauge(GAUGES[0], rows(2012, 2026)), /only 14 band years/);
+  assert.equal(buildGauge(GAUGES[0], rows(2011, 2026)).bandYears, MIN_BAND_YEARS);
 });

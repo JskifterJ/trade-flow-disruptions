@@ -68,7 +68,12 @@ const fmtMt = (v) => d3.format(',.1f')(v);
 const legMt = (l) => `${l.estimate ? '≈ ' : ''}${fmtMt(legValue(l))} Mt`;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // source strings carry their URLs inline; render those as links
-const linkify = (t) => esc(t).replace(/https?:\/\/[^\s;,)]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const linkify = (t) => {
+  const raw = String(t);
+  let out = '', at = 0;
+  for (const { url, start, end } of agriUrls(raw)) { out += `${esc(raw.slice(at, start))}<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`; at = end; }
+  return out + esc(raw.slice(at));
+};
 function srcLine(el, label, text) { el.append('span').attr('class', 'src').html(`${esc(label)}${linkify(text)}`); }
 
 let D = null;
@@ -367,7 +372,7 @@ function regionDetail(el, r) {
 const ANCH = { data: null };
 const ANCH_C = '#b8c7d6';
 const anchorOf = (id) => D.anchorages.find((a) => a.id === id);
-const ANCH_CAVEAT = 'Every ship type is counted (bulk carriers, tankers, container ships, tugs), not only grain ships. Each count is one radar snapshot at the moment the satellite passed, not a queue length or a waiting time. Bright fixed objects (platforms, large buoys) and the edge of the coast can be counted as ships, and small boats can be missed.';
+const ANCH_CAVEAT = 'Large ships of every type are counted (bulk carriers, tankers, container ships), not only grain ships. Each count is one radar snapshot at the moment the satellite passed, not a queue length or a waiting time. Bright fixed objects (platforms, large buoys) and the edge of the coast can be counted as ships, and small boats can be missed.';
 // latest pass, the passes of the 30 days before it and their median, and the median gap between passes
 function anchorStat(id) {
   const p = ANCH.data?.ports?.[id];
@@ -1102,7 +1107,7 @@ function renderList() {
       const sub = r.append('div').attr('class', 'sub');
       sub.append('span').attr('class', 'pill').style('color', t.c).style('border-color', t.c).text(t.label);
       // first cited URL as a short link; the full source list is in the detail panel
-      const url = (e.source.match(/https?:\/\/[^\s;,)]+/) || [])[0];
+      const url = (agriUrls(e.source)[0] || {}).url;
       if (url) {
         sub.append('a').attr('class', 'evsrc').attr('href', url).attr('target', '_blank').attr('rel', 'noopener')
           .attr('tabindex', -1).text(new URL(url).hostname.replace(/^www\./, ''))
@@ -1541,8 +1546,8 @@ const PRICE_GROUPS = {
   fertiliser: { title: 'Fertiliser', cap: 'Urea (Middle East), DAP (US Gulf) and potash (Brazil), US$ per tonne, monthly.', ids: ['urea', 'dap', 'kcl'], colors: ['#c8459a', '#f0a3d3', '#8e2e6c'] },
 };
 const DASHES = [null, '6 3', '2 3'];
-// events from agri.json (matched by date, so the wording stays in one place) with a short chart label
-const PRICE_EVENTS = [['2026-02-28', 'Hormuz closes'], ['2026-03-04', 'QAFCO shuts'], ['2026-07-03', 'Panama draft cut']];
+// events from agri.json (matched by slug id; the date and wording stay in one place) with a short chart label
+const PRICE_EVENTS = [['strait-of-hormuz-closes', 'Hormuz closes'], ['qafco-urea-complex-at-mesaieed-shuts', 'QAFCO shuts'], ['panama-cuts-the-neopanamax-draft', 'Panama draft cut']];
 const fmtUsd = d3.format(',.0f'), fmtMonth = d3.utcFormat('%b %Y');
 const priceSource = (P) => `World Bank Commodity Markets, Pink Sheet monthly prices (nominal US$): ${P.source}`;
 
@@ -1557,9 +1562,9 @@ function addMarks(s, x, m, h, marks) {
   });
 }
 function eventMarks(only) {
-  return PRICE_EVENTS.filter(([, l]) => !only || only.includes(l)).map(([date, label], row) => {
-    const ev = D.events.find((e) => e.date === date);
-    return ev ? { date: parseDay(date), label, tip: ev.title, row } : null;
+  return PRICE_EVENTS.filter(([, l]) => !only || only.includes(l)).map(([id, label], row) => {
+    const ev = D.events.find((e) => e.id === id);
+    return ev ? { date: parseDay(ev.date), label, tip: ev.title, row } : null;
   }).filter(Boolean);
 }
 // hover: nearest month under the pointer → tooltip with rows [{name, color, v}]
@@ -1620,7 +1625,7 @@ function affordChart() {
   d3.select('#cap-afford').text(`Tonnes of maize that buy one tonne of urea (urea price ÷ maize price, both US$ per tonne). Higher means fertiliser is dearer relative to grain. ${fmtMonth(last.date)}: ${last.r.toFixed(2)}; median since ${rows[0].month}: ${med.toFixed(2)}.`);
   const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [rows[0].date, last.date], [0, d3.max(rows, (d) => d.r) * 1.05], 't maize', d3.format('.1f'), { top: 40, left: 42 });
   s.attr('role', 'img').attr('aria-label', `Tonnes of maize per tonne of urea, monthly, ${rows[0].month} to ${last.month}. Median ${med.toFixed(2)}, latest ${last.r.toFixed(2)}. The same numbers are in the table below.`);
-  const brk = P.series.urea.break, hormuz = D.events.find((e) => e.date === PRICE_EVENTS[0][0]);
+  const brk = P.series.urea.break, hormuz = D.events.find((e) => e.id === PRICE_EVENTS[0][0]);
   addMarks(s, x, m, h, [...(brk ? [{ date: parseMonth(brk.month), label: 'urea basis change †', dotted: true, row: 1 }] : []), ...(hormuz ? [{ date: parseDay(hormuz.date), label: PRICE_EVENTS[0][1], row: 0 }] : [])]);
   s.append('line').attr('class', 'median').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(med)).attr('y2', y(med)).attr('stroke', C.soft).attr('stroke-width', 1).attr('stroke-dasharray', '5 4');
   { // put the label where the line is farthest from the median, on the side away from it
@@ -1769,7 +1774,7 @@ function chokeStats(id) {
   return { ser, base, now, pct: base >= 1 ? Math.round((100 * now) / base) : null, from: last4[0].date, to: last4.at(-1).date };
 }
 const statsText = (st) => `latest 4 weeks ${fmt1(st.now)} a day against ${fmt1(st.base)} in 2023${st.pct == null ? '' : ` (${st.pct}% of 2023)`}`;
-const HORMUZ_EVENT = '2026-02-28';
+const hormuzDate = () => D.events.find((e) => e.id === 'strait-of-hormuz-closes').date; // from agri.json, not hard-coded
 
 // a bare line (no axes) with its 2023 mean dashed; returns the scales for the caller's hover layer
 function miniLine(sel, st, { w, h, event }) {
@@ -1795,7 +1800,7 @@ function chokeSpark(el, id) {
   const st = chokeStats(id);
   if (!st) { box.append('div').attr('class', 'cap').text(traffic.data ? 'No PortWatch traffic series for this chokepoint (see data/agri/manifest.json and the build log).' : 'No traffic data: data/agri/chokepoints.json is missing or unreadable.'); return; }
   const w = Math.max(200, Math.min(380, (el.node().clientWidth || 300) - 4));
-  miniLine(box.node(), st, { w, h: 56, event: id === 'hormuz' ? parseDay(HORMUZ_EVENT) : null })
+  miniLine(box.node(), st, { w, h: 56, event: id === 'hormuz' ? parseDay(hormuzDate()) : null })
     .attr('role', 'img').attr('aria-label', `Weekly dry-bulk transits a day at ${chokeName(id)}, ${st.ser[0].week} to ${st.ser.at(-1).week}: ${statsText(st)}.`);
   box.append('div').attr('class', 'cap').html(`Dry-bulk ships a day through ${esc(chokeName(id))}, weekly means since ${esc(st.ser[0].week)}: ${esc(statsText(st))}. Dashed line: 2023 mean${id === 'hormuz' ? '; dotted line: 28 Feb 2026' : ''}. <span class="asof">as of ${esc(traffic.data.asOf)}</span> · Source: IMF PortWatch (non-commercial use).`);
 }
@@ -1809,12 +1814,12 @@ function chokeMultiples() {
   have.forEach(({ c, st }) => {
     const m = host.append('div').attr('class', 'mini').attr('data-choke', c.id);
     m.append('h5').text(c.name);
-    miniLine(m.node(), st, { w, h: 60, event: parseDay(HORMUZ_EVENT) })
+    miniLine(m.node(), st, { w, h: 60, event: parseDay(hormuzDate()) })
       .attr('role', 'img').attr('aria-label', `${c.name}: weekly dry-bulk transits a day since ${st.ser[0].week}; ${statsText(st)}.`);
     m.append('div').attr('class', 'mini-cap').text(statsText(st));
   });
   missing.forEach(({ c }) => host.append('div').attr('class', 'mini nodata').text(`${c.name}: no PortWatch series (flagged in the build log).`));
-  d3.select('#cap-choke-traffic').text(`Dry-bulk ships per day, weekly means from the first week of 2023. Dashed line: the chokepoint's own 2023 mean. Dotted amber line: ${fmtDay(parseDay(HORMUZ_EVENT))}, when the Strait of Hormuz closed. Each chart has its own vertical scale, from zero.`);
+  d3.select('#cap-choke-traffic').text(`Dry-bulk ships per day, weekly means from the first week of 2023. Dashed line: the chokepoint's own 2023 mean. Dotted amber line: ${fmtDay(parseDay(hormuzDate()))}, when the Strait of Hormuz closed. Each chart has its own vertical scale, from zero.`);
   chartFoot(id, T.asOf, PW_SOURCE(T), T.licence);
   const byWeek = have.map((r) => new Map(r.st.ser.map((d) => [d.week, d.v])));
   tableView(`#ch-${id}`, [{ caption: 'Dry-bulk ships a day, weekly mean, complete weeks (latest week first)', cols: ['Week starting', ...have.map((r) => r.c.name)],
@@ -2251,7 +2256,7 @@ function originFreight() {
   const stat = (r) => r.chokes.filter((c) => c !== 'panama').map((c) => `${chokeName(c)}: ${D.chokepoints.find((x) => x.id === c).status2026} in 2026`).join('; ');
   const alt = (r, label) => `${label} +${fmtInt(r.nm - us.open.nm)} nm (+${((r.nm - us.open.nm) / (24 * sp)).toFixed(1)} days)${stat(r) ? ` [${esc(stat(r))}]` : ''}`;
   d3.select('#cap-origin-snap').html(
-    `Snapshot, latest week. Freight rates are USDA's reported fixtures (entry dates ${esc(d3.min(D.voyage.routeRates, (r) => r.date))} to ${esc(d3.max(D.voyage.routeRates, (r) => r.date))}; the GTR gives Brazil and the Pacific Northwest only as country-level routes, shown with ≈). Distance and days come from the globe's sea lanes at ${sp} kn. ` +
+    `Latest reported fixtures. Freight rates are USDA's reported fixtures (entry dates ${esc(d3.min(D.voyage.routeRates, (r) => r.date))} to ${esc(d3.max(D.voyage.routeRates, (r) => r.date))}; the GTR gives Brazil and the Pacific Northwest only as country-level routes, shown with ≈). Distance and days come from the globe's sea lanes at ${sp} kn. ` +
     (us.viaPanama && us.shut && cape ? `If the Panama Canal were closed the US Gulf run to northern China would be longer either way: ${alt(us.shut, `via ${esc(viaText(us.shut))}`)}, or ${alt(cape, 'round the Cape of Good Hope')}. ` : '') +
     `<b>FOB prices are not compared.</b> Daily FOB soybean quotes for Brazil and the US Gulf come from licensed providers whose terms bar republishing, and no open series with a licence that allows it exists, so this card sets side by side only what separates the two origins on the way to China: freight, the canal toll or the longer voyage, and China's tariff. It is not a delivered-price comparison. The monthly freight series are in section 4.`);
   chartFoot('origin-snap', D.voyage.routeRates.reduce((a, r) => (r.date > a ? r.date : a), ''), ORIGIN_SRC(), 'US federal work (public domain); ACP figures cited, not copied');
@@ -2387,6 +2392,8 @@ Promise.all([
   rivers.data = rivs;
   VHI.data = vhiData; USDM.data = usdmData;
   ANCH.data = anchors;
+  // the credit line's year comes from the data (the newest pass), set into the Data and method credit list
+  if (anchors?.credit) d3.select('#credit-anchorage').text(anchors.credit);
   who.psd = psd; who.fert = fert; who.year = psd?.years?.at(-1) ?? null;
   HUB = new Map(D.hubs.map((h) => [h.id, h]));
   const titles = D.legs.map(legBaseTitle);

@@ -205,3 +205,40 @@ def test_peak_contrast_drops_a_diffuse_bright_patch_but_keeps_ships():
     vv[150:190, 100:160] *= 4  # +12 dB, diffuse
     assert anchorage.count_vessels(vv, land, threshold_db=10, min_px=15) >= 2
     assert len(anchorage.detect(vv, land, threshold_db=10, min_px=15, peak_db=15)) == 1
+
+
+# ------------------------------------------------------------------ cache key
+RING = [[0.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]
+
+
+def old_port(key):
+    return {'cacheKey': key, 'passes': [{'date': '2026-01-01', 'count': 7, 'scene': 'S1A'}, {'date': '2026-01-07', 'count': 9, 'scene': 'S1B'}]}
+
+
+def test_same_cache_key_reuses_the_stored_counts():
+    prm = anchorage.params_for('santos')
+    key = anchorage.cache_key(prm, RING, b'land')
+    assert anchorage.cache_key(prm, [list(p) for p in RING], b'land') == key
+    assert anchorage.cached_counts(old_port(key), key) == {'S1A': 7, 'S1B': 9}
+
+
+def test_a_changed_ring_land_mask_params_or_method_version_recomputes(monkeypatch):
+    prm = anchorage.params_for('santos')
+    key = anchorage.cache_key(prm, RING, b'land')
+    moved = [[x + 0.001, y] for x, y in RING]
+    assert anchorage.cached_counts(old_port(key), anchorage.cache_key(prm, moved, b'land')) == {}
+    assert anchorage.cached_counts(old_port(key), anchorage.cache_key(prm, RING, b'land2')) == {}
+    assert anchorage.cached_counts(old_port(key), anchorage.cache_key({**prm, 'min_px': 20}, RING, b'land')) == {}
+    monkeypatch.setattr(anchorage, 'METHOD_VERSION', anchorage.METHOD_VERSION + 1)
+    assert anchorage.cached_counts(old_port(key), anchorage.cache_key(prm, RING, b'land')) == {}
+
+
+def test_an_entry_without_a_cache_key_is_not_reused():
+    assert anchorage.cached_counts({'passes': [{'date': 'd', 'count': 1, 'scene': 'S'}]}, 'k') == {}
+    assert anchorage.cached_counts(None, 'k') == {}
+
+
+def test_credit_year_follows_the_newest_pass():
+    assert anchorage.credit_for('2026-12-01') == 'Contains modified Copernicus Sentinel data 2026'
+    assert anchorage.credit_for('2027-01-03') == 'Contains modified Copernicus Sentinel data 2027'
+    assert 'Sentinel data 2027"' in anchorage.licence_for(anchorage.credit_for('2027-01-03'))

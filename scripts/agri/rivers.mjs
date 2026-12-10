@@ -90,10 +90,16 @@ export function dayOfYearBand(series, { from = 1990, exclude = null, minYears = 
     .map(([k, vs]) => { const s = vs.sort((a, b) => a - b); return [k, r3(quantile(s, 0.1)), r3(quantile(s, 0.5)), r3(quantile(s, 0.9))]; });
 }
 
-export function buildGauge(g, full) {
+// A truncated response (a dropped 'startDT', a short page) would otherwise yield a thin, misleading band: fewer
+// than this many band years is a FLAG. Chosen from the current record lengths (36, 17 and 36 years; Memphis flow
+// starts in 2008), so 15 passes today's data and fails any response cut to a few years.
+export const MIN_BAND_YEARS = 15;
+
+export function buildGauge(g, full, { minYears = MIN_BAND_YEARS } = {}) {
   if (!full.length) throw new Error(`${g.id}: no values`);
   const last = full.at(-1)[0], year = Number(last.slice(0, 4));
   const years = new Set(full.filter((p) => Number(p[0].slice(0, 4)) !== year).map((p) => p[0].slice(0, 4)));
+  if (years.size < minYears) throw new Error(`${g.id}: only ${years.size} band years of data, expected at least ${minYears} (truncated response?)`);
   return {
     name: g.name, unit: g.unit, last, year, source: g.page, licence: g.licence,
     bandFrom: Number(full[0][0].slice(0, 4)), bandYears: years.size,

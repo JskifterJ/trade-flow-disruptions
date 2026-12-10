@@ -662,7 +662,7 @@ async function testAgri(vp) {
     const img = await page.waitForFunction(() => { const i = document.querySelector('#detail figure.quicklook img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).then(() => true, () => false);
     check(img && (await page.locator('#detail figure.quicklook img').getAttribute('src')) === `data/agri/eo/${ps.at(-1).quicklook}`, `${tag}: ${a.id} detail has no loaded quicklook image`);
     const det = await page.locator('#detail').innerText();
-    check(det.includes(ps.at(-1).date) && det.includes(anch.credit) && /every ship type/i.test(det) && /snapshot/i.test(det) && /platforms/i.test(det), `${tag}: ${a.id} detail needs the latest pass date, the Copernicus credit and the caveats`);
+    check(det.includes(ps.at(-1).date) && det.includes(anch.credit) && /ships of every type/i.test(det) && /snapshot/i.test(det) && /platforms/i.test(det), `${tag}: ${a.id} detail needs the latest pass date, the Copernicus credit and the caveats`);
     check(/\d{4}-\d{2}-\d{2}/.test(await page.locator('#detail #anchor-chart .asof').innerText()), `${tag}: ${a.id} chart has no ISO as-of date`);
   }
   check(await page.evaluate(() => state.tab) === tabBefore, `${tag}: selecting an anchorage should not change the side-panel tab`);
@@ -672,7 +672,7 @@ async function testAgri(vp) {
   for (const a of agri.anchorages) check(Number(await page.locator(`#anchorage .mini[data-anchorage="${a.id}"] path.anch-line`).getAttribute('data-points')) === anch.ports[a.id].passes.length, `${tag}: section 8 chart ${a.id} plots the wrong number of passes`);
   check((await page.locator('#ch-anchorage .asof').innerText()).includes(anch.asOf) && (await page.locator('#ch-anchorage .foot').innerText()).includes(anch.credit), `${tag}: section 8 footer needs the as-of and the Copernicus credit`);
   const s8 = await page.locator('#anchorage').innerText();
-  check(/every ship type/i.test(s8) && /every 6 days/.test(s8) && /snapshot/i.test(s8) && /platforms/i.test(s8) && s8.includes(anch.credit), `${tag}: section 8 must state all ship types, the ~6-day revisit, snapshot not queue, platform/coast false positives and the credit`);
+  check(/ships of every type/i.test(s8) && /every 6 days/.test(s8) && /snapshot/i.test(s8) && /platforms/i.test(s8) && s8.includes(anch.credit), `${tag}: section 8 must state all ship types, the ~6-day revisit, snapshot not queue, platform/coast false positives and the credit`);
   check(await page.locator('#anchorage details.tview').count() === 1, `${tag}: section 8 needs a table view`);
   await page.locator('#anchorage .mini[data-anchorage="paranagua"]').click();
   await page.waitForTimeout(300);
@@ -864,8 +864,23 @@ async function testAgriDocs(vp) {
   }
   const mtxt = await page.locator('#method').count() ? await page.locator('#method').innerText() : '';
   for (const src of agri.sources) check(mtxt.replace(/\s+/g, ' ').includes(src.replace(/\s+/g, ' ').slice(0, 60)), `${tag}: method section lacks agri.json source "${src.slice(0, 40)}"`);
-  for (const credit of ['Contains modified Copernicus Sentinel data 2026', 'IMF PortWatch', 'U.S. Drought Monitor', 'exactly as', 'experimental', 'CC BY-ND 3.0'])
+  for (const credit of [JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/anchorage.json'), 'utf8')).credit, 'IMF PortWatch', 'U.S. Drought Monitor', 'exactly as', 'experimental', 'CC BY-ND 3.0'])
     check(mtxt.includes(credit), `${tag}: method section lacks the credit text "${credit}"`);
+  // every rendered external link equals a URL that is literally in the data (agri.json, data/agri/*.json incl. the manifest) or in agri.html
+  {
+    await import('../agri-links.js');
+    const known = new Set();
+    const walk = (v) => { if (typeof v === 'string') globalThis.agriUrls(v).forEach((u) => known.add(u.url)); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+    walk(agri);
+    for (const f of fs.readdirSync(path.join(ROOT, 'data/agri')).filter((n) => n.endsWith('.json'))) walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri', f), 'utf8')));
+    for (const m of fs.readFileSync(path.join(ROOT, 'agri.html'), 'utf8').matchAll(/href="(https?:[^"]+)"/g)) known.add(m[1]);
+    // page constants in agri.js that cite a source's base URL (the data files carry the full query URL)
+    for (const m of fs.readFileSync(path.join(ROOT, 'agri.js'), 'utf8').matchAll(/https?:\/\/[^\s'"`;,)]+/g)) known.add(m[0]);
+    const hrefs = await page.locator('a[href^="http"]').evaluateAll((as) => as.map((x) => x.getAttribute('href')));
+    check(hrefs.length > 50, `${tag}: expected many external links on the page, found ${hrefs.length}`);
+    const bad = [...new Set(hrefs.filter((h) => !known.has(h)))];
+    check(bad.length === 0, `${tag}: rendered links that are not a URL in the data: ${bad.slice(0, 5).join(' | ')}`);
+  }
   check(/AI coding agent/i.test(await page.locator('#method .agent-note').count() ? await page.locator('#method .agent-note').innerText() : ''), `${tag}: agent-built disclosure missing`);
   for (const id of ['chain', 'primer', 'method']) await page.locator(`#${id}`).screenshot({ path: `${SHOTS}/${tag}-${id}.png` });
   await noOverflow(page, tag, 'chain, primer and method sections');

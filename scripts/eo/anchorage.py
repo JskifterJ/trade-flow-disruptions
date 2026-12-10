@@ -13,9 +13,9 @@ Source: Copernicus Sentinel-1 GRD (IW mode, VV) from Microsoft Planetary Compute
    min_px..max_px pixels are vessels. Land (Natural Earth 10 m land, clipped per port and committed as
    scripts/eo/anchorage_land.geojson, grown by coast_buffer_m) and GRD no-data are excluded; a vessel counts if its
    centre is inside the anchorage ring.
-Counts are every ship type (bulkers, tankers, container ships, tugs), one snapshot per pass: not a queue length.
-Licence: Copernicus Sentinel data are free, full and open (Delegated Regulation (EU) No 1159/2013, legal notice in LICENCE); credit
-"Contains modified Copernicus Sentinel data 2026". Natural Earth: public domain.
+Counts are large ships of every type (bulkers, tankers, container ships), one snapshot per pass: not a queue length.
+Licence: Copernicus Sentinel data are free, full and open (Delegated Regulation (EU) No 1159/2013, legal notice in licence_for()); credit
+"Contains modified Copernicus Sentinel data <year of the newest pass>". Natural Earth: public domain.
 FLAG rule as in common.py: any source failure (STAC, token, COG read, a port with no passes) leaves the old outputs,
 marks the manifest entry "flag", appends a FLAG line to docs/BUILD_LOG.md and exits 1.
 
@@ -23,6 +23,7 @@ Usage: python scripts/eo/anchorage.py            # refresh counts and quicklooks
        python scripts/eo/anchorage.py --land     # rebuild anchorage_land.geojson from Natural Earth (one-off)
 """
 import datetime as dt
+import hashlib
 import io
 import json
 import math
@@ -52,10 +53,34 @@ MAX_PX = 5000
 # Detection parameters, tuned by eye on each port's quicklooks (docs/BUILD_LOG.md, Task 12 entry).
 DEFAULT = {'threshold_db': 10.0, 'peak_db': 15.0, 'min_px': 15, 'max_px': MAX_PX, 'coast_buffer_m': 300}
 PORT_PARAMS = {'rosario': {'water': 'sar', 'coast_buffer_m': 80}}
-CREDIT = 'Contains modified Copernicus Sentinel data 2026'
-LICENCE = ('Copernicus Sentinel data: free, full and open access (Delegated Regulation (EU) No 1159/2013; legal notice '
-           'https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice); '
-           f'credit "{CREDIT}"; land mask Natural Earth 10 m land, public domain')
+# Bump when the detection or masking code changes in a way that alters counts: it invalidates every cached count.
+METHOD_VERSION = 1
+
+
+def credit_for(date):
+    """The Copernicus credit line; the year is that of the newest pass ("YYYY-MM-DD" or a year)."""
+    return f'Contains modified Copernicus Sentinel data {str(date)[:4]}'
+
+
+def licence_for(credit):
+    return ('Copernicus Sentinel data: free, full and open access (Delegated Regulation (EU) No 1159/2013; legal notice '
+            'https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice); '
+            f'credit "{credit}"; land mask Natural Earth 10 m land, public domain')
+
+
+def cache_key(prm, ring, land_bytes):
+    """Identity of everything a stored count depends on: parameters, anchorage ring, land-mask file, detection code."""
+    h = hashlib.sha256()
+    h.update(json.dumps([METHOD_VERSION, prm, ring], sort_keys=True, separators=(',', ':')).encode())
+    h.update(hashlib.sha256(land_bytes).digest())
+    return h.hexdigest()[:16]
+
+
+def cached_counts(old_port, key):
+    """Stored {scene id: count} of a port, only when it was counted under the same cache key; else nothing is reused."""
+    if (old_port or {}).get('cacheKey') != key:
+        return {}
+    return {p['scene']: p['count'] for p in old_port.get('passes', []) if 'scene' in p}
 SOURCE = (f'Copernicus Sentinel-1 GRD (IW, VV) via Microsoft Planetary Computer {COLLECTION} ; '
           'land mask: Natural Earth 10 m land https://www.naturalearthdata.com')
 METHOD = ('Bright radar targets on open water inside each anchorage ring: 5x5 boxcar despeckle of VV intensity, '
@@ -374,6 +399,7 @@ def anchorages():
 def build(prev, today=None, log=print):
     today = today or dt.date.today()
     land = load_land()
+    land_bytes = LAND_FILE.read_bytes()
     tok = token()
     prev_ports = (prev or {}).get('ports', {})
     out, quicklooks, urls = {}, {}, [STAC, TOKEN]
@@ -386,9 +412,9 @@ def build(prev, today=None, log=print):
             scenes = pick_scenes(stac_search(ring, (today - dt.timedelta(days=days)).isoformat(), today.isoformat()), ring)
         if not scenes:
             raise Flag(f'{pid}: no Sentinel-1 IW scene covers the whole anchorage ring in {days} days')
-        # reuse counts of scenes already counted with the same parameters (no re-read)
-        old = prev_ports.get(pid, {})
-        cache = {p['scene']: p['count'] for p in old.get('passes', []) if 'scene' in p} if old.get('params') == prm else {}
+        # reuse counts of scenes already counted under the same cache key (params, ring, land mask, code); else recount all
+        key = cache_key(prm, ring, land_bytes)
+        cache = cached_counts(prev_ports.get(pid), key)
         passes = []
         for i, sc in enumerate(scenes):
             latest = i == len(scenes) - 1
@@ -404,7 +430,7 @@ def build(prev, today=None, log=print):
                 entry['quicklook'] = f'anchor-{pid}.png'
             passes.append(entry)
             log(f"  {pid} {sc['date']} {sc['id']}: {len(pts)} vessels (window {vv.shape[1]}x{vv.shape[0]})")
-        out[pid] = {'name': a['name'], 'windowDays': days, 'params': prm, 'passes': passes}
+        out[pid] = {'name': a['name'], 'windowDays': days, 'params': prm, 'cacheKey': key, 'passes': passes}
         log(f'{pid}: {len(passes)} passes in {days} days, latest {passes[-1]["date"]} = {passes[-1]["count"]}')
     return {'ports': out, 'quicklooks': quicklooks, 'url': f'{STAC} ; {TOKEN}'}
 
@@ -433,12 +459,14 @@ def run(build_fn=build, paths=None, date=None):
                 raise Flag(f'{name} is {len(data)} bytes, over {QUICKLOOK_MAX}')
         for name, data in res['quicklooks'].items():
             common._atomic_write(Path(paths['eo']) / name, data)
-        doc = {'source': SOURCE, 'licence': LICENCE, 'credit': CREDIT, 'asOf': newest, 'fetchedAt': fetched_at,
+        credit = credit_for(newest)
+        licence = licence_for(credit)
+        doc = {'source': SOURCE, 'licence': licence, 'credit': credit, 'asOf': newest, 'fetchedAt': fetched_at,
                'method': {'text': METHOD, 'params': {pid: p.get('params', DEFAULT) for pid, p in res['ports'].items()},
                           'windowDays': WINDOW_DAYS, 'minPasses': MIN_PASSES},
                'ports': res['ports']}
         common._write_json(out_path, doc)
-        common.update_manifest(SOURCE_ID, {'url': url, 'fetchedAt': fetched_at, 'rows': rows, 'licence': LICENCE, 'status': 'ok'},
+        common.update_manifest(SOURCE_ID, {'url': url, 'fetchedAt': fetched_at, 'rows': rows, 'licence': licence, 'status': 'ok'},
                                paths['manifest'])
     except Exception as e:  # every failure is a FLAG (logged, manifest, exit 1), never swallowed
         note = str(e) if isinstance(e, Flag) else f'{type(e).__name__}: {e}'
@@ -446,7 +474,7 @@ def run(build_fn=build, paths=None, date=None):
         if url == '(not reached)':
             url = prev_m.get('url', url)
         common.update_manifest(SOURCE_ID, {'url': url, 'fetchedAt': prev_m.get('fetchedAt', fetched_at), 'lastAttempt': fetched_at,
-                                           'rows': prev_m.get('rows', 0), 'licence': LICENCE, 'status': 'flag', 'note': note},
+                                           'rows': prev_m.get('rows', 0), 'licence': prev_m.get('licence') or licence_for(credit_for(fetched_at)), 'status': 'flag', 'note': note},
                                paths['manifest'])
         common.append_flag(SOURCE_ID, note, paths['log'], date)
         print(f'FLAG {SOURCE_ID}: {note} (kept {out_path.name})', file=sys.stderr)

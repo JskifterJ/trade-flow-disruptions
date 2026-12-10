@@ -439,7 +439,7 @@
 
 <section id="anchorage" aria-labelledby="anchorage-h">
   <h2 id="anchorage-h">Ships waiting at anchor, counted from radar</h2>
-  <p class="lead">Sentinel-1 is a European radar satellite pair that images day and night. On its images a ship at anchor is a bright point on dark water. For five grain ports (Santos, Paranaguá, the Up-River terminals above Rosario, Novorossiysk and Chornomorsk) we count the bright points inside a fixed anchorage area on every pass, so the line shows how crowded each anchorage was at the moment of each pass. Read it with care: every ship type is counted (container ships, tankers, tugs as well as grain ships); a pass comes only every few days (about every 6 days at Santos, see each chart), so a count is a snapshot, not a queue length or a waiting time; and bright fixed objects such as platforms, or the edge of the coast, can be counted as ships. At Rosario the area is the river itself, and at 10 m a pixel the radar cannot tell a ship at anchor from one moored at a terminal jetty: read it as ships at the up-river terminals.</p>
+  <p class="lead">Sentinel-1 is a European radar satellite pair that images day and night. On its images a ship at anchor is a bright point on dark water. For five grain ports (Santos, Paranaguá, the Up-River terminals above Rosario, Novorossiysk and Chornomorsk) we count the bright points inside a fixed anchorage area on every pass, so the line shows how crowded each anchorage was at the moment of each pass. Read it with care: large ships of every type are counted (bulk carriers, tankers, container ships), not only grain ships; a pass comes only every few days (about every 6 days at Santos, see each chart), so a count is a snapshot, not a queue length or a waiting time; and bright fixed objects such as platforms, or the edge of the coast, can be counted as ships. At Rosario the area is the river itself, and at 10 m a pixel the radar cannot tell a ship at anchor from one moored at a terminal jetty: read it as ships at the up-river terminals.</p>
   <div class="charts" id="anchorage-charts"></div>
 </section>
 
@@ -477,7 +477,7 @@
   </div>
   <h3>Credit lines the licences require</h3>
   <ul id="credits">
-    <li>Ship counts at anchor: <b>Contains modified Copernicus Sentinel data 2026</b> (Sentinel-1 radar, free and open access).</li>
+    <li>Ship counts at anchor: <b id="credit-anchorage">Contains modified Copernicus Sentinel data</b> (Sentinel-1 radar, free and open access).</li>
     <li>Brazilian flows: Comex Stat, Ministry of Development, Industry, Trade and Services (MDIC), licence <b>CC BY-ND 3.0</b>. Figures are shown exactly as returned by the API (one partner, one product, one year), converted only from kilograms to million tonnes; there are no sums or regroupings.</li>
     <li>Chokepoint traffic: <b>IMF PortWatch</b> (International Monetary Fund and Oxford University), non-commercial use with attribution; weekly means are computed here from the daily series.</li>
     <li>Crop health: NOAA STAR Vegetation Health Index. NOAA labels these products <b>experimental</b>, not official operational products.</li>
@@ -498,6 +498,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="agri-links.js"></script>
 <script src="agri-voyage.js"></script>
 <script src="agri.js"></script>
 </body>
