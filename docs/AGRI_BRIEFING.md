@@ -27,9 +27,9 @@ https://www.ers.usda.gov/sites/default/files/_laserfiche/publications/108176/EIB
 ## 2. The biggest flow: Brazilian soy to China
 
 Brazil shipped **29.5 Mt** of soybeans to China through the port of Santos alone in 2025 [Comex Stat, MDIC
-Brazil, CC BY-ND 3.0, figure as returned by the API]. The US Gulf to China leg was **27.1 Mt** in 2024, the last
-full year before the tariff dispute cut US sales [FAOSTAT Detailed Trade Matrix 2024, CC BY 4.0;
-exporter-reported].
+Brazil, CC BY-ND 3.0, figure as returned by the API]. US exports of soybeans to China were **27.1 Mt** in 2024
+(all US ports; most load in the Gulf) [FAOSTAT Detailed Trade Matrix 2024, CC BY 4.0; exporter-reported].
+No source gives a 2026 annual figure for this leg, so the 2024 one stays on the map.
 → [Brazil to China soy](../agri.html#leg=brazil-china-soy) ·
 [US Gulf to China soy](../agri.html#leg=us-china-soy)
 
@@ -47,10 +47,11 @@ FAOSTAT's own 2024 count, which is a floor because it carries little for Iran, i
 
 - **Hormuz** has been effectively closed since 28 Feb 2026, reopened briefly in June, and Gulf fertiliser
   shipments were largely halted again by September [FAO note above; IFPRI via CGIAR, 18 Sep 2026].
-- **Panama** cut its Neopanamax draft from 3 Jul and capped daily transits at 32 from 15 Sep, then eased to
-  34 slots and a 50 ft draft on 9 Nov [Panama Canal Authority notice of 20 Aug 2026; USDA AMS Grain
-  Transportation Report, 19 Nov 2026]. US Gulf soy for China has gone round the Cape since late July
-  [USDA AMS GTR, 1 Oct 2026].
+- **Panama** cut its Neopanamax draft from 3 Jul, and daily transits were down to 32 in late September
+  [Panama Canal Authority notice of 20 Aug 2026; USDA AMS Grain Transportation Report, 1 Oct 2026]. On 9 Nov it
+  eased to 34 slots and a 50 ft draft [USDA AMS GTR, 19 Nov 2026]. All US Gulf soybeans inspected for China in
+  October went round the Cape, and the last US Gulf grain cargo for China to transit Panama left in late July
+  [USDA AMS GTR, 19 Nov 2026].
   → [Panama](../agri.html#choke=panama) · [US Gulf soy rerouted](../agri.html#event=us-gulf-soy-for-china-goes-round-the-cape)
 - **Black Sea** ship calls were suspended in July and two grain ships were hit near Odesa on 26 Nov
   [Al-Monitor, Jul 2026; Baird Maritime (Reuters), 26 Nov 2026].

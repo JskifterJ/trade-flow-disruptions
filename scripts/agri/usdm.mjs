@@ -12,7 +12,7 @@ export const STATES = [
   { fips: '27', abbr: 'MN' }, { fips: '18', abbr: 'IN' }, { fips: '20', abbr: 'KS' },
 ];
 export const KEEP_YEARS = 3;
-export const LICENCE = 'Authorised for third-party commercial and non-commercial use with the credit: The U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the United States Department of Agriculture, and the National Oceanic and Atmospheric Administration. Map courtesy of NDMC-UNL (https://droughtmonitor.unl.edu/About/Permission.aspx)';
+export const LICENCE = 'Authorised for third-party commercial and non-commercial use with the credit: The U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture, the National Oceanic and Atmospheric Administration and NASA. Data courtesy of NDMC, via https://droughtmonitor.unl.edu (wording from https://droughtmonitor.unl.edu/About/Permission.aspx, checked 2026-12-10)';
 const usdFmt = (d) => `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`; // M/D/YYYY, as the API wants it
 export const usdmUrl = (fips, today = new Date()) =>
   `https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=${fips}&startdate=${usdFmt(new Date(Date.UTC(today.getUTCFullYear() - (KEEP_YEARS - 1), 0, 1)))}&enddate=${usdFmt(today)}&statisticsType=1`;

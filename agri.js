@@ -1962,7 +1962,7 @@ function renderRivers() {
 // (data/agri/usdm.json). Both charts carry their own as-of date and the source's licence or credit.
 const USDM_NAMES = { 17: 'Illinois', 18: 'Indiana', 19: 'Iowa', 20: 'Kansas', 27: 'Minnesota', 31: 'Nebraska' };
 const USDM_SOURCE = 'US Drought Monitor, National Drought Mitigation Center, University of Nebraska-Lincoln: https://droughtmonitor.unl.edu (data service https://usdmdataservices.unl.edu)';
-const USDM_CREDIT = 'The U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the United States Department of Agriculture, and the National Oceanic and Atmospheric Administration. Map courtesy of NDMC-UNL.';
+const USDM_CREDIT = 'The U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture, the National Oceanic and Atmospheric Administration and NASA. Data courtesy of NDMC, via https://droughtmonitor.unl.edu.';
 function vhiGrid() {
   const id = 'vhi-grid', V = VHI.data;
   if (!V) { noData(id, 'No data: data/agri/vhi.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(id, null, 'NOAA STAR Vegetation Health', ''); return; }

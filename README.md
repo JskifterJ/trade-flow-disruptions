@@ -53,6 +53,10 @@ Data is in `data/lng.json`, `data/prices.json` and `data/fleet.json`. Leg-level 
 
 ![Agriculture page: soy legs on the globe](docs/img/agri-desktop.jpg)
 
+On a phone the page is one column, and each chart is redrawn at the screen's width:
+
+<img src="docs/img/agri-phone.jpg" alt="Agriculture page on a phone" width="260">
+
 A zoomable globe of seaborne soy, corn, wheat and fertiliser: 39 shipping legs between 41 hubs, 9 chokepoints, 15 crop regions, 5 grain-port anchorages and 26 dated 2026 events. A commodity filter (All, Soy, Corn, Wheat, Fertiliser) and a **2025 baseline / 2026** toggle show what the Hormuz closure, Panama's draft limits and the Black Sea attacks did to each leg: rerouted legs take their 2026 path, halted ones turn dashed grey. Each leg is one figure exactly as its source publishes it, with its year and whether the exporter or the importer reported it. Legs with no publishable tonnage are drawn thin and dashed, as a direction only.
 
 ![The same page in the 2026 scenario, with the US Gulf to China soy leg selected](docs/img/agri-2026.jpg)
@@ -138,7 +142,8 @@ Every file under `data/agri/` is written by a fetcher in `scripts/agri/` (or `sc
 | Black Sea Grain Initiative vessel movements (JCC, via HDX) | 2022-23 shipments | CC BY |
 | USGS NWIS; INA Argentina | river levels | USGS public domain; INA publishes no licence, shown as cited government data |
 | NOAA STAR Vegetation Health | crop health, satellite layer | US public domain; NOAA labels it experimental |
-| US Drought Monitor | Corn Belt drought | free with credit to NDMC-UNL, USDA and NOAA |
+| MODIS land cover MCD12Q1 (NASA LP DAAC); SEDAC Croplands 2000 | cropland masks for the crop-health layer | NASA open data, no use restrictions; SEDAC free use with attribution |
+| US Drought Monitor | Corn Belt drought | free with the credit line: produced by NDMC-UNL, USDA, NOAA and NASA; "Data courtesy of NDMC, via https://droughtmonitor.unl.edu" |
 | Copernicus GDO (JRC) | vegetation and soil moisture anomaly layers | CC BY 4.0 |
 | Sentinel-1 via Microsoft Planetary Computer | ships at anchor | "Contains modified Copernicus Sentinel data 2026" |
 | 2026 events and tariffs | event list, tariff steps | cited per entry with its URL |
