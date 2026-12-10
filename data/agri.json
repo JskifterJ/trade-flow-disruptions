@@ -2594,6 +2594,7 @@
   ],
   "events": [
     {
+      "id": "cold-and-low-water-slow-mississippi-barges",
       "date": "2026-01-29",
       "type": "restriction",
       "title": "Cold and low water slow Mississippi barges",
@@ -2605,6 +2606,7 @@
       "source": "USDA AMS Grain Transportation Report, 29 Jan 2026 (public domain), https://ams-prod.azureedge.us/sites/default/files/media/GTR01292026.pdf"
     },
     {
+      "id": "russia-s-20-mt-grain-export-quota-starts",
       "date": "2026-02-15",
       "type": "policy",
       "title": "Russia's 20 Mt grain export quota starts",
@@ -2613,6 +2615,7 @@
       "source": "Global Trade Alert, https://globaltradealert.org/state-act/95876-russia-temporary-export-tariff-quota-for-certain-grains-15-february-30-june-2026 ; Interfax, https://www.interfax.com/newsroom/top-stories/115425/"
     },
     {
+      "id": "india-allows-2-5-mt-of-wheat-exports",
       "date": "2026-02-24",
       "type": "policy",
       "title": "India allows 2.5 Mt of wheat exports",
@@ -2621,6 +2624,7 @@
       "source": "TaxGuru (DGFT notification), Feb 2026, https://taxguru.in/dgft/dgft-notifies-wheat-export-modalities-due-25-lmt-restricted-quota.html"
     },
     {
+      "id": "strait-of-hormuz-closes",
       "date": "2026-02-28",
       "type": "blockade",
       "title": "Strait of Hormuz closes",
@@ -2631,6 +2635,7 @@
       "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
     },
     {
+      "id": "qafco-urea-complex-at-mesaieed-shuts",
       "date": "2026-03-04",
       "type": "strike",
       "title": "QAFCO urea complex at Mesaieed shuts",
@@ -2641,6 +2646,7 @@
       "source": "Gulf Times, 30 Mar 2026, https://www.gulf-times.com/article/723114/business/iran-war-threatens-global-food-security-as-qatars-fertiliser-plant-goes-offline ; Arab News Pakistan (AFP), 4 Mar 2026, https://www.arabnews.pk/node/2635251 ; FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
     },
     {
+      "id": "fao-3-4-mt-a-month-of-fertiliser-trade-stalled",
       "date": "2026-03-15",
       "type": "info",
       "title": "FAO: 3–4 Mt a month of fertiliser trade stalled",
@@ -2649,6 +2655,7 @@
       "source": "FAO Information Note on the Strait of Hormuz and agrifood markets, 15 Mar 2026 (CC BY 4.0), https://openknowledge.fao.org/server/api/core/bitstreams/1aafb5d8-39d1-481a-b1f8-25facaec3051/content"
     },
     {
+      "id": "china-widens-fertiliser-export-curbs",
       "date": "2026-03-19",
       "type": "policy",
       "title": "China widens fertiliser export curbs",
@@ -2657,6 +2664,7 @@
       "source": "American Ag Network (summarising Reuters and Bloomberg), 19 Mar 2026, https://www.americanagnetwork.com/2026/03/19/china-curbs-fertilizer-exports-tightening-global-supply-amid-conflict/"
     },
     {
+      "id": "houthi-threat-returns-to-the-red-sea",
       "date": "2026-03-22",
       "type": "attack",
       "title": "Houthi threat returns to the Red Sea",
@@ -2668,6 +2676,7 @@
       "source": "gCaptain, Mar 2026, https://gcaptain.com/red-sea-corridor-slips-back-into-crisis-as-houthi-threats-resurface/ ; Sourcing Journal / WWD, Mar 2026, https://wwd.com/sourcing-journal/logistics/houthis-red-sea-suez-canal-iran-war-strait-of-hormuz-container-shipping-ocean-carriers-middle-east-conflict-1238869224/"
     },
     {
+      "id": "russia-adds-5-mt-to-its-grain-export-quota",
       "date": "2026-04-10",
       "type": "policy",
       "title": "Russia adds 5 Mt to its grain export quota",
@@ -2676,6 +2685,7 @@
       "source": "Interfax, Apr 2026, https://interfax.com/newsroom/top-stories/117071/ ; Global Trade Alert, https://globaltradealert.org/intervention/151721"
     },
     {
+      "id": "argentina-cuts-wheat-export-tax-to-5-5",
       "date": "2026-06-05",
       "type": "policy",
       "title": "Argentina cuts wheat export tax to 5.5%",
@@ -2684,6 +2694,7 @@
       "source": "Infobae, 3 Jun 2026, https://www.infobae.com/economia/2026/06/03/el-gobierno-oficializo-una-reduccion-en-las-retenciones-para-el-agro-y-los-biocombustibles/"
     },
     {
+      "id": "hormuz-reopens-briefly",
       "date": "2026-06-18",
       "type": "info",
       "title": "Hormuz reopens briefly",
@@ -2695,6 +2706,7 @@
       "source": "Irish Times, 15 Jun 2026, https://www.irishtimes.com/world/middle-east/2026/06/15/what-is-in-the-us-iran-deal-and-when-will-the-strait-of-hormuz-open/ ; Transport Topics (Kpler data), Jun 2026, https://www.ttnews.com/articles/hormuz-fertilizer-recover"
     },
     {
+      "id": "eu-tariffs-on-russian-and-belarusian-fertiliser",
       "date": "2026-07-01",
       "type": "policy",
       "title": "EU tariffs on Russian and Belarusian fertiliser step up",
@@ -2703,6 +2715,7 @@
       "source": "European Commission, Access2Markets, https://trade.ec.europa.eu/access-to-markets/en/news/eu-increases-tariff-duties-russian-and-belarusian-imports-agricultural-products-and-fertilizers ; UkrAgroConsult, Jul 2026, https://ukragroconsult.com/en/news/eu-continues-raising-tariffs-on-fertilizer-imports-from-russia-and-belarus/"
     },
     {
+      "id": "panama-cuts-the-neopanamax-draft",
       "date": "2026-07-03",
       "type": "restriction",
       "title": "Panama cuts the Neopanamax draft",
@@ -2713,6 +2726,7 @@
       "source": "USDA AMS Grain Transportation Report, 9 Jul 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR07092026.pdf ; Panama Canal Authority, notice of 20 Aug 2026, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/"
     },
     {
+      "id": "shipowners-halt-calls-at-ukraine-s-black-sea",
       "date": "2026-07-23",
       "type": "blockade",
       "title": "Shipowners halt calls at Ukraine's Black Sea ports",
@@ -2723,6 +2737,7 @@
       "source": "Al-Monitor, Jul 2026, https://www.al-monitor.com/originals/2026/07/shipowners-halt-vessel-calls-farm-exports-ukraines-black-sea-ports-minister-says ; Baird Maritime, Jul 2026, https://www.bairdmaritime.com/shipping/ports/russian-strikes-prompt-shipowners-to-halt-ukraine-port-calls"
     },
     {
+      "id": "record-brazilian-soy-crop",
       "date": "2026-07-28",
       "type": "info",
       "title": "Record Brazilian soy crop",
@@ -2731,6 +2746,7 @@
       "source": "S&P Global Commodity Insights, 28 Jul 2026, https://www.spglobal.com/energy/en/news-research/latest-news/agriculture/072826-record-brazilian-soybean-supply-meets-record-demand-as-prices-reach-multiyear-highs ; The Poultry Site, Jun 2026, https://www.thepoultrysite.com/news/2026/06/brazil-soybean-crop-set-for-record-harvest-conab-says"
     },
     {
+      "id": "hormuz-dependent-urea-exports-down-83",
       "date": "2026-08-04",
       "type": "info",
       "title": "Hormuz-dependent urea exports down 83%",
@@ -2739,6 +2755,7 @@
       "source": "UN News, Aug 2026, https://news.un.org/en/story/2026/08/1168074 ; Fertilizer Daily, 7 Aug 2026, https://www.fertilizerdaily.com/20260807-un-itc-hormuz-disruption-urea-exports-83-percent-drop/"
     },
     {
+      "id": "strike-halts-novorossiysk-s-grain-terminals",
       "date": "2026-08-12",
       "type": "strike",
       "title": "Strike halts Novorossiysk's grain terminals",
@@ -2749,6 +2766,7 @@
       "source": "Al Jazeera, 12 Aug 2026, https://www.aljazeera.com/news/2026/8/12/three-killed-in-overnight-attacks-on-russian-ukrainian-port ; Hellenic Shipping News, Aug 2026, https://www.hellenicshippingnews.com/major-russian-grain-export-terminals-hit-in-ukraine-black-sea-port-attack/"
     },
     {
+      "id": "india-frees-most-wheat-exports",
       "date": "2026-08-25",
       "type": "policy",
       "title": "India frees most wheat exports",
@@ -2757,6 +2775,7 @@
       "source": "TaxGuru (DGFT notification), Aug 2026, https://taxguru.in/dgft/dgft-wheat-exports-free-hs-codes.html ; News On Air, Aug 2026, https://newsonair.gov.in/govt-lifts-export-restrictions-on-wheat-based-products/"
     },
     {
+      "id": "record-us-diesel-lifts-grain-transport-costs",
       "date": "2026-09-07",
       "type": "info",
       "title": "Record US diesel lifts grain transport costs",
@@ -2765,6 +2784,7 @@
       "source": "USDA AMS Grain Transportation Report, 10 Sep 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR09102026.pdf"
     },
     {
+      "id": "panama-caps-daily-transits-at-32",
       "date": "2026-09-15",
       "type": "restriction",
       "title": "Panama caps daily transits at 32",
@@ -2776,6 +2796,7 @@
       "source": "Panama Canal Authority, notice of 20 Aug 2026, https://pancanal.com/en/panama-canal-adopts-additional-measures-to-address-reduced-precipitation-in-the-canal-watershed/"
     },
     {
+      "id": "gulf-fertiliser-still-largely-halted",
       "date": "2026-09-18",
       "type": "info",
       "title": "Gulf fertiliser still largely halted",
@@ -2784,6 +2805,7 @@
       "source": "IFPRI via CGIAR, 18 Sep 2026, https://www.cgiar.org/news-events/news/how-are-fertilizer-markets-coping-continued-closure-strait-hormuz"
     },
     {
+      "id": "us-china-deal-keeps-a-10-tariff-on-us-soy",
       "date": "2026-09-28",
       "type": "policy",
       "title": "US–China deal keeps a 10% tariff on US soy",
@@ -2792,6 +2814,7 @@
       "source": "S&P Global Commodity Insights, 28 Sep 2026, https://www.spglobal.com/energy/en/news-research/latest-news/agriculture/092826-us-china-agree-on-30b-tariff-reduction-framework-expand-farm-trade ; Korea Times, 28 Sep 2026, https://www.koreatimes.co.kr/world/20260928/china-says-to-cut-tariffs-on-us-farm-goods-but-soybeans-excluded"
     },
     {
+      "id": "us-gulf-soy-for-china-goes-round-the-cape",
       "date": "2026-10-01",
       "type": "info",
       "title": "US Gulf soy for China goes round the Cape",
@@ -2803,6 +2826,7 @@
       "source": "USDA AMS Grain Transportation Report, 1 Oct 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR10012026.pdf ; USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf"
     },
     {
+      "id": "contship-jet-sunk-off-bulgaria",
       "date": "2026-10-28",
       "type": "attack",
       "title": "Contship Jet sunk off Bulgaria",
@@ -2814,6 +2838,7 @@
       "source": "Al Jazeera, 3 Nov 2026, https://www.aljazeera.com/news/2026/11/3/disruptions-of-black-sea-grain-exports-spike-global-prices"
     },
     {
+      "id": "panama-eases-34-slots-50-ft-draft",
       "date": "2026-11-09",
       "type": "info",
       "title": "Panama eases: 34 slots, 50 ft draft",
@@ -2825,6 +2850,7 @@
       "source": "USDA AMS Grain Transportation Report, 19 Nov 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR11192026.pdf ; USDA AMS Grain Transportation Report, 1 Oct 2026 (public domain), https://www.ams.usda.gov/sites/default/files/media/GTR10012026.pdf"
     },
     {
+      "id": "two-grain-ships-hit-near-odesa",
       "date": "2026-11-26",
       "type": "attack",
       "title": "Two grain ships hit near Odesa",
@@ -3221,7 +3247,7 @@
   },
   "tariffs": {
     "baseRatePct": 3,
-    "note": "ratePct is the total import tariff on soybeans: the 3% base rate plus additional tariffs (additionalPct). For US origin the additional tariff is the sum of the 10% levy on soybeans of 10 March 2025 and the across-the-board retaliatory tariff on all US goods (34% then 84% from 10 April 2025, 125% from 12 April 2025, 10% from 14 May 2025 after 24 points were suspended). On 10 November 2025 the 10 March levies on farm goods were removed; the 10% that remains is the across-the-board levy introduced in response to the \"Liberation Day\" duties, not the March one. Every level has a source. The 3% base rate before 10 March 2025 is not shown (series start). Brazil is shown at the base rate by inference: the additional tariffs are on US-origin goods and no source found states Brazil's rate outright. The April 2025 spike lasts about a month on a 21-month axis and is drawn on the same linear scale.",
+    "note": "The tariff shown is China's total import tariff on soybeans: the 3% base rate plus any additional tariffs. For US soybeans the additional part is the 10% levy of 10 March 2025 plus the across-the-board retaliatory tariff on all US goods (34%, then 84% from 10 April 2025, 125% from 12 April 2025, and 10% from 14 May 2025 after 24 points were suspended). On 10 November 2025 the 10 March levies on farm goods were removed; the 10% that remains is the across-the-board levy introduced in response to the \"Liberation Day\" duties, not the March one. Every level has a source. The 3% base rate before 10 March 2025 is not shown (the series starts there). Brazil is shown at the base rate by inference: the additional tariffs apply to US-origin goods and no source found states Brazil's rate outright. The April 2025 spike lasts about a month, so it is a narrow step on this axis, drawn on the same linear scale.",
     "chinaOnUsSoy": [
       {
         "from": "2025-03-10",
@@ -3266,7 +3292,7 @@
         "ratePct": 3,
         "additionalPct": 0,
         "inferred": true,
-        "source": "Free Malaysia Today (Reuters), 5 Nov 2025: https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly: US soybeans face 13% \"including a pre-existing 3 per cent base tariff\". The 3% is that base rate; the additional tariffs apply to US-origin goods only, so Brazil is shown at the base rate (our inference: no page found states Brazil's rate outright). Series start, not a change date."
+        "source": "3% MFN base rate on soybeans (HS 1201.90, other soya beans not for seed): htshub.com China tariff database lists MFN 3%, https://www.htshub.com/cn-hs/detail/1201909000 (third-party aggregator, not the official schedule). Consistent with 13% total minus the retained 10% for US soybeans (Free Malaysia Today / Reuters, 5 Nov 2025, https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly: \"Imports of US soybeans will still face a 13% tariff\"). The additional tariffs apply to US-origin goods only, so Brazil is shown at the base rate (our inference: no page found states Brazil's rate outright). Series start, not a change date."
       }
     ]
   }

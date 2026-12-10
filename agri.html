@@ -183,7 +183,7 @@
   #prices .legend svg, #freight .legend svg, #traffic .legend svg, #rivers .legend svg, #crophealth .legend svg { vertical-align: middle; margin-right: 4px; }
   #prices .chart svg, #freight .chart svg, #traffic .chart svg, #rivers .chart svg, #crophealth .chart svg { display: block; max-width: 100%; }
   #prices .chart .hit, #freight .chart .hit, #traffic .chart .hit, #rivers .chart .hit, #crophealth .chart .hit { cursor: crosshair; }
-  #prices .chart svg text.mark, #freight .chart svg text.mark, #traffic .chart svg text.mark, #rivers .chart svg text.mark, #crophealth .chart svg text.mark { font-size: 10.5px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+  #prices .chart svg text.mark, #freight .chart svg text.mark, #traffic .chart svg text.mark, #rivers .chart svg text.mark, #crophealth .chart svg text.mark, #origin .chart svg text.mark { font-size: 10.5px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
   .hb { display: grid; grid-template-columns: 128px 1fr 92px; gap: 5px 8px; align-items: center; font-size: 12px; }
   .hb .lab { color: var(--ink); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hb .track { position: relative; height: 14px; }
@@ -255,6 +255,12 @@
   table.tv td:first-child { color: var(--ink); }
   table.tv td.src { text-align: left; font-size: 10.5px; color: var(--ink-muted); min-width: 200px; }
   .linkbtn { display: block; margin-top: 10px; font-size: 11px; padding: 4px 9px; }
+  #tariff-table th { white-space: nowrap; }
+  @media (max-width: 600px) { #tariff-table th, #tariff-table td { padding-right: 6px; } }
+  #origin ol.tsrc { margin: 8px 0 0; padding-left: 22px; font-size: 11px; color: var(--ink-muted); line-height: 1.45; overflow-wrap: anywhere; }
+  #origin ol.tsrc li { margin-bottom: 4px; }
+  #origin ol.tsrc b { color: var(--ink-soft); font-weight: 600; }
+  @media (max-width: 600px) { table.tv th { white-space: normal; } table.tv th, table.tv td { padding-left: 4px; padding-right: 4px; } }
   .print-only { display: none; }
 
   /* print briefing: light page, one column, controls hidden; the globe keeps its dark ocean */

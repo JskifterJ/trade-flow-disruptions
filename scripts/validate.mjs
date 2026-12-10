@@ -653,13 +653,15 @@ export function validateAgri(D) {
   });
 
   const events = D.events || [];
+  unique(`${F} events`, events, 'id');
   events.forEach((e, i) => {
     const w = `${F} events[${i}] ${e.title}`;
+    check(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.id || ''), `${w}: id must be a lowercase slug (stable deep-link key, #event=<id>)`);
     event(w, e, AGRI_EVENT);
     check(isDate(e.date), `${w}: date must be YYYY-MM-DD`);
     if (e.commodity != null) check(e.commodity === 'all' || AGRI_COMMODITY.has(e.commodity), `${w}: commodity "${e.commodity}" must be a commodity key or "all"`);
     check(/https?:\/\//.test(e.source || ''), `${w}: source needs a URL`);
-    // the events list is shown in data order and indexed by position
+    // the events list is shown in data order; deep links use the stable id, not the position
     check(!i || e.date >= events[i - 1].date, `${w}: events must be in date order`);
   });
   (D.zones || []).forEach((z, i) => zone(`${F} zones[${i}] ${z.name}`, z, AGRI_ZONE));

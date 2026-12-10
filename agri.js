@@ -1314,23 +1314,39 @@ function chokesOn(keys) {
 // #choke=hormuz, #commodity=wheat, #scenario=2026. Ids are slugs; links are
 // matched by slug, so they survive capitalisation and accents. A linked leg or
 // hub that the commodity in the link would hide wins: the filter goes back to All.
-const LINK = { leg: 'leg', hub: 'hub', choke: 'choke', region: 'region', anchorage: 'anchorage' };
+// LINK is the one map of hash keys. A key with `kind` selects that kind of item (`pool` is where it is found by
+// slug); the other keys carry the view state (`get` writes it, applyHash reads it). Events are keyed by their
+// stable `id` slug in data/agri.json, never by position, so links survive new events being added.
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const SEL_KEYS = {
+  leg: { kind: 'leg', pool: () => D.legs }, hub: { kind: 'hub', pool: () => D.hubs }, choke: { kind: 'choke', pool: () => D.chokepoints },
+  region: { kind: 'region', pool: () => D.regions }, port: { kind: 'anchorage', pool: () => D.anchorages, alias: 'anchorage' },
+  event: { kind: 'event', pool: () => D.events, index: true },
+};
+const LINK = {
+  scenario: { get: () => (state.scenario === '2026' ? '2026' : null) },
+  commodity: { get: () => (state.commodity !== 'all' ? state.commodity : null) },
+  ...SEL_KEYS,
+  layer: { get: () => (state.layer !== 'none' ? state.layer : null) },
+  from: { get: () => (VOY.touched ? VOY.from : null) },
+  to: { get: () => (VOY.touched ? VOY.to : null) },
+  open: { get: () => (VOY.touched ? VOY_PASSAGES.filter((k) => VOY.open[k]).join(',') || 'none' : null) },
+};
 let hashLock = true; // until boot has read the incoming hash
-function fromLink(kind, v) {
+// the id used in the state for a linked item: an event's state id is its position, every other kind's is its id
+function fromLink(key, v) {
   if (v == null) return null;
-  const pool = { leg: D.legs, hub: D.hubs, choke: D.chokepoints, region: D.regions, anchorage: D.anchorages }[kind];
-  const hit = pool.find((x) => x.id === slug(v));
-  return hit ? hit.id : null;
+  const sel = SEL_KEYS[key], pool = sel.pool(), i = pool.findIndex((x) => x.id === slug(v));
+  return i < 0 ? null : sel.index ? i : pool[i].id;
 }
+const linkId = (key, id) => (SEL_KEYS[key].index ? D.events[id].id : id);
 function writeHash() {
   if (!D || hashLock) return;
   const q = [];
-  if (state.scenario === '2026') q.push('scenario=2026');
-  if (state.commodity !== 'all') q.push(`commodity=${state.commodity}`);
-  if (state.selected) q.push(`${state.selected.kind}=${state.selected.id}`);
-  if (state.layer !== 'none') q.push(`layer=${state.layer}`);
-  if (VOY.touched) q.push(`from=${VOY.from}`, `to=${VOY.to}`, `open=${VOY_PASSAGES.filter((k) => VOY.open[k]).join(',') || 'none'}`);
+  Object.entries(LINK).forEach(([k, l]) => {
+    const v = l.kind ? (state.selected?.kind === l.kind ? linkId(k, state.selected.id) : null) : l.get();
+    if (v != null) q.push(`${k}=${v}`);
+  });
   const url = location.pathname + location.search + (q.length ? '#' + q.join('&') : '');
   if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
 }
@@ -1340,7 +1356,7 @@ function applyHash() {
   const sc = q.get('scenario') === '2026' ? '2026' : '2025';
   if (sc !== state.scenario) setScenario(sc);
   let target = null;
-  Object.entries(LINK).forEach(([k, kind]) => { const id = fromLink(kind, q.get(k)); if (id != null) target = { kind, id }; });
+  Object.entries(SEL_KEYS).forEach(([k, l]) => { const id = fromLink(k, q.get(k) ?? (l.alias ? q.get(l.alias) : null)); if (id != null) target = { kind: l.kind, id }; });
   const c = COMMODITY[q.get('commodity')] ? q.get('commodity') : 'all';
   if (c !== state.commodity) setCommodity(c);
   if (target && !isShown(target.kind, target.id)) setCommodity('all');
@@ -2241,24 +2257,37 @@ function originTariff() {
   const start = parseDay(d3.min(series, (s) => s.rows[0].from));
   const { s, x, y, w, h, m } = timeFrame('#bars-origin-tariff', [start, end], [0, d3.max(series, (q) => d3.max(q.rows, (r) => r.ratePct)) * 1.15], '%', (d) => d);
   s.attr('role', 'img').attr('aria-label', `China's total import tariff on soybeans, US origin against Brazilian origin, from ${series[0].rows[0].from}. The same numbers are in the table below.`);
+  const placed = [];
   series.forEach((q) => {
     const pts = q.rows.map((r) => ({ date: parseDay(r.from), v: r.ratePct }));
     pts.push({ date: end, v: pts.at(-1).v });
     s.append('path').attr('class', `line line-${q.id}`).attr('fill', 'none').attr('stroke', q.color).attr('stroke-width', 2.2).attr('stroke-dasharray', q.dash)
       .attr('d', d3.line().curve(d3.curveStepAfter).x((d) => x(d.date)).y((d) => y(d.v))(pts));
-    q.rows.forEach((r, k) => {
-      const px = x(parseDay(r.from)), py = y(r.ratePct), left = q.id === 'us' && r.from === '2025-04-10';
+    q.rows.forEach((r) => {
+      const px = x(parseDay(r.from)), py = y(r.ratePct);
       s.append('circle').attr('cx', px).attr('cy', py).attr('r', 3.2).attr('fill', q.color);
-      s.append('text').attr('class', 'mark').attr('x', px + (left ? -6 : 6)).attr('y', py - 6).attr('text-anchor', left ? 'end' : 'start').text(`${r.ratePct}%`);
+      // label beside the dot: the first spot that stays inside the plot and clear of the labels already placed
+      // (the 3% Brazil label sits in the 12 px between its line and the 13% US line, so it tries the tight offset first)
+      const t = s.append('text').attr('class', 'mark').text(`${r.ratePct}%`);
+      const spots = (q.id === 'br' ? [[6, -3, 'start']] : []).concat([[6, -6, 'start'], [6, 13, 'start'], [-6, -6, 'end'], [-6, 13, 'end']]);
+      for (const [dx, dy, anchor] of spots) {
+        t.attr('x', px + dx).attr('y', py + dy).attr('text-anchor', anchor);
+        const b = t.node().getBBox();
+        const inside = b.x >= m.l + 2 && b.x + b.width <= w - 2 && b.y >= 0 && b.y + b.height <= h - m.b;
+        if (inside && !placed.some((o) => b.x < o.x + o.width && o.x < b.x + b.width && b.y < o.y + o.height && o.y < b.y + b.height)) break;
+      }
+      placed.push(t.node().getBBox());
     });
   });
   legend(id, series.map((q) => ({ label: q.label, color: q.color, dash: q.dash })));
-  d3.select('#cap-origin-tariff').html(`Total import tariff on soybeans (3% base rate plus any additional tariff), step series: each dot is a sourced level and holds until the next. ${esc(T.note)}`);
+  d3.select('#cap-origin-tariff').html(`Step series: each dot is a sourced level and holds until the next. ${esc(T.note)}`);
   const rows = [...T.chinaOnUsSoy.map((r) => ['US', r]), ...T.chinaOnBrazilSoy.map((r) => ['Brazil', r])];
   const tw = d3.select('#bars-origin-tariff').append('div').attr('class', 'tbl-wrap');
   const tb = tw.append('table').attr('class', 'og').attr('id', 'tariff-table');
+  // the long source strings sit in a numbered list under the table; the table keeps a short [n] mark, so its columns stay readable on a phone
   tb.append('thead').append('tr').selectAll('th').data(['Origin', 'From', 'Total tariff', 'Additional', 'Source']).join('th').attr('scope', 'col').text((d) => d);
-  tb.append('tbody').selectAll('tr').data(rows).join('tr').html(([o, r]) => `<td>${o}</td><td>${r.inferred ? 'throughout (inferred)' : esc(r.from)}</td><td>${r.ratePct}%</td><td>${r.additionalPct ?? '–'}%</td><td>${linkify(r.source)}</td>`);
+  tb.append('tbody').selectAll('tr').data(rows).join('tr').html(([o, r], i) => `<td>${o}</td><td>${r.inferred ? 'throughout (inferred)' : esc(r.from)}</td><td>${r.ratePct}%</td><td>${r.additionalPct ?? '–'}%</td><td>[${i + 1}]</td>`);
+  tw.append('ol').attr('class', 'tsrc').attr('id', 'tariff-sources').selectAll('li').data(rows).join('li').html(([o, r]) => `<b>${o}${r.inferred ? '' : ', from ' + esc(r.from)}:</b> ${linkify(r.source)}`);
   tableView('#ch-origin-tariff', [{ caption: 'China\'s tariff on soybeans, sourced levels', cols: ['Origin', 'From', 'Total tariff %', 'Additional %'], rows: rows.map(([o, r]) => [o, r.from, r.ratePct, r.additionalPct ?? '']) }]);
 }
 function renderOrigin() {
@@ -2273,7 +2302,7 @@ function renderOrigin() {
     chartBlock(c, 'origin-snap', null);
     c.append('div').attr('class', 'cap').attr('id', 'cap-origin-tariff');
     chartBlock(c, 'origin-tariff', null);
-    chartFoot('origin-tariff', D.tariffs.chinaOnUsSoy.at(-1).from, 'Each level links its source in the table.', 'cited facts');
+    chartFoot('origin-tariff', D.tariffs.chinaOnUsSoy.at(-1).from, "Each level's source is numbered in the list under the table.", 'cited facts');
   }
   d3.selectAll('#origin-view button').classed('on', function () { return this.dataset.v === ORIGIN.view; }).attr('aria-pressed', function () { return this.dataset.v === ORIGIN.view; });
   const f = ORIGIN.view === 'freight';

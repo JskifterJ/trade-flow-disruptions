@@ -653,10 +653,10 @@ async function testAgri(vp) {
   check((await page.locator('#legend .anch-legend .asof').innerText()).includes(anch.asOf), `${tag}: the anchorage legend needs the newest pass date as its as-of`);
   const tabBefore = await page.evaluate(() => state.tab);
   for (const a of agri.anchorages) {
-    await page.evaluate((id) => { location.hash = `#anchorage=${id}`; }, a.id);
+    await page.evaluate((id) => { location.hash = `#port=${id}`; }, a.id);
     await page.waitForTimeout(300);
     const ps = anch.ports[a.id].passes;
-    check(await page.evaluate(() => state.selected && `${state.selected.kind}:${state.selected.id}`) === `anchorage:${a.id}`, `${tag}: #anchorage=${a.id} did not select it`);
+    check(await page.evaluate(() => state.selected && `${state.selected.kind}:${state.selected.id}`) === `anchorage:${a.id}`, `${tag}: #port=${a.id} did not select it`);
     const n = Number(await page.locator('#detail #anchor-chart path.anch-line').getAttribute('data-points'));
     check(n === ps.length && n >= 10, `${tag}: ${a.id} detail plots ${n} passes, anchorage.json has ${ps.length} (need >= 10)`);
     const img = await page.waitForFunction(() => { const i = document.querySelector('#detail figure.quicklook img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).then(() => true, () => false);
@@ -824,7 +824,7 @@ async function testAgri(vp) {
   await page.click('#origin-view button[data-v="tariff"]');
   await page.waitForTimeout(150);
   check(await page.locator('#tariff-table tbody tr').count() === agri.tariffs.chinaOnUsSoy.length + agri.tariffs.chinaOnBrazilSoy.length, `${tag}: tariff table should list every sourced level`);
-  check(await page.locator('#tariff-table tbody tr a[href^="http"]').count() >= agri.tariffs.chinaOnUsSoy.length, `${tag}: every tariff level should link its source`);
+  check(await page.locator('#tariff-sources li a[href^="http"]').count() >= agri.tariffs.chinaOnUsSoy.length && await page.locator('#tariff-sources li').count() === await page.locator('#tariff-table tbody tr').count(), `${tag}: every tariff level should link its source`);
   check(await page.locator('#ch-origin-tariff text.mark').count() === agri.tariffs.chinaOnUsSoy.length + agri.tariffs.chinaOnBrazilSoy.length, `${tag}: tariff chart should label every sourced level`);
   check(await page.locator('#ch-origin-tariff .foot').count() === 1, `${tag}: tariff chart should have exactly one foot`);
   check(await page.locator('#ch-origin-tariff path.line').count() === 2 && await page.locator('#ch-origin-tariff .asof').count() === 1, `${tag}: tariff chart should draw 2 step lines with an as-of`);
@@ -842,6 +842,141 @@ async function testAgri(vp) {
 // --------------------------------------------- lng.html: links, search, keys, tables, print
 const hashOf = (page) => page.evaluate(() => decodeURIComponent(location.hash));
 const lngReady = (page) => page.waitForFunction(() => /shipping legs/.test(document.querySelector('#meta-row')?.textContent || ''), null, { timeout: 15000 });
+async function agriReady(page) {
+  await page.waitForFunction(() => { const t = document.querySelector('#meta-row')?.textContent || ''; return t.trim() && !/loading/i.test(t); }, null, { timeout: 15000 });
+}
+const agriSel = (page) => page.evaluate(() => state.selected && `${state.selected.kind}:${state.selected.id}`);
+
+// Task 14: deep links, search, keyboard, table views, print, phone fixes
+async function testAgriUx(vp) {
+  const agri = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
+  const layers = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/eo/layers.json'), 'utf8'));
+  const soyLeg = agri.legs.find((l) => l.commodity === 'soy');
+  const hub = agri.hubs[0], choke = agri.chokepoints[0], region = agri.regions[0], port = agri.anchorages[0];
+  const ev = agri.events.find((e) => e.lat != null);
+  check(agri.events.every((e) => /^[a-z0-9-]+$/.test(e.id)) && new Set(agri.events.map((e) => e.id)).size === agri.events.length, `agri events need unique slug ids`);
+  const links = [
+    [`#leg=${soyLeg.id}`, `leg:${soyLeg.id}`],
+    [`#hub=${hub.id}`, `hub:${hub.id}`],
+    [`#choke=${choke.id}`, `choke:${choke.id}`],
+    [`#region=${region.id}`, `region:${region.id}`],
+    [`#port=${port.id}`, `anchorage:${port.id}`],
+    [`#event=${ev.id}`, `event:${agri.events.indexOf(ev)}`],
+  ];
+  for (const [hash, want] of links) {
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, hash);
+    await agriReady(page); await page.waitForTimeout(1300);
+    check(await agriSel(page) === want, `${tag} ${hash}: selection is ${await agriSel(page)}, expected ${want}`);
+    check((await page.locator('#detail').innerText()).length > 40, `${tag} ${hash}: detail panel empty`);
+    check((await hashOf(page)) === hash, `${tag} ${hash}: hash rewritten to ${await hashOf(page)}`);
+    for (const e of errors) failures.push(`${tag} ${hash}: ${e}`);
+    await ctx.close();
+  }
+  // filters, scenario, layer and voyage keys restore their view
+  const lay = Object.keys(layers)[0];
+  const impHub = agri.hubs.find((h) => h.type === 'import'), expHub = agri.hubs.find((h) => h.type === 'export');
+  {
+    const hash = `#scenario=2026&commodity=corn&layer=${lay}&from=${expHub.id}&to=${impHub.id}&open=none`;
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, hash);
+    await agriReady(page); await page.waitForTimeout(2500);
+    check(await page.evaluate(() => `${state.scenario}|${state.commodity}|${state.layer}`) === `2026|corn|${lay}`, `${tag}: scenario/commodity/layer not restored (${await page.evaluate(() => `${state.scenario}|${state.commodity}|${state.layer}`)})`);
+    check(await page.evaluate(() => `${VOY.from}|${VOY.to}`) === `${expHub.id}|${impHub.id}`, `${tag}: from/to not restored`);
+    check((await hashOf(page)) === hash, `${tag}: combined hash rewritten to ${await hashOf(page)}`);
+    for (const e of errors) failures.push(`${tag} combined link: ${e}`);
+    await ctx.close();
+  }
+  // Review Focus 4: a leg hidden by the linked commodity wins, the filter goes back to All
+  {
+    const hash = `#commodity=wheat&leg=${soyLeg.id}`;
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, hash);
+    await agriReady(page); await page.waitForTimeout(1300);
+    check(await agriSel(page) === `leg:${soyLeg.id}` && await page.evaluate(() => state.commodity) === 'all', `${tag} ${hash}: leg did not win over the commodity filter`);
+    check(await page.locator('#commodity button.on').getAttribute('data-c') === 'all', `${tag}: commodity control does not show All`);
+    for (const e of errors) failures.push(`${tag} ${hash}: ${e}`);
+    await ctx.close();
+  }
+  {
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, '#layer=nope&leg=x-unknown&event=999');
+    await agriReady(page); await page.waitForTimeout(1500);
+    check(await agriSel(page) === null && await page.evaluate(() => state.layer) === 'none', `${tag}: unknown link values should select nothing`);
+    check((await hashOf(page)) === '', `${tag}: unknown values should be dropped (hash is ${await hashOf(page)})`);
+    for (const e of errors) failures.push(`${tag} bad link: ${e}`);
+    await ctx.close();
+  }
+
+  const { page, ctx, errors, tag } = await openPage('agri.html', vp);
+  await agriReady(page); await page.waitForTimeout(1000);
+  // search: qafco, santos, panama; Enter flies there
+  for (const [q, re] of [['qafco', /QAFCO/i], ['santos', /Santos/], ['panama', /Panama/]]) {
+    await page.fill('#q', q);
+    check(await page.locator('#q-res li[role=option]').count() >= 1, `${tag}: search "${q}" found nothing`);
+    check(re.test(await page.locator('#q-res li').first().innerText()), `${tag}: first hit for "${q}" is ${await page.locator('#q-res li').first().innerText()}`);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
+    check(re.test(await page.locator('#detail').innerText()) && await agriSel(page) !== null, `${tag}: Enter on "${q}" did not select it`);
+    check(await page.locator('#q-res').isHidden(), `${tag}: search results did not close`);
+  }
+  await page.fill('#q', 'zzqx');
+  check(/No match/.test(await page.locator('#q-res').innerText()), `${tag}: no "No match" message`);
+  await page.keyboard.press('Escape');
+  check(await page.locator('#q-res').isHidden() && (await page.inputValue('#q')) === '', `${tag}: Escape did not close search`);
+  // keyboard: Tab from the tab strip reaches list rows; Enter selects, Space deselects
+  await page.click('#tabs .tab[data-mode="legs"]');
+  await page.locator('#tabs .tab.on').focus();
+  let onRow = false;
+  for (let i = 0; i < 6 && !onRow; i++) { await page.keyboard.press('Tab'); onRow = await page.evaluate(() => document.activeElement.classList.contains('row')); }
+  check(onRow, `${tag}: Tab from the tab strip did not reach a list row`);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  check(await page.locator('#list .row.on').count() === 1, `${tag}: Enter on a focused row did not select it`);
+  await page.keyboard.press(' '); await page.waitForTimeout(200);
+  check(await page.locator('#list .row.on').count() === 0, `${tag}: Space did not deselect`);
+
+  // every chart has a working "Show as table"
+  const chartIds = await page.locator('.chart').evaluateAll((els) => els.map((e) => e.id));
+  check(chartIds.length >= 20, `${tag}: expected at least 20 charts, found ${chartIds.length}`);
+  await page.locator('#origin-view button[data-v="tariff"]').click(); await page.waitForTimeout(300); // the tariff chart is only built in its view
+  // a chart is covered by a filled table view in its card (the importers chart shares the exporters' table view), or is itself a table
+  const missing = await page.evaluate((ids) => ids.filter((id) => {
+    const el = document.getElementById(id);
+    if (el.querySelector('table')) return false;
+    return ![...el.closest('.card').querySelectorAll('details.tview')].some((d) => d.querySelectorAll('tbody tr').length >= 1);
+  }), chartIds);
+  check(!missing.length, `${tag}: charts without a filled table view: ${missing.join(', ')}`);
+  const first = page.locator('#who details.tview').first();
+  await first.locator('summary').click();
+  check(await first.evaluate((d) => d.open) && await first.locator('table.tv tbody tr').first().isVisible(), `${tag}: clicking "Show as table" did not show the table`);
+
+  // phone pass: tables and the tariff chart
+  await page.locator('#card-afford details.tview summary').click();
+  const fits = await page.evaluate(() => {
+    const out = {};
+    for (const [k, sel] of [['afford', '#card-afford .tv-wrap'], ['tariff', '#origin .tbl-wrap:has(#tariff-table)']]) { const el = document.querySelector(sel); out[k] = el ? el.scrollWidth - el.clientWidth : 'missing'; }
+    out.page = document.documentElement.scrollWidth - window.innerWidth;
+    return out;
+  });
+  if (vp[0] === 'phone') {
+    check(fits.afford <= 1, `${tag}: affordability table scrolls horizontally (${fits.afford}px)`);
+    check(fits.tariff <= 1, `${tag}: tariff table scrolls horizontally (${fits.tariff}px)`);
+    const minW = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#tariff-table td')].map((td) => td.getBoundingClientRect().width)));
+    check(minW >= 40, `${tag}: a tariff table cell is only ${Math.round(minW)}px wide`);
+  }
+  check(fits.page <= 1, `${tag}: page scrolls horizontally`);
+  const ov = await labelOverlaps(page, '#bars-origin-tariff svg text');
+  check(!ov.length, `${tag}: tariff chart labels overlap: ${ov.join('; ')}`);
+  await page.locator('#origin').scrollIntoViewIfNeeded();
+  await page.locator('#origin').screenshot({ path: `${SHOTS}/${tag}-origin-tariff.png` });
+  const note = await page.locator('#cap-origin-tariff').innerText();
+  check(!/ratePct|additionalPct/.test(note), `${tag}: tariff caption shows field names`);
+
+  // print: controls hidden, #print-meta shown and stamped
+  await page.emulateMedia({ media: 'print' });
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  for (const sel of ['.topnav', '.toolbar', '#tabs', '#list', '.search']) check(!(await page.locator(sel).first().isVisible()), `${tag}: ${sel} still visible in print`);
+  check(await page.locator('#print-meta').isVisible() && /Briefing printed \d{4}-\d\d-\d\d/.test(await page.locator('#print-meta').innerText()), `${tag}: #print-meta not shown in print`);
+  await page.emulateMedia({ media: 'screen' });
+  for (const e of errors) failures.push(`${tag} ux: ${e}`);
+  await ctx.close();
+}
+
 async function testLngUx(vp) {
   const lng = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/lng.json'), 'utf8'));
   // deep links: every kind of selection, the scenario and the voyage
@@ -1170,11 +1305,14 @@ async function testIndex(vp) {
 }
 
 try {
+  // SMOKE_ONLY=agri-ux limits a run to the agri UX test while iterating
+  const only = process.env.SMOKE_ONLY;
   for (const vp of VIEWPORTS) {
+    if (only === 'agri-ux') { await testAgriUx(vp); continue; }
     console.log(`index.html @ ${vp[1]}×${vp[2]}`); await testIndex(vp);
     console.log(`lng.html @ ${vp[1]}×${vp[2]}`); await testLng(vp);
     console.log(`agri.html @ ${vp[1]}×${vp[2]}`); await testAgri(vp);
-    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp);
+    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp); await testAgriUx(vp);
   }
 } catch (e) {
   failures.push(`test crashed: ${e.stack || e}`);
