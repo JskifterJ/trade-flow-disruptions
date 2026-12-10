@@ -717,6 +717,7 @@ export function validateAgri(D) {
       check(isDate(r.from), `${w}: bad from date`);
       check(isNum(r.ratePct) && r.ratePct >= 0 && r.ratePct <= 500, `${w}: ratePct must be a % in [0, 500]`);
       check(isStr(r.source), `${w}: source missing`);
+      if (r.additionalPct != null) check(isNum(D.tariffs.baseRatePct) && r.ratePct === D.tariffs.baseRatePct + r.additionalPct, `${w}: ratePct must equal baseRatePct + additionalPct`);
       check(!i || r.from > rows[i - 1].from, `${w}: rows must be in ascending date order`);
     });
   }

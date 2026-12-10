@@ -785,6 +785,8 @@ async function testAgri(vp) {
   check(/Panama/.test(open0.via) && /\$[\d,.]+ laden/.test(open0.text), `${tag}: US Gulf → N. China with every passage open should go via Panama and show a toll (${open0.text})`);
   const gulfRate = agri.voyage.routeRates.find((r) => r.from === 'us-gulf' && r.to === 'china-north').usdPerT.toFixed(2);
   check(open0.text.includes(`$${gulfRate}/t`) && !open0.text.includes(`≈ $${gulfRate}`), `${tag}: the sourced US Gulf → N. China rate ($${gulfRate} in agri.json) should show exactly, not as ≈ (${open0.text})`);
+  check(/^as of \d{4}-\d{2}-\d{2}$/.test((await page.locator('#voy-out .asof').first().innerText()).trim()), `${tag}: the calculator output needs an as-of date`);
+  check(/Suez Canal toll is not modelled/.test(await page.locator('#voy-out .note').innerText()), `${tag}: the calculator note should say the Suez toll is not modelled`);
   check(await page.locator('#voy-in .why').count() >= 5 && /assumption, not sourced/.test(await page.locator('#voy-in').innerText()), `${tag}: voyage inputs should say which defaults are assumptions`);
   await setOpen('panama', false);
   const shut0 = await voyRow();
@@ -812,6 +814,7 @@ async function testAgri(vp) {
   await page.locator('#voyage').screenshot({ path: `${SHOTS}/${tag}-voyage.png` });
   // section 10: origin card
   const og = await page.locator('#card-origin').innerText();
+  check(await page.locator('#cap-origin-snap').innerText().then((x) => /Cape of Good Hope/.test(x) && /in 2026/.test(x)), `${tag}: origin caption should show the Cape alternative and the 2026 passage status`);
   check(og.includes('FOB prices are not compared'), `${tag}: origin card lacks the sentence "FOB prices are not compared"`);
   check(await page.locator('#origin-table tbody tr').count() === 3, `${tag}: origin table needs the US Gulf, PNW and Brazil rows`);
   const us = agri.tariffs.chinaOnUsSoy.at(-1), br = agri.tariffs.chinaOnBrazilSoy.at(-1);
@@ -822,6 +825,8 @@ async function testAgri(vp) {
   await page.waitForTimeout(150);
   check(await page.locator('#tariff-table tbody tr').count() === agri.tariffs.chinaOnUsSoy.length + agri.tariffs.chinaOnBrazilSoy.length, `${tag}: tariff table should list every sourced level`);
   check(await page.locator('#tariff-table tbody tr a[href^="http"]').count() >= agri.tariffs.chinaOnUsSoy.length, `${tag}: every tariff level should link its source`);
+  check(await page.locator('#ch-origin-tariff text.mark').count() === agri.tariffs.chinaOnUsSoy.length + agri.tariffs.chinaOnBrazilSoy.length, `${tag}: tariff chart should label every sourced level`);
+  check(await page.locator('#ch-origin-tariff .foot').count() === 1, `${tag}: tariff chart should have exactly one foot`);
   check(await page.locator('#ch-origin-tariff path.line').count() === 2 && await page.locator('#ch-origin-tariff .asof').count() === 1, `${tag}: tariff chart should draw 2 step lines with an as-of`);
   await page.locator('#card-origin').screenshot({ path: `${SHOTS}/${tag}-origin.png` });
   await page.click('#origin-view button[data-v="freight"]');

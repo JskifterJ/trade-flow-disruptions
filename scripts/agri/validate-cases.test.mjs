@@ -37,6 +37,7 @@ const cases = [
   ['unsourced voyage.routeRates row', (D) => { D.voyage.routeRates.push({ from: 'santos', to: 'china-east', usdPerT: 30, date: '2026-01-01' }); }, 'source'],
   ['panamaToll size without perDwtUsd', (D) => { delete D.voyage.panamaToll.sizes.super.perDwtUsd; }, 'panamaToll.sizes.super'],
   ['panamaToll ballastFactor above 1', (D) => { D.voyage.panamaToll.ballastFactor = 1.5; }, 'ballastFactor'],
+  ['tariff total not base + additional', (D) => { D.tariffs.chinaOnUsSoy[0].ratePct = 99; }, 'baseRatePct + additionalPct'],
   ['unknown path point', (D) => { flowLeg(D).path.push('atlantis'); }, 'unknown point'],
   ['bad event date', (D) => { D.events[0].date = '28/02/2026'; }, 'date'],
   // a lane straight from the US Gulf into the Pacific bypasses every closed passage

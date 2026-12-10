@@ -3145,7 +3145,8 @@
       },
       "bunkerUsdT": {
         "value": 816.5,
-        "source": "Ship & Bunker VLSFO price, Global 20 ports average, 1 Dec 2026, republished by USDA AMS (dataset 4v3x-mj86): https://agtransport.usda.gov/resource/4v3x-mj86.json"
+        "source": "Ship & Bunker VLSFO price, Global 20 ports average, 1 Dec 2026, republished by USDA AMS (dataset 4v3x-mj86): https://agtransport.usda.gov/resource/4v3x-mj86.json",
+        "asOf": "2026-12-01"
       },
       "consumptionTDay": {
         "value": 28,
@@ -3219,7 +3220,8 @@
     ]
   },
   "tariffs": {
-    "note": "Only levels with a source are listed. Between 10 Mar and 10 Nov 2025 China also applied escalating across-the-board retaliatory tariffs on US goods (34% to 84% to 125% in April 2025, Holland & Knight, https://www.hklaw.com/en/insights/publications/2025/04/chinas-comprehensive-retaliation-against-us-tariffs), which are not broken out for soybeans here.",
+    "baseRatePct": 3,
+    "note": "ratePct is the total import tariff on soybeans: the 3% base rate plus additional tariffs (additionalPct). For US origin the additional tariff is the sum of the 10% levy on soybeans of 10 March 2025 and the across-the-board retaliatory tariff on all US goods (34% then 84% from 10 April 2025, 125% from 12 April 2025, 10% from 14 May 2025 after 24 points were suspended). On 10 November 2025 the 10 March levies on farm goods were removed; the 10% that remains is the across-the-board levy introduced in response to the \"Liberation Day\" duties, not the March one. Every level has a source. The 3% base rate before 10 March 2025 is not shown (series start). Brazil is shown at the base rate by inference: the additional tariffs are on US-origin goods and no source found states Brazil's rate outright. The April 2025 spike lasts about a month on a 21-month axis and is drawn on the same linear scale.",
     "chinaOnUsSoy": [
       {
         "from": "2025-03-10",
@@ -3228,16 +3230,34 @@
         "source": "China Daily, 4 Mar 2025: \"A 10 percent tariff will be applied to US sorghum, soybeans, pork ...\" from 10 March 2025 (plus the 3% base rate): https://www.chinadaily.com.cn/a/202503/04/WS67c6a059a310c240449d8803.html"
       },
       {
+        "from": "2025-04-10",
+        "ratePct": 97,
+        "additionalPct": 94,
+        "source": "Holland & Knight, \"China's Comprehensive Retaliation Against U.S. Tariffs\", Apr 2025: https://www.hklaw.com/en/insights/publications/2025/04/chinas-comprehensive-retaliation-against-us-tariffs: China raised its retaliatory tariff on US-origin goods \"from 34 percent to 84 percent, effective April 10, 2025\", on top of the 10% soybean levy of 10 March; the page's table gives soybeans and pork a cumulative additional 135% after the April 12 step (10 + 125), the same stacking. Total = 3% base + 10% + 84%."
+      },
+      {
+        "from": "2025-04-12",
+        "ratePct": 138,
+        "additionalPct": 135,
+        "source": "Holland & Knight, \"China's Comprehensive Retaliation Against U.S. Tariffs\", Apr 2025: https://www.hklaw.com/en/insights/publications/2025/04/chinas-comprehensive-retaliation-against-us-tariffs: \"from 84 percent to 125 percent, effective April 12, 2025\"; the table lists soybeans and pork at 135% cumulative additional (10% + 125%). Total = 3% base + 135%."
+      },
+      {
+        "from": "2025-05-14",
+        "ratePct": 23,
+        "additionalPct": 20,
+        "source": "Xinhua / Chinese government site, 14 May 2025: China suspends \"24 percentage points\" of the additional rate for 90 days from 12:01 p.m. 14 May and keeps \"the remaining additional ad valorem rate of 10 percent\", replacing the 84% and 125% rates; the 10% soybean levy of 10 March is unchanged. Total = 3% base + 10% + 10%: https://english.www.gov.cn/news/202505/14/content_WS6823dad6c6d0868f4e8f283d.html"
+      },
+      {
         "from": "2025-11-10",
         "ratePct": 13,
         "additionalPct": 10,
-        "source": "Free Malaysia Today (Reuters), 5 Nov 2025: China removes up-to-15% duties on some US farm goods from 10 Nov 2025 while keeping the 10% levy; \"Imports of US soybeans will still face a 13% tariff\": https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly"
+        "source": "Free Malaysia Today (Reuters), 5 Nov 2025: https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly: China \"would remove the duties of up to 15% it imposed on certain US agricultural goods from Nov 10, while maintaining the 10% levies introduced in response to President Donald Trump's 'Liberation Day' duties\"; \"Imports of US soybeans will still face a 13% tariff.\" The remaining 10% is the across-the-board levy, not the March one."
       },
       {
         "from": "2026-09-28",
         "ratePct": 13,
         "additionalPct": 10,
-        "source": "S&P Global Commodity Insights, 28 Sep 2026, https://www.spglobal.com/energy/en/news-research/latest-news/agriculture/092826-us-china-agree-on-30b-tariff-reduction-framework-expand-farm-trade ; Korea Times, 28 Sep 2026, https://www.koreatimes.co.kr/world/20260928/china-says-to-cut-tariffs-on-us-farm-goods-but-soybeans-excluded (China keeps a 10% additional tariff on soybeans; the truce runs to 10 Jan 2027)"
+        "source": "S&P Global Commodity Insights, 28 Sep 2026, https://www.spglobal.com/energy/en/news-research/latest-news/agriculture/092826-us-china-agree-on-30b-tariff-reduction-framework-expand-farm-trade ; Korea Times, 28 Sep 2026, https://www.koreatimes.co.kr/world/20260928/china-says-to-cut-tariffs-on-us-farm-goods-but-soybeans-excluded (China keeps a 10% additional tariff on soybeans; the truce runs to 10 Jan 2027)."
       }
     ],
     "chinaOnBrazilSoy": [
@@ -3245,7 +3265,8 @@
         "from": "2025-03-10",
         "ratePct": 3,
         "additionalPct": 0,
-        "source": "Free Malaysia Today (Reuters), 5 Nov 2025: US soybeans face 13% \"including a pre-existing 3 per cent base tariff\". The 3% base rate is that figure; the additional tariffs apply to US-origin goods only, so Brazilian soybeans are shown at the base rate (our inference, no page found that states Brazil's rate outright): https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly"
+        "inferred": true,
+        "source": "Free Malaysia Today (Reuters), 5 Nov 2025: https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly: US soybeans face 13% \"including a pre-existing 3 per cent base tariff\". The 3% is that base rate; the additional tariffs apply to US-origin goods only, so Brazil is shown at the base rate (our inference: no page found states Brazil's rate outright). Series start, not a change date."
       }
     ]
   }

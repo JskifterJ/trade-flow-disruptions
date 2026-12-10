@@ -2171,8 +2171,10 @@ function renderVoyage(draw = true) {
     `<b>Reading it:</b> from ${esc(HUB.get(VOY.from).name)} to ${esc(HUB.get(VOY.to).name)} the shortest open route is ${fmtInt(best.nm)} nm (${(best.nm / (24 * VOY.inputs.speedKn)).toFixed(1)} days at ${VOY.inputs.speedKn} kn)` +
     (openAll && openAll.nm < best.nm - 5 ? `, ${fmtInt(best.nm - openAll.nm)} nm longer than with every passage open` : '') + '. ' +
     (bm ? `Freight: ${bm.approx ? '≈ ' : ''}${usd(bm.usdPerT)}/t (basis: ${esc(bm.basis)}). ` : 'No sourced rate is near enough to scale. ') +
-    `Model cost = (hire + fuel × bunker price) × days at sea + toll, per tonne of cargo (${fmtInt(cargoT())} t, 85% of deadweight, USDA GTR glossary). It is a laden one-way voyage; a ship's real costs also include port time, waiting and the ballast return, so the benchmark and the model need not agree. ` +
-    `<br><span class="muted">Panama toll: ${esc(P.source)} The ballast toll is ${Math.round(P.ballastFactor * 100)}% of the laden toll. Passages with no canal toll (Suez, Bosporus) are not charged here. Distances run along the globe's illustrative sea lanes.</span>`);
+    `Model cost = (hire + fuel × bunker price) × days at sea + toll, per tonne of cargo (${fmtInt(cargoT())} t, ${Math.round(D.voyage.defaults.cargoShareOfDwt.value * 100)}% of deadweight, USDA GTR glossary). It is a laden one-way voyage; a ship's real costs also include port time, waiting and the ballast return, so the benchmark and the model need not agree. ` +
+    `<br><span class="muted">Panama toll: ${esc(P.source)} The ballast toll is ${Math.round(P.ballastFactor * 100)}% of the laden toll. The Suez Canal toll is not modelled, which understates the cost of any route through Suez (including the Panama-closed alternative); the Bosporus is not charged here either. Distances run along the globe's illustrative sea lanes.</span>`);
+  const rateDate = d3.max(D.voyage.routeRates, (r) => r.date), bunkerDate = D.voyage.defaults.bunkerUsdT.asOf;
+  out.append('div').attr('class', 'foot').html(`<span class="asof">as of ${esc(d3.max([rateDate, bunkerDate]))}</span> · newest freight rate entered ${esc(rateDate)} (USDA GTR); bunker price of ${esc(bunkerDate)} (Ship & Bunker via USDA AMS); Panama Canal Authority tariff read ${esc(P.asOf)}; ship size, speed, hire and fuel burn are your inputs.`);
   if (draw) showVoyage(best, false);
   else writeHash();
 }
@@ -2220,20 +2222,22 @@ function originFreight() {
     b.append('tr').html(
       `<td>${esc(r.hub.name)}</td><td>${r.rate ? `${r.rate.approx ? '≈ ' : ''}${usd(r.rate.usdPerT)}` : 'n/a'}${r.raw?.routeLabel ? `<br><span class="muted">${esc(r.raw.routeLabel)}</span>` : ''}</td>` +
       `<td>${r.raw ? esc(r.raw.date) : '–'}</td><td>${fmtInt(r.open.nm)} nm</td><td>${days.toFixed(1)}</td>` +
-      `<td>${r.viaPanama ? `≈ ${usd(r.toll / cargoT())}` : 'not used'}</td><td>${r.tariff.ratePct}% (since ${esc(r.tariff.from)})</td>`);
+      `<td>${r.viaPanama ? `≈ ${usd(r.toll / cargoT())}` : 'not used'}</td><td>${r.tariff.inferred ? `${r.tariff.ratePct}% MFN base rate (inferred: no additional tariff on non-US origin)` : `${r.tariff.ratePct}% (since ${esc(r.tariff.from)})`}</td>`);
   });
-  const us = rows[0], extra = us.shut && us.open ? us.shut.nm - us.open.nm : null;
+  const us = rows[0], cape = routeBetween('us-gulf', 'china-north', { ...ALL_OPEN, panama: false, suez: false, redsea: false });
+  const stat = (r) => r.chokes.filter((c) => c !== 'panama').map((c) => `${chokeName(c)}: ${D.chokepoints.find((x) => x.id === c).status2026} in 2026`).join('; ');
+  const alt = (r, label) => `${label} +${fmtInt(r.nm - us.open.nm)} nm (+${((r.nm - us.open.nm) / (24 * sp)).toFixed(1)} days)${stat(r) ? ` [${esc(stat(r))}]` : ''}`;
   d3.select('#cap-origin-snap').html(
     `Snapshot, latest week. Freight rates are USDA's reported fixtures (entry dates ${esc(d3.min(D.voyage.routeRates, (r) => r.date))} to ${esc(d3.max(D.voyage.routeRates, (r) => r.date))}; the GTR gives Brazil and the Pacific Northwest only as country-level routes, shown with ≈). Distance and days come from the globe's sea lanes at ${sp} kn. ` +
-    (extra != null && us.viaPanama ? `If the Panama Canal were closed the US Gulf run to northern China would be ${fmtInt(extra)} nm longer (${(extra / (24 * sp)).toFixed(1)} more days, via ${esc(viaText(us.shut))}). ` : '') +
+    (us.viaPanama && us.shut && cape ? `If the Panama Canal were closed the US Gulf run to northern China would be longer either way: ${alt(us.shut, `via ${esc(viaText(us.shut))}`)}, or ${alt(cape, 'round the Cape of Good Hope')}. ` : '') +
     `<b>FOB prices are not compared.</b> Daily FOB soybean quotes for Brazil and the US Gulf come from licensed providers whose terms bar republishing, and no open series with a licence that allows it exists, so this card sets side by side only what separates the two origins on the way to China: freight, the canal toll or the longer voyage, and China's tariff. It is not a delivered-price comparison. The monthly freight series are in section 4.`);
   chartFoot('origin-snap', D.voyage.routeRates.reduce((a, r) => (r.date > a ? r.date : a), ''), ORIGIN_SRC(), 'US federal work (public domain); ACP figures cited, not copied');
   tableView('#ch-origin-snap', [{ caption: 'Origin comparison, northern China', cols: ['Origin', 'Freight US$/t', 'Approximate', 'Rate entered', 'Distance nm', 'Panama toll US$/t', 'Tariff %', 'Tariff since', 'Freight source'],
-    rows: rows.map((r) => [r.hub.name, r.rate?.usdPerT.toFixed(2), r.rate?.approx ? 'yes' : 'no', r.raw?.date, fmtInt(r.open.nm), r.viaPanama ? (r.toll / cargoT()).toFixed(2) : '', r.tariff.ratePct, r.tariff.from, r.raw?.source.split(': ')[0]]) }]);
+    rows: rows.map((r) => [r.hub.name, r.rate?.usdPerT.toFixed(2), r.rate?.approx ? 'yes' : 'no', r.raw?.date, fmtInt(r.open.nm), r.viaPanama ? (r.toll / cargoT()).toFixed(2) : '', r.tariff.ratePct, r.tariff.inferred ? 'inferred base rate' : r.tariff.from, r.raw?.source.split(': ')[0]]) }]);
 }
 function originTariff() {
   const T = D.tariffs, id = 'origin-tariff', end = parseDay(D.lastUpdated);
-  const series = [{ id: 'us', label: 'China on US soy', color: COMMODITY.soy.c, dash: null, rows: T.chinaOnUsSoy }, { id: 'br', label: 'China on Brazil soy', color: '#f2f2f2', dash: '6 3', rows: T.chinaOnBrazilSoy }];
+  const series = [{ id: 'us', label: 'China on US soy', color: COMMODITY.soy.c, dash: null, rows: T.chinaOnUsSoy }, { id: 'br', label: 'China on Brazil soy (3% base rate, inferred)', color: '#f2f2f2', dash: '6 3', rows: T.chinaOnBrazilSoy }];
   const start = parseDay(d3.min(series, (s) => s.rows[0].from));
   const { s, x, y, w, h, m } = timeFrame('#bars-origin-tariff', [start, end], [0, d3.max(series, (q) => d3.max(q.rows, (r) => r.ratePct)) * 1.15], '%', (d) => d);
   s.attr('role', 'img').attr('aria-label', `China's total import tariff on soybeans, US origin against Brazilian origin, from ${series[0].rows[0].from}. The same numbers are in the table below.`);
@@ -2242,17 +2246,19 @@ function originTariff() {
     pts.push({ date: end, v: pts.at(-1).v });
     s.append('path').attr('class', `line line-${q.id}`).attr('fill', 'none').attr('stroke', q.color).attr('stroke-width', 2.2).attr('stroke-dasharray', q.dash)
       .attr('d', d3.line().curve(d3.curveStepAfter).x((d) => x(d.date)).y((d) => y(d.v))(pts));
-    q.rows.forEach((r) => s.append('circle').attr('cx', x(parseDay(r.from))).attr('cy', y(r.ratePct)).attr('r', 3.2).attr('fill', q.color));
+    q.rows.forEach((r, k) => {
+      const px = x(parseDay(r.from)), py = y(r.ratePct), left = q.id === 'us' && r.from === '2025-04-10';
+      s.append('circle').attr('cx', px).attr('cy', py).attr('r', 3.2).attr('fill', q.color);
+      s.append('text').attr('class', 'mark').attr('x', px + (left ? -6 : 6)).attr('y', py - 6).attr('text-anchor', left ? 'end' : 'start').text(`${r.ratePct}%`);
+    });
   });
   legend(id, series.map((q) => ({ label: q.label, color: q.color, dash: q.dash })));
-  const lastFrom = T.chinaOnUsSoy.at(-1).from;
-  chartFoot(id, lastFrom, 'Each level links its source in the table above.', 'cited facts');
   d3.select('#cap-origin-tariff').html(`Total import tariff on soybeans (3% base rate plus any additional tariff), step series: each dot is a sourced level and holds until the next. ${esc(T.note)}`);
   const rows = [...T.chinaOnUsSoy.map((r) => ['US', r]), ...T.chinaOnBrazilSoy.map((r) => ['Brazil', r])];
   const tw = d3.select('#bars-origin-tariff').append('div').attr('class', 'tbl-wrap');
   const tb = tw.append('table').attr('class', 'og').attr('id', 'tariff-table');
   tb.append('thead').append('tr').selectAll('th').data(['Origin', 'From', 'Total tariff', 'Additional', 'Source']).join('th').attr('scope', 'col').text((d) => d);
-  tb.append('tbody').selectAll('tr').data(rows).join('tr').html(([o, r]) => `<td>${o}</td><td>${esc(r.from)}</td><td>${r.ratePct}%</td><td>${r.additionalPct ?? '–'}%</td><td>${linkify(r.source)}</td>`);
+  tb.append('tbody').selectAll('tr').data(rows).join('tr').html(([o, r]) => `<td>${o}</td><td>${r.inferred ? 'throughout (inferred)' : esc(r.from)}</td><td>${r.ratePct}%</td><td>${r.additionalPct ?? '–'}%</td><td>${linkify(r.source)}</td>`);
   tableView('#ch-origin-tariff', [{ caption: 'China\'s tariff on soybeans, sourced levels', cols: ['Origin', 'From', 'Total tariff %', 'Additional %'], rows: rows.map(([o, r]) => [o, r.from, r.ratePct, r.additionalPct ?? '']) }]);
 }
 function renderOrigin() {
