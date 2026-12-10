@@ -119,6 +119,32 @@
   section h2 { margin: 0 0 4px; font-size: 18px; }
   section > p.lead { margin: 0 0 14px; color: var(--ink-soft); font-size: 13.5px; max-width: 90ch; line-height: 1.55; }
 
+
+  /* section 9 voyage calculator and section 10 origin card */
+  #voyage .voy-grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 860px) { #voyage .voy-grid { grid-template-columns: minmax(0, 1fr); } }
+  #voy-in label { display: block; font-size: 12px; color: var(--ink-soft); margin: 8px 0 2px; }
+  #voy-in label output { float: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #voy-in select, #voy-in input[type=range] { width: 100%; box-sizing: border-box; }
+  #voy-in select { background: var(--panel); color: var(--ink); border: 1px solid var(--panel-border); border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 12.5px; }
+  #voy-in .why { font-size: 10.5px; color: var(--ink-muted); line-height: 1.4; }
+  #voy-in .why a, #voyage .note a, #origin .foot a, #origin td a { color: #8fc1f0; overflow-wrap: anywhere; }
+  #voy-in .toggles { margin-top: 12px; }
+  #voy-in .toggles .cap, #voy-in .cap { font-size: 11.5px; color: var(--ink-soft); }
+  #voy-in .chk { display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: 12.5px; color: var(--ink); }
+  #voy-in .chk input { width: auto; }
+  #voy-in .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  #voyage .tbl-wrap, #origin .tbl-wrap { overflow-x: auto; }
+  #voyage table.voy, #origin table.og { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #voyage table.voy th, #voyage table.voy td, #origin table.og th, #origin table.og td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--panel-border); vertical-align: top; }
+  #voyage table.voy tr.alt { cursor: pointer; }
+  #voyage table.voy tr.on td { color: var(--ink); font-weight: 600; }
+  #voyage .voy-none { padding: 12px; border: 1px solid var(--panel-border); border-radius: 8px; color: #ffb199; }
+  #voyage .note, #voyage .card, #origin .card { overflow-wrap: anywhere; }
+  #voyage .note { font-size: 12px; color: var(--ink-soft); line-height: 1.55; margin-top: 10px; }
+  #origin .seg { margin-bottom: 10px; }
+  #origin .nodata { color: var(--ink-soft); font-size: 12.5px; }
+
   .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   @media (max-width: 900px) { .charts { grid-template-columns: minmax(0, 1fr); } }
   .card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 14px 16px; }
@@ -380,6 +406,20 @@
   <div class="charts" id="anchorage-charts"></div>
 </section>
 
+<section id="voyage" aria-labelledby="voyage-h">
+  <h2 id="voyage-h">Voyage calculator: how far, how long, how much?</h2>
+  <p class="lead">Pick a loading hub and a destination hub, and close or open the passages. The route runs along the globe's sea lanes, so distances read a few per cent above true sailing distances. Freight is the sourced USDA benchmark rate where one exists for the pair (US Gulf to northern China, for example) and a distance-scaled estimate (marked ≈) otherwise. The "model cost" column is your own ship inputs worked through: daily hire and fuel over the voyage days, plus the Panama toll when the route uses it. Ship size, speed, hire and fuel burn are inputs with stated assumptions where no source exists.</p>
+  <div class="voy-grid">
+    <div class="card"><h3>Inputs</h3><div id="voy-in"></div></div>
+    <div class="card"><h3>Routes</h3><div id="voy-out" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<section id="origin" aria-labelledby="origin-h">
+  <h2 id="origin-h">Origin switch: US or Brazil soy to China</h2>
+  <div class="charts" id="origin-charts"></div>
+</section>
+
 <footer>
   <b>Data and caveats.</b> Hand-curated content is in <code>data/agri.json</code>; every figure carries its source and licence there and in the detail panel. Each leg says whether its tonnage is exporter- or importer-reported, and ≈ marks an estimate. Paths go through real ports and straits but are illustrative, not AIS tracks. Last updated <span id="upd"></span>.
   <ul id="sources"></ul>
@@ -390,6 +430,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="agri-voyage.js"></script>
 <script src="agri.js"></script>
 </body>
 </html>

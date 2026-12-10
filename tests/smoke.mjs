@@ -775,6 +775,58 @@ async function testAgri(vp) {
   await page.waitForTimeout(300);
   check(await page.evaluate(() => state.layer) === 'none' && (await rasterInfo()).opaque === 0, `${tag}: #layer=nope should fall back to none`);
 
+  // section 9: voyage calculator. Distances are read from the page, never pinned.
+  const voyRow = async (n = 0) => page.evaluate((i) => { const tr = document.querySelectorAll('#voy-out table.voy tbody tr')[i]; if (!tr) return null; const td = [...tr.querySelectorAll('td')].map((c) => c.textContent); return { nm: +td[1].replace(/[^0-9]/g, ''), days: +td[2], via: td[6], text: td.join(' | ') }; }, n);
+  const setOpen = (k, on) => page.evaluate(([key, v]) => { const el = document.querySelector(`#voy-in .toggles input[data-k="${key}"]`); el.checked = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, [k, on]);
+  await page.evaluate(() => document.querySelector('#voyage').scrollIntoView());
+  check(await page.locator('#voy-in select[data-k="from"]').inputValue() === 'us-gulf' && await page.locator('#voy-in select[data-k="to"]').inputValue() === 'china-north', `${tag}: voyage calculator should open on US Gulf → northern China`);
+  const open0 = await voyRow();
+  check(open0 && open0.nm > 5000 && open0.days > 10, `${tag}: voyage open route row looks wrong: ${open0?.text}`);
+  check(/Panama/.test(open0.via) && /\$[\d,.]+ laden/.test(open0.text), `${tag}: US Gulf → N. China with every passage open should go via Panama and show a toll (${open0.text})`);
+  check(/\$77\.00\/t/.test(open0.text) && !/≈ \$77\.00/.test(open0.text), `${tag}: the sourced US Gulf → N. China rate should show exactly, not as ≈ (${open0.text})`);
+  check(await page.locator('#voy-in .why').count() >= 5 && /assumption, not sourced/.test(await page.locator('#voy-in').innerText()), `${tag}: voyage inputs should say which defaults are assumptions`);
+  await setOpen('panama', false);
+  const shut0 = await voyRow();
+  check(shut0 && shut0.nm > open0.nm && shut0.days > open0.days && !/Panama/.test(shut0.via), `${tag}: with Panama closed the route should be longer and avoid Panama (${shut0?.text})`);
+  check(/≈ \$[\d.]+\/t/.test(shut0.text), `${tag}: a rerouted voyage's freight should be a scaled ≈ rate (${shut0.text})`);
+  check(new URL(page.url()).hash.includes('from=us-gulf') && /open=[a-z,]*/.test(new URL(page.url()).hash) && !new URL(page.url()).hash.split('open=')[1].split('&')[0].split(',').includes('panama'), `${tag}: voyage state should be mirrored in #from=&to=&open=`);
+  await setOpen('cape', false);
+  const shut1 = await voyRow();
+  check(shut1 && /Suez|Red Sea/.test(shut1.via) && shut1.nm > open0.nm, `${tag}: with Panama and the Cape closed the route should go through Suez (${shut1?.text})`);
+  await setOpen('redsea', false);
+  check(/No open route/.test(await page.locator('#voy-out').innerText()), `${tag}: Panama, the Cape and the Red Sea closed should say "No open route"`);
+  await page.click('#voy-open-all');
+  check((await voyRow()).nm === open0.nm, `${tag}: "All open" should restore the first route`);
+  await page.evaluate(() => { location.hash = '#from=santos&to=japan&open=panama,cape,suez,redsea'; });
+  await page.waitForTimeout(250);
+  const dl = await page.evaluate(() => [document.querySelector('#voy-in select[data-k="from"]').value, document.querySelector('#voy-in select[data-k="to"]').value, document.querySelectorAll('#voy-in .toggles input:checked').length]);
+  check(dl[0] === 'santos' && dl[1] === 'japan' && dl[2] === 4, `${tag}: voyage deep link not applied (${dl})`);
+  await page.evaluate(() => { location.hash = '#from=nope&to=nowhere&open=bogus'; });
+  await page.waitForTimeout(250);
+  const unk = await page.evaluate(() => [document.querySelector('#voy-in select[data-k="from"]').value, document.querySelector('#voy-in select[data-k="to"]').value, document.querySelectorAll('#voy-in .toggles input:checked').length]);
+  check(unk[0] === 'santos' && unk[1] === 'japan' && unk[2] === 4, `${tag}: unknown #from=/#to=/#open= values should be dropped, leaving the previous inputs (${unk})`);
+  await page.evaluate(() => { location.hash = ''; });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => document.querySelector('#voy-open-all').click());
+  await page.locator('#voyage').screenshot({ path: `${SHOTS}/${tag}-voyage.png` });
+  // section 10: origin card
+  const og = await page.locator('#card-origin').innerText();
+  check(og.includes('FOB prices are not compared'), `${tag}: origin card lacks the sentence "FOB prices are not compared"`);
+  check(await page.locator('#origin-table tbody tr').count() === 3, `${tag}: origin table needs the US Gulf, PNW and Brazil rows`);
+  const us = agri.tariffs.chinaOnUsSoy.at(-1), br = agri.tariffs.chinaOnBrazilSoy.at(-1);
+  const rows = await page.locator('#origin-table tbody tr').allInnerTexts();
+  check(rows[0].includes(`${us.ratePct}%`) && rows[2].includes(`${br.ratePct}%`), `${tag}: origin table tariffs disagree with agri.json`);
+  check(await page.locator('#origin-view button').count() === 2, `${tag}: origin card needs a freight/tariff toggle`);
+  await page.click('#origin-view button[data-v="tariff"]');
+  await page.waitForTimeout(150);
+  check(await page.locator('#tariff-table tbody tr').count() === agri.tariffs.chinaOnUsSoy.length + agri.tariffs.chinaOnBrazilSoy.length, `${tag}: tariff table should list every sourced level`);
+  check(await page.locator('#tariff-table tbody tr a[href^="http"]').count() >= agri.tariffs.chinaOnUsSoy.length, `${tag}: every tariff level should link its source`);
+  check(await page.locator('#ch-origin-tariff path.line').count() === 2 && await page.locator('#ch-origin-tariff .asof').count() === 1, `${tag}: tariff chart should draw 2 step lines with an as-of`);
+  await page.locator('#card-origin').screenshot({ path: `${SHOTS}/${tag}-origin.png` });
+  await page.click('#origin-view button[data-v="freight"]');
+  await page.locator('#card-origin').screenshot({ path: `${SHOTS}/${tag}-origin-freight.png` });
+  await noOverflow(page, tag, 'voyage and origin sections');
+
   await page.screenshot({ path: `${SHOTS}/${tag}-full.png`, fullPage: true });
   await noOverflow(page, tag, 'end');
   for (const e of errors) failures.push(`${tag}: ${e}`);

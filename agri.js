@@ -631,6 +631,7 @@ function render() {
   gZones.selectAll('path').attr('d', path);
   gLegs.selectAll('path').attr('d', function () { return path(this.__line); });
   gLegHit.selectAll('path').attr('d', function () { return path(this.__line); });
+  gVoyage.selectAll('path').attr('d', function () { return path(this.__line); });
   const place = function (d) {
     const front = isFront(d.lon, d.lat);
     const p = projection([d.lon, d.lat]);
@@ -1329,6 +1330,7 @@ function writeHash() {
   if (state.commodity !== 'all') q.push(`commodity=${state.commodity}`);
   if (state.selected) q.push(`${state.selected.kind}=${state.selected.id}`);
   if (state.layer !== 'none') q.push(`layer=${state.layer}`);
+  if (VOY.touched) q.push(`from=${VOY.from}`, `to=${VOY.to}`, `open=${VOY_PASSAGES.filter((k) => VOY.open[k]).join(',') || 'none'}`);
   const url = location.pathname + location.search + (q.length ? '#' + q.join('&') : '');
   if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
 }
@@ -1347,6 +1349,17 @@ function applyHash() {
   // layers decode in the background: apply #layer= once they have (unknown or missing → none)
   const ly = q.get('layer') ?? 'none';
   EO.loading.then(() => { if (ly !== state.layer) setLayer(ly); });
+  // voyage calculator: #from=<export hub>&to=<import hub>&open=<passages>; unknown values are dropped
+  const vf = D.hubs.find((h) => h.type === 'export' && h.id === slug(q.get('from') ?? '')), vt = D.hubs.find((h) => h.type === 'import' && h.id === slug(q.get('to') ?? ''));
+  const vo = q.get('open');
+  if (vf || vt || vo != null) {
+    if (vf) VOY.from = vf.id;
+    if (vt) VOY.to = vt.id;
+    const on = (vo ?? '').split(',').map(slug).filter((k) => VOY_PASSAGES.includes(k));
+    if (on.length || vo === 'none') VOY.open = Object.fromEntries(VOY_PASSAGES.map((k) => [k, on.includes(k)]));
+    VOY.touched = true;
+    renderVoyageInputs(); renderVoyage(true);
+  }
   hashLock = false;
   writeHash(); // drop anything unrecognised
 }
@@ -2034,6 +2047,237 @@ function renderAnchorages() {
     rows: have.flatMap(({ a, st }) => st.p.passes.slice().reverse().map((x) => [a.name, x.date, String(x.count)])) }]);
 }
 
+// ------------------------------------------------------------------ voyage calculator (section 9) and origin card (section 10)
+// Pure maths is in agri-voyage.js (globalThis.AgriVoyage, tested in scripts/agri/voyage.test.mjs). Routes run on the
+// sea-lane graph above; closing a passage blocks its CHOKE_NODES. Everything else (rates, tolls, tariffs) is in agri.json.
+const { voyageCost, panamaToll, rateFor } = globalThis.AgriVoyage;
+const VOY_PASSAGES = ['panama', 'suez', 'redsea', 'turkish', 'hormuz', 'cape'];
+const VOY_SIZES = { regular: 'Regular (beam under 91 ft)', super: 'Super (91 to 107 ft)', neopanamax: 'Neopanamax (107 ft and wider)' };
+const VOY = { from: 'us-gulf', to: 'china-north', size: 'super', touched: false, open: Object.fromEntries(VOY_PASSAGES.map((k) => [k, true])), inputs: {} };
+const ORIGIN = { view: 'freight' };
+const gVoyage = svg.insert('g', '.labels').attr('class', 'voyage-route').style('pointer-events', 'none');
+const fmtInt = d3.format(',.0f');
+const usd = (v) => `$${v.toFixed(2)}`;
+
+function voyDefaults() {
+  const d = D.voyage.defaults;
+  VOY.inputs = { dwt: d.dwt.value, speedKn: d.speedKn.value, hireUsdDay: d.hireUsdDay.value, bunkerUsdT: d.bunkerUsdT.value, consumptionTDay: d.consumptionTDay.value };
+}
+function routeBetween(fromHub, toHub, open) {
+  const A = HUB.get(fromHub), B = HUB.get(toHub);
+  const a = nearestNode(A.lon, A.lat), b = nearestNode(B.lon, B.lat);
+  const blocked = new Set(VOY_PASSAGES.filter((k) => !open[k]).flatMap((k) => CHOKE_NODES[k]));
+  const r = shortest(a.key, b.key, blocked);
+  if (!r) return null;
+  const wps = [{ lon: A.lon, lat: A.lat, name: A.name, key: 'src' }, ...r.keys.map((k) => GRAPH.nodes.get(k)), { lon: B.lon, lat: B.lat, name: B.name, key: 'dst' }];
+  return { wps, nm: r.nm + a.d + b.d, chokes: chokesOn(r.keys) };
+}
+const ALL_OPEN = Object.fromEntries(VOY_PASSAGES.map((k) => [k, true]));
+function tollFor(route) { return route.chokes.includes('panama') ? panamaToll({ dwt: VOY.inputs.dwt, size: VOY.size, laden: true }, D.voyage.panamaToll) : 0; }
+const cargoT = () => VOY.inputs.dwt * D.voyage.defaults.cargoShareOfDwt.value;
+function modelCost(route) { return voyageCost({ nm: route.nm, speedKn: VOY.inputs.speedKn, hireUsdDay: VOY.inputs.hireUsdDay, bunkerUsdT: VOY.inputs.bunkerUsdT, consumptionTDay: VOY.inputs.consumptionTDay, cargoT: cargoT(), tollUsd: tollFor(route) }); }
+// sourced rates with the all-open router distance attached (rateFor scales by it)
+function ratedRoutes() {
+  return D.voyage.routeRates.map((r) => ({ ...r, nm: routeBetween(r.from, r.to, ALL_OPEN)?.nm })).filter((r) => r.nm);
+}
+// benchmark rate for a route: the sourced rate itself when the route is the all-open one, else scaled by distance (≈)
+function benchmarkRate(route) {
+  const rates = ratedRoutes(), open = routeBetween(VOY.from, VOY.to, ALL_OPEN);
+  const base = rateFor(VOY.from, VOY.to, rates, open.nm);
+  if (!base) return null;
+  if (Math.abs(route.nm - open.nm) < 5) return base;
+  return { usdPerT: base.usdPerT * route.nm / open.nm, approx: true, basis: `${base.basis}; scaled by this route's distance (${fmtInt(route.nm)} nm against ${fmtInt(open.nm)} nm all open)` };
+}
+const viaText = (r) => r.chokes.map(chokeName).join(', ') || 'open ocean';
+
+function renderVoyageInputs() {
+  const box = d3.select('#voy-in').html('');
+  const hubSel = (label, key, type) => {
+    const lab = box.append('label').text(label);
+    const s = lab.append('select').attr('data-k', key).on('change', function () { VOY[key] = this.value; VOY.touched = true; renderVoyage(); });
+    d3.groups(D.hubs.filter((h) => h.type === type).sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name)), (h) => h.country).forEach(([country, hs]) => {
+      const og = s.append('optgroup').attr('label', country);
+      hs.forEach((h) => og.append('option').attr('value', h.id).property('selected', h.id === VOY[key]).text(h.name));
+    });
+  };
+  hubSel('Load at (export hub)', 'from', 'export');
+  hubSel('Discharge at (import hub)', 'to', 'import');
+  const dflt = D.voyage.defaults;
+  const num = (label, key, min, max, step, f) => {
+    const lab = box.append('label').text(label + ' ');
+    const out = lab.append('output').text(f(VOY.inputs[key]));
+    box.append('input').attr('type', 'range').attr('data-k', key).attr('aria-label', label).attr('min', min).attr('max', max).attr('step', step).property('value', VOY.inputs[key])
+      .on('input', function () { VOY.inputs[key] = +this.value; out.text(f(VOY.inputs[key])); renderVoyage(); });
+    const d = dflt[key];
+    box.append('div').attr('class', 'why').html(d.assumption ? `Default ${f(d.value)}: assumption, not sourced. ${esc(d.note)}` : `Default ${f(d.value)}: ${linkify(d.source)}`);
+  };
+  num('Ship size (dwt)', 'dwt', 20000, 200000, 1000, (v) => `${fmtInt(v)} t`);
+  const sl = box.append('label').text('Panama size class');
+  sl.append('select').attr('data-k', 'size').on('change', function () { VOY.size = this.value; renderVoyage(); })
+    .selectAll('option').data(Object.entries(VOY_SIZES)).join('option').attr('value', (d) => d[0]).property('selected', (d) => d[0] === VOY.size).text((d) => d[1]);
+  num('Speed (knots)', 'speedKn', 9, 16, 0.5, (v) => `${v} kn`);
+  num('Daily hire (US$/day)', 'hireUsdDay', 5000, 40000, 500, (v) => `$${fmtInt(v)}`);
+  num('Bunker price (US$/t)', 'bunkerUsdT', 400, 1200, 5, (v) => `$${fmtInt(v)}`);
+  num('Fuel burn (t/day)', 'consumptionTDay', 15, 45, 1, (v) => `${v} t`);
+  const tg = box.append('div').attr('class', 'toggles');
+  tg.append('div').attr('class', 'cap').text('Open passages');
+  VOY_PASSAGES.forEach((k) => {
+    const l = tg.append('label').attr('class', 'chk');
+    l.append('input').attr('type', 'checkbox').attr('data-k', k).property('checked', VOY.open[k])
+      .on('change', function () { VOY.open[k] = this.checked; VOY.touched = true; renderVoyage(); });
+    l.append('span').text(chokeName(k) + (D.chokepoints.find((c) => c.id === k).status2026 !== 'normal' ? ` (2026: ${D.chokepoints.find((c) => c.id === k).status2026})` : ''));
+  });
+  const pr = box.append('div').attr('class', 'presets');
+  pr.append('button').attr('class', 'btn').attr('type', 'button').attr('id', 'voy-open-all').text('All open').on('click', () => setOpen(ALL_OPEN));
+  pr.append('button').attr('class', 'btn').attr('type', 'button').attr('id', 'voy-2026').text('Halted passages closed')
+    .attr('title', 'Closes every passage whose 2026 status in the data is halted').on('click', () => setOpen(Object.fromEntries(VOY_PASSAGES.map((k) => [k, D.chokepoints.find((c) => c.id === k).status2026 !== 'halted']))));
+  pr.append('button').attr('class', 'btn').attr('type', 'button').attr('id', 'voy-clear').text('Clear route from globe').style('display', 'none').on('click', () => { showVoyage(null); });
+}
+function setOpen(o) {
+  VOY.open = { ...o }; VOY.touched = true;
+  d3.selectAll('#voy-in .toggles input').each(function () { this.checked = VOY.open[this.dataset.k]; });
+  renderVoyage();
+}
+function renderVoyage(draw = true) {
+  const out = d3.select('#voy-out').html('');
+  const best = routeBetween(VOY.from, VOY.to, VOY.open);
+  if (!best) {
+    out.append('div').attr('class', 'voy-none').html('<b>No open route.</b> Every sea lane between these hubs passes a closed passage. Open another one (for example Panama, the Cape of Good Hope or the Red Sea).');
+    showVoyage(null);
+    writeHash();
+    return;
+  }
+  const alts = [{ label: 'Shortest open route', r: best }];
+  best.chokes.filter((c) => VOY_PASSAGES.includes(c)).forEach((c) => {
+    const r = routeBetween(VOY.from, VOY.to, { ...VOY.open, [c]: false });
+    if (r && !alts.some((x) => Math.abs(x.r.nm - r.nm) < 5)) alts.push({ label: `Avoiding ${chokeName(c)}`, r });
+  });
+  const wrap = out.append('div').attr('class', 'tbl-wrap');
+  const tbl = wrap.append('table').attr('class', 'voy');
+  tbl.append('thead').append('tr').selectAll('th').data(['Route', 'Distance', 'Days at sea', 'Freight, sourced or ≈ scaled', 'Model cost (your inputs)', 'Panama toll', 'Via']).join('th').attr('scope', 'col').text((d) => d);
+  const body = tbl.append('tbody');
+  alts.forEach((a, i) => {
+    const r = a.r, bm = benchmarkRate(r), mc = modelCost(r), toll = tollFor(r);
+    const tr = body.append('tr').attr('class', 'alt').classed('on', draw && i === 0).on('click', function () { body.selectAll('tr').classed('on', false); d3.select(this).classed('on', true); showVoyage(r, true); });
+    tr.selectAll('td').data([
+      `<b>${esc(a.label)}</b>`, `${fmtInt(r.nm)} nm`, mc.days.toFixed(1),
+      bm ? `<span title="${esc(bm.basis)}">${bm.approx ? '≈ ' : ''}${usd(bm.usdPerT)}/t</span>` : 'no sourced rate',
+      `≈ ${usd(mc.freightUsdT)}/t`, toll ? `$${fmtInt(toll)} laden (≈ ${usd(toll / cargoT())}/t)` : 'none', esc(viaText(r)),
+    ]).join('td').html((d) => d);
+  });
+  keyable('#voy-out tr.alt');
+  const bm = benchmarkRate(best), openAll = routeBetween(VOY.from, VOY.to, ALL_OPEN), P = D.voyage.panamaToll;
+  out.append('div').attr('class', 'note').html(
+    `<b>Reading it:</b> from ${esc(HUB.get(VOY.from).name)} to ${esc(HUB.get(VOY.to).name)} the shortest open route is ${fmtInt(best.nm)} nm (${(best.nm / (24 * VOY.inputs.speedKn)).toFixed(1)} days at ${VOY.inputs.speedKn} kn)` +
+    (openAll && openAll.nm < best.nm - 5 ? `, ${fmtInt(best.nm - openAll.nm)} nm longer than with every passage open` : '') + '. ' +
+    (bm ? `Freight: ${bm.approx ? '≈ ' : ''}${usd(bm.usdPerT)}/t (basis: ${esc(bm.basis)}). ` : 'No sourced rate is near enough to scale. ') +
+    `Model cost = (hire + fuel × bunker price) × days at sea + toll, per tonne of cargo (${fmtInt(cargoT())} t, 85% of deadweight, USDA GTR glossary). It is a laden one-way voyage; a ship's real costs also include port time, waiting and the ballast return, so the benchmark and the model need not agree. ` +
+    `<br><span class="muted">Panama toll: ${esc(P.source)} The ballast toll is ${Math.round(P.ballastFactor * 100)}% of the laden toll. Passages with no canal toll (Suez, Bosporus) are not charged here. Distances run along the globe's illustrative sea lanes.</span>`);
+  if (draw) showVoyage(best, false);
+  else writeHash();
+}
+function showVoyage(r, fly) {
+  state.voyageRoute = r;
+  gVoyage.selectAll('*').remove();
+  if (r) {
+    const line = arc(r.wps);
+    gVoyage.append('path').attr('fill', 'none').attr('stroke', C.bg).attr('stroke-width', 6).attr('stroke-linecap', 'round').node().__line = line;
+    gVoyage.append('path').attr('class', 'voy-line').attr('fill', 'none').attr('stroke', '#ffffff').attr('stroke-width', 2.6).attr('stroke-dasharray', '7,4').attr('stroke-linecap', 'round').node().__line = line;
+    if (fly) { const len = d3.geoLength(line); flyTo(d3.geoCentroid(line), len < 0.3 ? 3 : len < 0.8 ? 1.6 : 1); }
+  }
+  d3.select('#voy-clear').style('display', r ? null : 'none');
+  render(); writeHash();
+}
+function renderVoyageSection() {
+  voyDefaults();
+  renderVoyageInputs();
+  renderVoyage(false);
+}
+
+// ---- origin switch card
+function originRows() {
+  const rates = ratedRoutes(), dst = 'china-north';
+  return ['us-gulf', 'us-pnw', 'santos'].map((id) => {
+    const open = routeBetween(id, dst, ALL_OPEN), shut = routeBetween(id, dst, { ...ALL_OPEN, panama: false });
+    const rate = open ? rateFor(id, dst, rates, open.nm) : null;
+    const viaPanama = open?.chokes.includes('panama');
+    const raw = D.voyage.routeRates.find((r) => r.from === id && r.to === dst);
+    const level = (series) => series.filter((t) => t.from <= D.tariffs.chinaOnUsSoy.at(-1).from).at(-1);
+    const tariff = id === 'santos' ? level(D.tariffs.chinaOnBrazilSoy) : level(D.tariffs.chinaOnUsSoy);
+    return { id, hub: HUB.get(id), open, shut, rate, raw, viaPanama, tariff, toll: viaPanama ? tollFor(open) : 0 };
+  });
+}
+const ORIGIN_SRC = () => `USDA AMS Grain Transportation Report, Table 20 (rates by Maritime Research, Inc.) ${D.voyage.routeRates[0].source.match(/https?:\S+/)[0]} ; Panama Canal Authority tariff https://pancanal.com/en/maritime-services/en-tolls/ ; tariff sources are linked in the tariff view`;
+function originFreight() {
+  const rows = originRows(), sp = VOY.inputs.speedKn;
+  const wrap = d3.select('#bars-origin-snap').html('').append('div').attr('class', 'tbl-wrap');
+  const t = wrap.append('table').attr('class', 'og').attr('id', 'origin-table');
+  t.append('caption').text('Latest sourced freight, route, Panama toll and China\'s tariff per origin, all to northern China').style('text-align', 'left').style('color', '#8fa0b0').style('font-size', '11.5px');
+  t.append('thead').append('tr').selectAll('th').data(['Origin', 'Freight, US$/t', 'Rate entered', 'Distance', 'Days', 'Panama toll, ≈ US$/t', 'China\'s tariff on soy']).join('th').attr('scope', 'col').text((d) => d);
+  const b = t.append('tbody');
+  rows.forEach((r) => {
+    const days = r.open.nm / (24 * sp);
+    b.append('tr').html(
+      `<td>${esc(r.hub.name)}</td><td>${r.rate ? `${r.rate.approx ? '≈ ' : ''}${usd(r.rate.usdPerT)}` : 'n/a'}${r.raw?.routeLabel ? `<br><span class="muted">${esc(r.raw.routeLabel)}</span>` : ''}</td>` +
+      `<td>${r.raw ? esc(r.raw.date) : '–'}</td><td>${fmtInt(r.open.nm)} nm</td><td>${days.toFixed(1)}</td>` +
+      `<td>${r.viaPanama ? `≈ ${usd(r.toll / cargoT())}` : 'not used'}</td><td>${r.tariff.ratePct}% (since ${esc(r.tariff.from)})</td>`);
+  });
+  const us = rows[0], extra = us.shut && us.open ? us.shut.nm - us.open.nm : null;
+  d3.select('#cap-origin-snap').html(
+    `Snapshot, latest week. Freight rates are USDA's reported fixtures (entry dates ${esc(d3.min(D.voyage.routeRates, (r) => r.date))} to ${esc(d3.max(D.voyage.routeRates, (r) => r.date))}; the GTR gives Brazil and the Pacific Northwest only as country-level routes, shown with ≈). Distance and days come from the globe's sea lanes at ${sp} kn. ` +
+    (extra != null && us.viaPanama ? `If the Panama Canal were closed the US Gulf run to northern China would be ${fmtInt(extra)} nm longer (${(extra / (24 * sp)).toFixed(1)} more days, via ${esc(viaText(us.shut))}). ` : '') +
+    `<b>FOB prices are not compared.</b> Daily FOB soybean quotes for Brazil and the US Gulf come from licensed providers whose terms bar republishing, and no open series with a licence that allows it exists, so this card sets side by side only what separates the two origins on the way to China: freight, the canal toll or the longer voyage, and China's tariff. It is not a delivered-price comparison. The monthly freight series are in section 4.`);
+  chartFoot('origin-snap', D.voyage.routeRates.reduce((a, r) => (r.date > a ? r.date : a), ''), ORIGIN_SRC(), 'US federal work (public domain); ACP figures cited, not copied');
+  tableView('#ch-origin-snap', [{ caption: 'Origin comparison, northern China', cols: ['Origin', 'Freight US$/t', 'Approximate', 'Rate entered', 'Distance nm', 'Panama toll US$/t', 'Tariff %', 'Tariff since', 'Freight source'],
+    rows: rows.map((r) => [r.hub.name, r.rate?.usdPerT.toFixed(2), r.rate?.approx ? 'yes' : 'no', r.raw?.date, fmtInt(r.open.nm), r.viaPanama ? (r.toll / cargoT()).toFixed(2) : '', r.tariff.ratePct, r.tariff.from, r.raw?.source.split(': ')[0]]) }]);
+}
+function originTariff() {
+  const T = D.tariffs, id = 'origin-tariff', end = parseDay(D.lastUpdated);
+  const series = [{ id: 'us', label: 'China on US soy', color: COMMODITY.soy.c, dash: null, rows: T.chinaOnUsSoy }, { id: 'br', label: 'China on Brazil soy', color: '#f2f2f2', dash: '6 3', rows: T.chinaOnBrazilSoy }];
+  const start = parseDay(d3.min(series, (s) => s.rows[0].from));
+  const { s, x, y, w, h, m } = timeFrame('#bars-origin-tariff', [start, end], [0, d3.max(series, (q) => d3.max(q.rows, (r) => r.ratePct)) * 1.15], '%', (d) => d);
+  s.attr('role', 'img').attr('aria-label', `China's total import tariff on soybeans, US origin against Brazilian origin, from ${series[0].rows[0].from}. The same numbers are in the table below.`);
+  series.forEach((q) => {
+    const pts = q.rows.map((r) => ({ date: parseDay(r.from), v: r.ratePct }));
+    pts.push({ date: end, v: pts.at(-1).v });
+    s.append('path').attr('class', `line line-${q.id}`).attr('fill', 'none').attr('stroke', q.color).attr('stroke-width', 2.2).attr('stroke-dasharray', q.dash)
+      .attr('d', d3.line().curve(d3.curveStepAfter).x((d) => x(d.date)).y((d) => y(d.v))(pts));
+    q.rows.forEach((r) => s.append('circle').attr('cx', x(parseDay(r.from))).attr('cy', y(r.ratePct)).attr('r', 3.2).attr('fill', q.color));
+  });
+  legend(id, series.map((q) => ({ label: q.label, color: q.color, dash: q.dash })));
+  const lastFrom = T.chinaOnUsSoy.at(-1).from;
+  chartFoot(id, lastFrom, 'Each level links its source in the table above.', 'cited facts');
+  d3.select('#cap-origin-tariff').html(`Total import tariff on soybeans (3% base rate plus any additional tariff), step series: each dot is a sourced level and holds until the next. ${esc(T.note)}`);
+  const rows = [...T.chinaOnUsSoy.map((r) => ['US', r]), ...T.chinaOnBrazilSoy.map((r) => ['Brazil', r])];
+  const tw = d3.select('#bars-origin-tariff').append('div').attr('class', 'tbl-wrap');
+  const tb = tw.append('table').attr('class', 'og').attr('id', 'tariff-table');
+  tb.append('thead').append('tr').selectAll('th').data(['Origin', 'From', 'Total tariff', 'Additional', 'Source']).join('th').attr('scope', 'col').text((d) => d);
+  tb.append('tbody').selectAll('tr').data(rows).join('tr').html(([o, r]) => `<td>${o}</td><td>${esc(r.from)}</td><td>${r.ratePct}%</td><td>${r.additionalPct ?? '–'}%</td><td>${linkify(r.source)}</td>`);
+  tableView('#ch-origin-tariff', [{ caption: 'China\'s tariff on soybeans, sourced levels', cols: ['Origin', 'From', 'Total tariff %', 'Additional %'], rows: rows.map(([o, r]) => [o, r.from, r.ratePct, r.additionalPct ?? '']) }]);
+}
+function renderOrigin() {
+  const wrap = d3.select('#origin-charts');
+  if (wrap.select('.card').empty()) {
+    const c = wrap.append('div').attr('class', 'card wide').attr('id', 'card-origin').style('grid-column', '1 / -1');
+    c.append('h3').text('What separates the two origins on the way to China');
+    const seg = c.append('div').attr('class', 'seg').attr('id', 'origin-view').attr('role', 'group').attr('aria-label', 'Origin card view');
+    [['freight', 'Freight and route'], ['tariff', "China's tariff"]].forEach(([v, l]) => seg.append('button').attr('type', 'button').attr('data-v', v).attr('aria-pressed', v === ORIGIN.view).classed('on', v === ORIGIN.view).text(l)
+      .on('click', () => { ORIGIN.view = v; renderOrigin(); }));
+    c.append('div').attr('class', 'cap').attr('id', 'cap-origin-snap');
+    chartBlock(c, 'origin-snap', null);
+    c.append('div').attr('class', 'cap').attr('id', 'cap-origin-tariff');
+    chartBlock(c, 'origin-tariff', null);
+    chartFoot('origin-tariff', D.tariffs.chinaOnUsSoy.at(-1).from, 'Each level links its source in the table.', 'cited facts');
+  }
+  d3.selectAll('#origin-view button').classed('on', function () { return this.dataset.v === ORIGIN.view; }).attr('aria-pressed', function () { return this.dataset.v === ORIGIN.view; });
+  const f = ORIGIN.view === 'freight';
+  d3.select('#cap-origin-snap').style('display', f ? null : 'none'); d3.select('#ch-origin-snap').style('display', f ? null : 'none');
+  d3.select('#cap-origin-tariff').style('display', f ? 'none' : null); d3.select('#ch-origin-tariff').style('display', f ? 'none' : null);
+  d3.select('#card-origin details.tview[data-for="#ch-origin-snap"]').style('display', f ? null : 'none');
+  d3.select('#card-origin details.tview[data-for="#ch-origin-tariff"]').style('display', f ? 'none' : null);
+  if (f) originFreight(); else originTariff();
+}
+
 // ------------------------------------------------------------------ print
 // "print briefing": the print stylesheet in agri.html does the layout; this stamps the date and the link.
 window.addEventListener('beforeprint', () => {
@@ -2090,6 +2334,8 @@ Promise.all([
   renderRivers();
   renderCropHealth();
   renderAnchorages();
+  renderVoyageSection();
+  renderOrigin();
   initSearch();
   syncTabs();
   initLayers(eoLayers);
@@ -2099,7 +2345,7 @@ Promise.all([
   window.addEventListener('resize', () => {
     updateScreenScale();
     if (Math.abs(TS - lastTS) > 0.05) { lastTS = TS; buildTexts(); render(); }
-    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); renderRivers(); renderCropHealth(); renderAnchorages(); if (state.selected && ['region', 'anchorage'].includes(state.selected.kind)) renderDetail(); if (state.layer !== 'none') drawRaster(1); }, 150); // line charts are drawn at pixel width
+    clearTimeout(priceTimer); priceTimer = setTimeout(() => { renderPrices(); renderFreight(); renderTraffic(); renderRivers(); renderCropHealth(); renderAnchorages(); renderOrigin(); if (state.selected && ['region', 'anchorage'].includes(state.selected.kind)) renderDetail(); if (state.layer !== 'none') drawRaster(1); }, 150); // line charts are drawn at pixel width
   });
   // detailed coastline for close zooms, loaded in the background
   d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')

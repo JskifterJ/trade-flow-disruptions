@@ -35,6 +35,8 @@ const cases = [
   ['hub lat 95', (D) => { D.hubs[0].lat = 95; }, 'lat'],
   ['hub commodities not a list', (D) => { D.hubs.find((h) => h.type === 'export').commodities = 'soy'; }, 'commodities must be a non-empty list'],
   ['unsourced voyage.routeRates row', (D) => { D.voyage.routeRates.push({ from: 'santos', to: 'china-east', usdPerT: 30, date: '2026-01-01' }); }, 'source'],
+  ['panamaToll size without perDwtUsd', (D) => { delete D.voyage.panamaToll.sizes.super.perDwtUsd; }, 'panamaToll.sizes.super'],
+  ['panamaToll ballastFactor above 1', (D) => { D.voyage.panamaToll.ballastFactor = 1.5; }, 'ballastFactor'],
   ['unknown path point', (D) => { flowLeg(D).path.push('atlantis'); }, 'unknown point'],
   ['bad event date', (D) => { D.events[0].date = '28/02/2026'; }, 'date'],
   // a lane straight from the US Gulf into the Pacific bypasses every closed passage

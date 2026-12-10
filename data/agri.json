@@ -3127,34 +3127,126 @@
     "units": []
   },
   "voyage": {
-    "defaults": {},
-    "panamaToll": {},
+    "defaults": {
+      "dwt": {
+        "value": 82000,
+        "assumption": true,
+        "note": "A Kamsarmax bulk carrier (typical for 65-70 kt grain lots); Super class at the Panama Canal. Not sourced: change it."
+      },
+      "speedKn": {
+        "value": 13,
+        "assumption": true,
+        "note": "An eco service speed. No public, citable typical speed found. Change it."
+      },
+      "hireUsdDay": {
+        "value": 15000,
+        "assumption": true,
+        "note": "Illustrative daily time-charter hire. No free, redistributable source (Baltic indices are licensed). Change it."
+      },
+      "bunkerUsdT": {
+        "value": 816.5,
+        "source": "Ship & Bunker VLSFO price, Global 20 ports average, 1 Dec 2026, republished by USDA AMS (dataset 4v3x-mj86): https://agtransport.usda.gov/resource/4v3x-mj86.json"
+      },
+      "consumptionTDay": {
+        "value": 28,
+        "assumption": true,
+        "note": "Fuel burn at the default speed. Not sourced: change it."
+      },
+      "cargoShareOfDwt": {
+        "value": 0.85,
+        "source": "USDA AMS Grain Transportation Report, Glossary of Terms: dry-cargo intake estimated at about 85% of deadweight tonnage: https://www.ams.usda.gov/sites/default/files/media/GTRGlossaryofTerms.pdf"
+      }
+    },
+    "panamaToll": {
+      "ballastFactor": 0.85,
+      "asOf": "2026-12-10",
+      "sizes": {
+        "regular": {
+          "fixedUsd": 60000,
+          "perDwtUsd": 1.65
+        },
+        "super": {
+          "fixedUsd": 100000,
+          "perDwtUsd": 1.5
+        },
+        "neopanamax": {
+          "fixedUsd": 300000,
+          "perDwtUsd": 0.8
+        }
+      },
+      "source": "Panama Canal Authority, Maritime Tariff List, dry bulk (tariff codes 1010.FR03/FS01/FN02 fixed fee per transit, 1010.DR01/DS01/DN01 per DWT, 1010.BA01 ballast 85%): https://pancanal.com/en/maritime-services/en-tolls/ (read 10 Dec 2026; fixed fees listed under 1 Jan 2024, per-DWT rates under 1 Jan 2025); size classes by beam: Regular < 91 ft, Super 91-107 ft, Neopanamax >= 107 ft (ACP Notes on tolls and maritime tariffs, Oct 2026, https://pancanal.com/wp-content/uploads/2026/10/Notes-on-tolls-and-maritime-tariffs-october-2026.pdf). Booking and auction fees are not included."
+    },
     "routeRates": [
       {
         "from": "us-gulf",
         "to": "china-north",
-        "usdPerT": 77.0,
+        "usdPerT": 77,
         "date": "2026-10-01",
         "source": "USDA AMS Grain Transportation Report, 3 Dec 2026, Table 20 (ocean freight rates for selected shipments, week ending 28 Nov 2026; rates by Maritime Research, Inc.): U.S. Gulf → N. China, 68,000 t heavy grain, entered 1 Oct 2026. https://www.ams.usda.gov/sites/default/files/media/GTR12032026.pdf"
       },
       {
         "from": "us-pnw",
         "to": "japan",
-        "usdPerT": 41.0,
+        "usdPerT": 41,
         "date": "2026-08-14",
         "source": "USDA AMS Grain Transportation Report, 3 Dec 2026, Table 20 (ocean freight rates for selected shipments, week ending 28 Nov 2026; rates by Maritime Research, Inc.): PNW → Japan, 65,000 t heavy grain, entered 14 Aug 2026. https://www.ams.usda.gov/sites/default/files/media/GTR12032026.pdf"
       },
       {
         "from": "vancouver",
         "to": "vietnam",
-        "usdPerT": 37.0,
+        "usdPerT": 37,
         "date": "2026-10-09",
         "source": "USDA AMS Grain Transportation Report, 3 Dec 2026, Table 20 (ocean freight rates for selected shipments, week ending 28 Nov 2026; rates by Maritime Research, Inc.): Vancouver → Vietnam, 65,000 t heavy grain, entered 9 Oct 2026. https://www.ams.usda.gov/sites/default/files/media/GTR12032026.pdf"
+      },
+      {
+        "from": "us-pnw",
+        "to": "china-north",
+        "usdPerT": 35,
+        "date": "2026-08-04",
+        "approx": true,
+        "routeLabel": "PNW → China",
+        "source": "USDA AMS Grain Transportation Report, 3 Dec 2026, Table 20 (ocean freight rates for selected shipments, week ending 28 Nov 2026; rates by Maritime Research, Inc.): PNW → China (the table gives no port in China), 65,000 t heavy grain, entered 4 Aug 2026. https://www.ams.usda.gov/sites/default/files/media/GTR12032026.pdf"
+      },
+      {
+        "from": "santos",
+        "to": "china-north",
+        "usdPerT": 47.5,
+        "date": "2026-11-02",
+        "approx": true,
+        "routeLabel": "Brazil → China",
+        "source": "USDA AMS Grain Transportation Report, 3 Dec 2026, Table 20 (ocean freight rates for selected shipments, week ending 28 Nov 2026; rates by Maritime Research, Inc.): Brazil → China (the table names no Brazilian port or Chinese port), 70,000 t heavy grain, entered 2 Nov 2026. https://www.ams.usda.gov/sites/default/files/media/GTR12032026.pdf"
       }
     ]
   },
   "tariffs": {
-    "chinaOnUsSoy": [],
-    "chinaOnBrazilSoy": []
+    "note": "Only levels with a source are listed. Between 10 Mar and 10 Nov 2025 China also applied escalating across-the-board retaliatory tariffs on US goods (34% to 84% to 125% in April 2025, Holland & Knight, https://www.hklaw.com/en/insights/publications/2025/04/chinas-comprehensive-retaliation-against-us-tariffs), which are not broken out for soybeans here.",
+    "chinaOnUsSoy": [
+      {
+        "from": "2025-03-10",
+        "ratePct": 13,
+        "additionalPct": 10,
+        "source": "China Daily, 4 Mar 2025: \"A 10 percent tariff will be applied to US sorghum, soybeans, pork ...\" from 10 March 2025 (plus the 3% base rate): https://www.chinadaily.com.cn/a/202503/04/WS67c6a059a310c240449d8803.html"
+      },
+      {
+        "from": "2025-11-10",
+        "ratePct": 13,
+        "additionalPct": 10,
+        "source": "Free Malaysia Today (Reuters), 5 Nov 2025: China removes up-to-15% duties on some US farm goods from 10 Nov 2025 while keeping the 10% levy; \"Imports of US soybeans will still face a 13% tariff\": https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly"
+      },
+      {
+        "from": "2026-09-28",
+        "ratePct": 13,
+        "additionalPct": 10,
+        "source": "S&P Global Commodity Insights, 28 Sep 2026, https://www.spglobal.com/energy/en/news-research/latest-news/agriculture/092826-us-china-agree-on-30b-tariff-reduction-framework-expand-farm-trade ; Korea Times, 28 Sep 2026, https://www.koreatimes.co.kr/world/20260928/china-says-to-cut-tariffs-on-us-farm-goods-but-soybeans-excluded (China keeps a 10% additional tariff on soybeans; the truce runs to 10 Jan 2027)"
+      }
+    ],
+    "chinaOnBrazilSoy": [
+      {
+        "from": "2025-03-10",
+        "ratePct": 3,
+        "additionalPct": 0,
+        "source": "Free Malaysia Today (Reuters), 5 Nov 2025: US soybeans face 13% \"including a pre-existing 3 per cent base tariff\". The 3% base rate is that figure; the additional tariffs apply to US-origin goods only, so Brazilian soybeans are shown at the base rate (our inference, no page found that states Brazil's rate outright): https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly"
+      }
+    ]
   }
 }

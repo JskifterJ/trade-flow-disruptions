@@ -699,7 +699,8 @@ export function validateAgri(D) {
   }
   if (Object.keys(V.panamaToll || {}).length) {
     const t = V.panamaToll;
-    check(isNum(t.fixedUsd) && isNum(t.perDwtUsd) && isNum(t.ballastFactor) && isStr(t.source), `${F} voyage.panamaToll: needs fixedUsd, perDwtUsd, ballastFactor, source`);
+    check(isNum(t.ballastFactor) && t.ballastFactor > 0 && t.ballastFactor <= 1 && isStr(t.source), `${F} voyage.panamaToll: needs ballastFactor (0-1] and source`);
+    for (const k of ['regular', 'super', 'neopanamax']) check(isNum(t.sizes?.[k]?.fixedUsd) && isNum(t.sizes?.[k]?.perDwtUsd), `${F} voyage.panamaToll.sizes.${k}: needs fixedUsd and perDwtUsd`);
   }
   (V.routeRates || []).forEach((r, i) => {
     const w = `${F} voyage.routeRates[${i}]`;
