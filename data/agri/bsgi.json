@@ -1,0 +1,257 @@
+{
+  "total_t": 32856036,
+  "cargoLines": 1144,
+  "voyages": 1004,
+  "first": "2022-08-01",
+  "last": "2023-07-16",
+  "byCommodity": [
+    [
+      "Corn",
+      16898880
+    ],
+    [
+      "Wheat",
+      8911630
+    ],
+    [
+      "Sunflower meal",
+      1857917
+    ],
+    [
+      "Sunflower oil",
+      1650092
+    ],
+    [
+      "Barley",
+      1268298
+    ],
+    [
+      "Rapeseed",
+      1001112
+    ],
+    [
+      "Soya beans",
+      802151
+    ],
+    [
+      "Sunflower seed",
+      222445
+    ],
+    [
+      "Canola",
+      113071
+    ],
+    [
+      "Peas",
+      73220
+    ],
+    [
+      "Rapeseed meal",
+      15150
+    ],
+    [
+      "Sunflower pellets",
+      14800
+    ],
+    [
+      "Sugar beet pellets",
+      14000
+    ],
+    [
+      "Soya oil",
+      5170
+    ],
+    [
+      "Vegetable oil",
+      3300
+    ],
+    [
+      "Wheat bran pellets",
+      2800
+    ],
+    [
+      "Mixed",
+      2000
+    ]
+  ],
+  "months": [
+    {
+      "month": "2022-08",
+      "t": 1573290,
+      "byCommodity": {
+        "Corn": 1023914,
+        "Wheat": 268262,
+        "Barley": 76500,
+        "Sunflower oil": 53850,
+        "Rapeseed": 44350,
+        "Peas": 3700,
+        "Soya beans": 17000,
+        "Sugar beet pellets": 14000,
+        "Sunflower meal": 68800,
+        "Sunflower seed": 2914
+      }
+    },
+    {
+      "month": "2022-09",
+      "t": 3913484,
+      "byCommodity": {
+        "Corn": 1492652,
+        "Sunflower oil": 282369,
+        "Wheat": 1214136,
+        "Sunflower meal": 208067,
+        "Soya beans": 79172,
+        "Rapeseed": 304024,
+        "Barley": 226818,
+        "Sunflower pellets": 8800,
+        "Mixed": 2000,
+        "Peas": 5770,
+        "Sunflower seed": 32220,
+        "Rapeseed meal": 3400,
+        "Canola": 51256,
+        "Wheat bran pellets": 2800
+      }
+    },
+    {
+      "month": "2022-10",
+      "t": 4241809,
+      "byCommodity": {
+        "Corn": 1688423,
+        "Barley": 163134,
+        "Sunflower meal": 311825,
+        "Wheat": 1293668,
+        "Soya beans": 67200,
+        "Peas": 21850,
+        "Rapeseed": 320835,
+        "Sunflower oil": 239540,
+        "Sunflower seed": 53569,
+        "Soya oil": 2200,
+        "Canola": 61815,
+        "Rapeseed meal": 11750,
+        "Sunflower pellets": 6000
+      }
+    },
+    {
+      "month": "2022-11",
+      "t": 2611506,
+      "byCommodity": {
+        "Corn": 983988,
+        "Sunflower oil": 193553,
+        "Wheat": 811137,
+        "Barley": 171780,
+        "Soya beans": 102365,
+        "Sunflower seed": 55542,
+        "Rapeseed": 130600,
+        "Sunflower meal": 156441,
+        "Peas": 6100
+      }
+    },
+    {
+      "month": "2022-12",
+      "t": 3740616,
+      "byCommodity": {
+        "Corn": 2068565,
+        "Sunflower oil": 192829,
+        "Vegetable oil": 3300,
+        "Soya oil": 2970,
+        "Barley": 66843,
+        "Sunflower meal": 199589,
+        "Wheat": 1018673,
+        "Soya beans": 72597,
+        "Sunflower seed": 29000,
+        "Rapeseed": 86250
+      }
+    },
+    {
+      "month": "2023-01",
+      "t": 3023926,
+      "byCommodity": {
+        "Corn": 1628449,
+        "Wheat": 792238,
+        "Soya beans": 131510,
+        "Barley": 110450,
+        "Rapeseed": 92700,
+        "Sunflower oil": 99150,
+        "Sunflower meal": 122329,
+        "Sunflower seed": 34100,
+        "Peas": 13000
+      }
+    },
+    {
+      "month": "2023-02",
+      "t": 3393366,
+      "byCommodity": {
+        "Wheat": 872920,
+        "Corn": 1990987,
+        "Soya beans": 107923,
+        "Sunflower meal": 183625,
+        "Sunflower oil": 91359,
+        "Barley": 146552
+      }
+    },
+    {
+      "month": "2023-03",
+      "t": 3933607,
+      "byCommodity": {
+        "Wheat": 888356,
+        "Corn": 2352797,
+        "Sunflower oil": 179222,
+        "Sunflower meal": 193375,
+        "Soya beans": 137646,
+        "Peas": 22800,
+        "Barley": 137511,
+        "Rapeseed": 6800,
+        "Sunflower seed": 15100
+      }
+    },
+    {
+      "month": "2023-04",
+      "t": 2785455,
+      "byCommodity": {
+        "Wheat": 868563,
+        "Corn": 1506005,
+        "Sunflower oil": 159230,
+        "Barley": 78010,
+        "Sunflower meal": 146827,
+        "Soya beans": 26820
+      }
+    },
+    {
+      "month": "2023-05",
+      "t": 1327342,
+      "byCommodity": {
+        "Wheat": 358319,
+        "Corn": 715613,
+        "Barley": 90700,
+        "Soya beans": 20704,
+        "Sunflower meal": 89884,
+        "Sunflower oil": 52122
+      }
+    },
+    {
+      "month": "2023-06",
+      "t": 2020344,
+      "byCommodity": {
+        "Sunflower meal": 154768,
+        "Corn": 1297142,
+        "Wheat": 485360,
+        "Soya beans": 39214,
+        "Sunflower oil": 43860
+      }
+    },
+    {
+      "month": "2023-07",
+      "t": 291291,
+      "byCommodity": {
+        "Rapeseed": 15553,
+        "Corn": 150345,
+        "Sunflower meal": 22387,
+        "Wheat": 39998,
+        "Sunflower oil": 63008
+      }
+    }
+  ],
+  "source": "https://docs.google.com/spreadsheets/d/e/2PACX-1vRisnQjodySbp6-XXPGhdsVMp2stg_gyuxw42pP41tuxeic63IARau6bV1TgjLiw_ciAWsTO5LarPqT/pub?gid=0&single=true&output=csv",
+  "licence": "CC BY International (Humanitarian Data Exchange dataset \"Black Sea Grain Initiative - Vessel Movements\", source: Joint Coordination Centre, https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements ; the CSV is that dataset's resource \"Vessel movements.csv\", a published Google Sheet)",
+  "asOf": "2023-07-16",
+  "fetchedAt": "2026-12-09T20:23:52.361Z"
+}

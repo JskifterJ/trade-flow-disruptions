@@ -1,0 +1,25 @@
+{
+  "note": "Hand-entered from Table 20 of the USDA AMS Grain Transportation Report (a PDF, not machine-readable). Re-enter when a newer issue is read; data/agri.json voyage.routeRates must match (tested).",
+  "issue": "2026-12-03",
+  "weekEnding": "2026-11-28",
+  "pdf": "https://www.ams.usda.gov/sites/default/files/media/GTR12032026.pdf",
+  "table": "Table 20. Ocean freight rates for selected shipments, week ending 11/28/2026 (p. 28)",
+  "rateSource": "Maritime Research, Inc., via USDA AMS Grain Transportation Report",
+  "rows": [
+    { "from": "U.S. Gulf", "to": "China", "grain": "Heavy grain", "entry": "2026-11-27", "loading": "Dec 1/10, 2026", "tonnes": 65000, "usdPerT": 76.00 },
+    { "from": "U.S. Gulf", "to": "China", "grain": "Heavy grain", "entry": "2026-10-21", "loading": "Nov 13/19, 2026", "tonnes": 66000, "usdPerT": 72.50 },
+    { "from": "U.S. Gulf", "to": "N. China", "grain": "Heavy grain", "entry": "2026-10-01", "loading": "Oct 22/31, 2026", "tonnes": 68000, "usdPerT": 77.00 },
+    { "from": "U.S. Gulf", "to": "N. China", "grain": "Heavy grain", "entry": "2026-09-03", "loading": "Sep 20/30, 2026", "tonnes": 68000, "usdPerT": 76.00 },
+    { "from": "U.S. Gulf", "to": "N. China", "grain": "Heavy grain", "entry": "2026-08-28", "loading": "Sep 1/10, 2026", "tonnes": 68000, "usdPerT": 73.50 },
+    { "from": "PNW", "to": "Japan", "grain": "Heavy grain", "entry": "2026-08-14", "loading": "Nov 1/15, 2026", "tonnes": 65000, "usdPerT": 41.00 },
+    { "from": "PNW", "to": "China", "grain": "Heavy grain", "entry": "2026-08-04", "loading": "Sep 1/10, 2026", "tonnes": 65000, "usdPerT": 35.00 },
+    { "from": "Quebec", "to": "N. China", "grain": "Heavy grain", "entry": "2026-11-04", "loading": "Nov 15/20, 2026", "tonnes": 63000, "usdPerT": 58.00 },
+    { "from": "Vancouver", "to": "Vietnam", "grain": "Heavy grain", "entry": "2026-10-09", "loading": "Nov 15/20, 2026", "tonnes": 65000, "usdPerT": 37.00 },
+    { "from": "Brazil", "to": "China", "grain": "Heavy grain", "entry": "2026-11-02", "loading": "Nov 15/21, 2026", "tonnes": 70000, "usdPerT": 47.50 },
+    { "from": "Brazil", "to": "China", "grain": "Heavy grain", "entry": "2026-08-19", "loading": "Sep 15/20, 2026", "tonnes": 64000, "usdPerT": 51.15 },
+    { "from": "Brazil", "to": "China", "grain": "Heavy grain", "entry": "2026-08-12", "loading": "Aug 20/30, 2026", "tonnes": 63000, "usdPerT": 50.50 },
+    { "from": "Brazil", "to": "Thailand", "grain": "Heavy grain", "entry": "2026-09-17", "loading": "Oct 14/19, 2026", "tonnes": 63000, "usdPerT": 54.50 },
+    { "from": "River Plate", "to": "Indonesia", "grain": "Heavy grain", "entry": "2026-10-02", "loading": "Nov 1/6, 2026", "tonnes": 65000, "usdPerT": 56.90 },
+    { "from": "River Plate", "to": "France", "grain": "Heavy grain", "entry": "2026-09-17", "loading": "Oct 1/11, 2026", "tonnes": 50000, "usdPerT": 44.00 }
+  ]
+}

@@ -11,6 +11,280 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **Verified:** `npm run validate` 7,162 checks passed; `npm run smoke` 584 checks, 0 failures.
 - **Open issues for the owner:** unchanged from 30 Nov (Oct prices, Stade commercial start, 1 Nov storage vs AGSI+, Qatar-Cheniere policy tag, Hormuz label crowding, Reuters/UKMTO source for 6 Nov item, allow news hosts).
 
+## 2026-12-09 · agri page
+- **Task 1 (page scaffold, globe, nav and rename), branch `agri-page`:**
+  - New `agri.html` + `agri.js`, started from `lng.html`/`lng.js` with the LNG-only parts removed
+    (voyage economics, arbitrage, regas/FSRU, projects, price/fleet/charter/ton-mile charts, value
+    chain, KPIs). Kept: globe, label engine, zoom/drag/spin, tabs, list/detail, search, deep links,
+    `hbars`, `tableView`, `timeFrame`, sea-lane graph + Dijkstra. Side panel tabs: Legs, Hubs, Chokepoints.
+  - Commodity filter (All · Soy · Corn · Wheat · Fertiliser, `aria-pressed`) and 2025/2026 toggle.
+    Legs coloured by commodity, width by tonnes; `direction` legs thin and dashed; halted legs grey
+    and dashed in 2026.
+  - Commodity hues soy `#2f7fe0`, corn `#86ebe3`, wheat `#cfa6ff`, fertiliser `#c8459a`: all
+    ≥ 4.3:1 on the page background, min CIELAB ΔE 31 between any pair under simulated
+    deuteranopia (Machado 2009), none on the yellow-orange-green side used by chokepoint amber
+    and the status colours.
+  - Seed `data/agri.json`: 6 hubs, 4 legs (one per commodity), 3 chokepoints, 2 events; every
+    required key present (empty where later tasks fill it).
+  - Nav renamed on all three pages: brand "Commodity Trade Flows", links Oil, LNG & products ·
+    LNG supply chain · Agriculture. README title renamed.
+- **Sources:** FAOSTAT Detailed Trade Matrix 2024 (CC BY 4.0) for the three flow legs
+  (Brazil→China soy 72.56 Mt and Brazil→Egypt corn 5.46 Mt exporter-reported; Russia→Egypt wheat
+  9.01 Mt importer-reported); FAOSTAT Fertilizers by Product 2024 (CC BY 4.0) for Qatar urea
+  exports 5.36 Mt; FAO Information Note on Hormuz, 15 Mar 2026 (CC BY 4.0); Gulf Times 4 Mar 2026
+  (QAFCO shutdown). Port authority sites for hub locations.
+- **FLAGs:** none.
+- **Verified:** `npm test` (validate + smoke) green at both viewports; agri screenshots reviewed
+  at 1440 and 390 px (load, 2026 globe, each tab).
+
+- **Task 2 (agri validator and router check):**
+  - `scripts/validate.mjs`: new `validateAgri` (required keys, ISO dates, unique ids and hub link
+    slugs, allowed sets read from `agri.js` as `AGRI_*`, flow legs need `mt`, direction legs carry
+    none, `reported` exporter|importer, hubs/chokepoints/path points exist, every event and
+    routeRate sourced) and validator-side `agriRouter` (Dijkstra over leg paths + `extraLanes`).
+    Every export hub must reach every import hub sharing a commodity with all passages open;
+    US Gulf -> China (Panama + Cape closed) and Mesaieed -> India (Hormuz closed) must be cut off
+    once those hubs exist. `validateAgri`, `agriRouter`, `collect` are exported; the CLI runs only
+    when the file is executed directly. `npm run test:unit` (`node --test scripts/agri/*.test.mjs`)
+    is part of `npm test`.
+- **FLAGs:** none.
+
+- **Task 3 (hubs and legs content):**
+  - `data/agri.json`: 41 hubs (24 export, 17 import; all ids from the plan plus `point-lisas`,
+    `vietnam`, `casablanca`), 39 legs (soy 8, corn 9, wheat 10, fertiliser 12 = 7 flow + 5
+    direction), 125 sea-lane points (LNG waypoints copied, `lng.json` untouched), 8 chokepoints
+    (adds panama, suez, redsea, malacca, gibraltar for `via`), 8 extra lanes.
+  - Brazil legs are Comex Stat 2025 cells exactly as returned: exports per customs unit (URF) ×
+    partner × NCM, so Brazil → China soy is five port legs; fertiliser imports per origin × NCM.
+    Eurostat 2025 for EU legs, FAOSTAT TM 2024 for US/Argentina/Australia/Canada/Ukraine and the
+    Russia mirror (Egypt's figure is FAO-imputed, shown with ≈). Leg tonnes kept to 0.001 Mt.
+    Overland US → Mexico corn is a note on the Veracruz hub, not a leg.
+  - `scripts/agri/flows.mjs` re-fetches all 34 flow-leg values, 16 hub totals and 12 figures
+    quoted in text; raw files in `data/agri/raw/` (gitignored), manifest in `data/agri/manifest.json`.
+  - `agri.js`: source URLs rendered as links, ≈ for estimates, hub detail lists sourced totals and
+    each leg's tonnes/year, `partner` for EU-27 legs, port names in duplicate leg titles. Summed
+    Mt on the leg list header and chokepoints removed (they mixed years and sources and summed
+    Comex figures, which CC BY-ND rules out).
+  - Validator: US Gulf → China cut-off now closes Panama, the Cape **and the Red Sea** (the Suez
+    route reaches Asia via Bab-el-Mandeb); hub `commodities` that is not a list gives an error, not
+    a crash; checks for `estimate`, `statusSource`, `partner`.
+- **Sources:** Comex Stat API (CC BY-ND 3.0, licence statement on
+  https://www.gov.br/mdic/pt-br/assuntos/comercio-exterior/estatisticas/base-de-dados-bruta);
+  Eurostat Comext DS-045409 (licence page found live:
+  https://ec.europa.eu/eurostat/web/main/help/copyright-notice, "reuse … authorised provided the
+  source is acknowledged"); FAOSTAT TM and RFB 2024 (CC BY 4.0); USGS MCS 2026 Nitrogen; 2026
+  status lines from the recon event list (FAO note, CGIAR/IFPRI, ACP, USDA GTR, Al Jazeera,
+  Al-Monitor, Baird Maritime, gCaptain); LRT (Klaipėda potash transit ended 1 Feb 2022).
+- **FLAGs:** none from the fetchers. Unreachable from here (kept from the seed): apa.gov.eg,
+  nmtp.info; 403 bot walls: portvancouver.com, ocpgroup.ma. GATS key still missing, so US legs
+  are FAOSTAT 2024.
+- **Verified:** `node scripts/agri/flows.mjs` 62 values, 0 mismatches, 0 flags; `npm test`
+  green (validate, 17 unit tests, smoke); agri screenshots reviewed at 1440 and 390 px.
+- **Task 4 (2026 scenario, chokepoints, events and timeline):**
+  - 2026 view: halted legs grey and dashed, disrupted legs amber (`STATUS.disrupted`), rerouted
+    legs keep their commodity colour along `path2026`. US Gulf → China soy is `rerouted` round the
+    Cape (USDA GTR 1 Oct and 19 Nov: no China-bound US Gulf grain through Panama since late July),
+    with `days2026` ≈ 47–54 from the drawn path at 12–14 kn; chokepoint exposure follows the 2026
+    route. No `mt2026` anywhere: no source gives a 2026 leg tonnage.
+  - Chokepoints: adds `kerch` (IMF PortWatch chokepoint28; status normal, Taman strike noted);
+    Bosporus now `disrupted` (PortWatch dry bulk ~20/day H1 2026 → 7.6 in Oct). Hormuz, Red Sea,
+    Suez, Panama and Cape wording aligned with `disruptions.json` (read only, not referenced).
+  - 26 events (medium/high confidence only, recon Part B), each with URLs; 13-entry `timeline`;
+    4 `zones` (Hormuz closure, Red Sea attack zone, Panama restriction, Ukraine ports). Markers and
+    zones show in the 2026 view; new Events tab lists all events with a source link, the detail
+    panel shows the full source, and a located event flies the globe.
+  - Validator: `year` on every leg (direction legs get `year: 2024`, the FAOSTAT year they quote);
+    every chokepoint needs a `CHOKE_NODES` entry whose nodes are lane-graph nodes; the nine
+    chokepoint ids are required; `path2026` iff `rerouted` (+ `days2026`); non-normal status or
+    `mt2026` needs `statusSource`; event sources need a URL and date order; zones checked against
+    agri `ZONE_STYLE`; router graph includes 2026 paths. The `estimate`/`statusSource`/`partner`
+    checks pasted into `validateLng` by Task 3 removed (identical to `d85a54f` again).
+  - Fixes: ukraine-spain-corn `why` says "mostly seaborne".
+- **Sources:** recon-fertiliser-events.md Part B URLs (FAO note, CGIAR/IFPRI, USDA AMS GTR, ACP,
+  Global Trade Alert, Interfax, TaxGuru/DGFT, gCaptain, WWD, Infobae, Irish Times, Transport Topics,
+  EC Access2Markets, UkrAgroConsult, Al-Monitor, Baird Maritime, S&P Global, UN News, Fertilizer
+  Daily, Al Jazeera, Hellenic Shipping News, Korea Times, News On Air, MarineLink); IMF PortWatch
+  (one distinct-names query to confirm Kerch). ACP notice of 20 Aug 2026 checked live: 34 slots
+  from 3 Sep, 32 from 15 Sep, 48.0 ft from 2 Sep.
+- **Not used:** recon events of low or low-medium confidence (China urea floor price), the 8 Apr
+  ceasefire (Wikipedia only), Russia's ammonium nitrate ban (IFPRI page blocked), events without a
+  datable source (Taman strike as an event, Indian urea plants, Gulf food import rerouting,
+  ABARES). Red Sea legs keep `disrupted` without a Cape path: no source documents grain or
+  fertiliser cargoes rerouting.
+- **FLAGs:** none.
+- **Task 4 review fix 1:** sources re-read (USDA GTR PDFs with curl, Arab News, Hellenic, FAO note).
+  Dropped claims the cited pages do not carry: QAFCO "5.6 Mt a year", Novorossiysk terminal names,
+  capacities and the CBOT move, and Brent ~$109 on the diesel event. The Gulf Times article is
+  dated 30 Mar 2026, not 4 Mar (4 Mar is the shutdown date). The Cape reroute timeline entry moved
+  to 1 Oct.
+- **Task 5 (fetcher library, PSD and FAOSTAT tables), branch `agri-page`:**
+  - `scripts/agri/lib.mjs`: `fetchOrFlag`, `updateManifest`, `appendFlag`, `writeDerived`, a 45-line zip reader on
+    `node:zlib` (central directory, stored/deflate, CRC check; no dependency added) and a CSV line parser.
+    A 404, network error, empty body, parser exception or too few rows records `status: "flag"` + reason in
+    `data/agri/manifest.json`, appends a FLAG line to this file, sets exit code 1 and keeps the old derived file.
+    `asOf` is the source's Last-Modified date (fetch date if absent).
+  - `psd.mjs` → `data/agri/psd.json` (USDA PSD Nov 2026 release, marketing years 2024/25 and 2025/26, top 10 per
+    side, world = sum of country rows); `fert.mjs` → `data/agri/fert.json` (FAOSTAT RFB 2024, urea/ammonia/potash/DAP
+    exporters, FAOSTAT flag kept on every row, Gulf share computed + FAO note quote). `npm run agri:fetch` runs both.
+  - `flows.mjs` now uses the lib's manifest/flag helpers; its quoted-figure check asserts the fetched figure
+    (2 decimals) appears in the owning leg's `why` or hub's `note` instead of a hard-coded number.
+  - Section 2 "Who exports, who imports" in `agri.html`/`agri.js`: soy/corn/wheat exporter and importer bars with a
+    marketing-year toggle, fertiliser exporters with a product toggle, a `†` + "FAOSTAT flag X: from international
+    organisations" note where a flag-X row is shown, as-of date per chart, table view per card.
+  - Validator checks for psd.json, fert.json, manifest.json; unit tests cross-check agri.json hub totals against them.
+- **Sources:** USDA FAS PSD bulk CSVs (CC BY 4.0), FAOSTAT Fertilizers by Product bulk zip (CC BY 4.0), FAO note CD8875EN (CC BY 4.0).
+- **FLAGs:** none. Verified live: world urea exports 51.3 Mt, Gulf share 27.3% urea / 18.4% ammonia, soy exports 186.6 Mt
+  (match recon); all 9 fertiliser hub totals in agri.json match fert.json; `flows.mjs`: 64 values, 0 mismatches.
+- **Task 6 (Pink Sheet prices and fertiliser affordability), branch `agri-page`:**
+  - Lib hardening from the Task 5 review: `count`, `asOf` and the output write are inside the flag path; metadata wins
+    over parsed keys; 60 s fetch timeout (`timeoutMs`); atomic `writeDerived` (temp file + rename); a flag keeps the
+    previous `fetchedAt` and records `lastAttempt`; `url` may be an async resolver. New `readXlsx` (zip + XML, ~40 lines,
+    no dependency, so no devDependency added).
+  - `prices.mjs` scrapes the monthly xlsx link from the World Bank commodity-markets page (it changes monthly), reads
+    sheet "Monthly Prices" and writes `data/agri/prices.json` (9 series, 2000-01 to 2026-11, CC BY 4.0). Basis breaks
+    attached: soy complex 2025-01, urea 2022-03, potash 2020-01. Added to `npm run agri:fetch`; `validatePinkSheet`.
+  - Section 3 "Prices and fertiliser affordability": grains, oilseeds, fertiliser since 2020-01 with Hormuz, QAFCO and
+    Panama marks, urea / maize since 2000-01 with long-run median; as-of, hover, table view. Boot now warns
+    ("file missing or unreadable") and the flag-X gloss is gone.
+- **FLAGs:** none. Verified live: latest 2026-11, soybeans 508, maize 211.8, urea 414.4.
+
+- **Task 7 (Freight)**
+  - `freight.mjs` reads USDA AMS dataset `ehs5-yac3` (agtransport.usda.gov, keyless Socrata) into `data/agri/freight.json`:
+    monthly US Gulf and PNW to Japan since 2015-01 (rates by O'Neil Commodity Consulting / World Perspectives, republished
+    by USDA AMS; USDA public domain, third party attribution on the page). `parseGtrOcean` throws on a changed shape.
+  - Fixtures: GTR 3 Dec 2026, Table 20 (week ending 28 Nov, Maritime Research, Inc.), hand-entered in
+    `scripts/agri/gtr-fixtures.json` (15 rows) and carried into freight.json; `voyage.routeRates` got 3 rows from it
+    (US Gulf to N. China, PNW to Japan, Vancouver to Vietnam), a test checks they match the table.
+  - Section 4 "Ocean freight": rate chart with Hormuz and Panama marks, Gulf minus PNW spread with median, fixtures table with PDF link.
+  - Rows not mapped to hubs (port or destination not named in the table, e.g. "Brazil", "China", "River Plate"): left out of routeRates.
+- **FLAGs:** none.
+
+- **Task 8 (chokepoint traffic and BSGI):**
+  - `scripts/agri/portwatch.mjs`: one small ArcGIS query per chokepoint (4 fields, from 2023-01-02) for all 9
+    ids (suez 1, panama 2, Bosporus 3, Bab el-Mandeb 4, Malacca 5, Hormuz 6, Cape 7, Gibraltar 8, Kerch 28;
+    the layer has every one, names checked), weekly mean dry-bulk transits per day, Monday weeks, open week
+    marked partial. `scripts/agri/bsgi.mjs`: HDX CSV (CC BY) to monthly and by-commodity tonnes; the live run
+    asserts 32,856,036 t in 1,144 cargo lines. Those are 1,004 distinct outbound vessel calls (recon called
+    all 1,144 "voyages"; the page says cargo lines and vessel calls).
+  - Page: section 5 (nine small multiples against each chokepoint's 2023 mean, BSGI monthly stacked bars,
+    commodity bars, table views) and a sparkline with the same numbers in the chokepoint detail panel.
+  - Checked against fresh data: Hormuz Nov 2026 2.73 ships a day all types (1.23 dry bulk), Bosporus dry
+    bulk 7.65 in Oct 2026 and 19.5 in H1 2026. The Bosporus text in data/agri.json is right; unchanged.
+  - **FLAGs:** none.
+
+- **Task 9 (rivers):** `scripts/agri/rivers.mjs` → `data/agri/rivers.json` (registered in `run-all.mjs`; `validateRivers`
+  in `validate.mjs`). One request per gauge for 1990 to today: USGS daily values for St. Louis 07010000 gage height
+  (00065) and Memphis 07032000 discharge (00060), INA series 34 (Paraná at Rosario, several readings a day averaged
+  by Argentine date). The file keeps the last two years of daily values and a p10/p50/p90 band by day of year
+  (`dayOfYearBand`, Feb 29 folded into doy 59) from all earlier years. New page section 6 in `agri.html`/`agri.js`:
+  three panels, each with its own as-of date, table view, and the INA "no licence statement" note.
+- **Sources:** USGS NWIS (public domain, provisional recent values); INA Argentina alerta.ina.gob.ar (no licence or
+  terms statement found, cited as government data).
+- **Notes:** USGS has no daily stage series at Memphis (checked: parameter 00065 returns no series), so that panel is
+  discharge. The Memphis daily record has gaps (1995 to 2013 absent), so its band rests on 17 years. The `/dv/` call
+  must not pass `statCd=00003` for St. Louis stage (it returns an empty list); without it the daily mean comes back.
+- **FLAGs:** none persisted. The USGS host reset or timed out some connections from this machine (a test run flagged
+  once, the next run was fine); the FLAG path worked as designed and the stale log line was removed.
+- **Verified (live, 2026-12-09):** St. Louis 10.01 ft, Memphis 435,000 ft3/s (2026-12-08), Rosario 4.90 m, as the recon saw.
+- **FLAG** `usdm`: parse failed (source shape changed?): Unexpected token 'M', "MapDate,St"... is not valid JSON
+- **Task 10 (crop health regions and Drought Monitor):**
+  - `scripts/agri/vhi.mjs`: NOAA STAR VHI (`get_TS_admin.php`, cropland mean, weekly 1982 to now), one request per
+    region of `data/agri.json` (15). The response names its province; the parser throws `province mismatch` if it
+    differs from `noaa.province` in agri.json (ids verified by name: BRA 11/16/9/21, USA 16/14/28/17, ARG 1/6/21,
+    UKR 18, RUS 39, AUS 11, CAN 12). The server sends Latin-1, so the fetch is binary and decoded as Latin-1. Output
+    keeps the last three calendar years of weeks plus the same-week mean of 1982-2025 (`data/agri/vhi.json`).
+  - `scripts/agri/usdm.mjs`: US Drought Monitor, Corn Belt states by numeric FIPS (IA 19, IL 17, NE 31, MN 27, IN 18,
+    KS 20), `statisticsType=1` (cumulative; `d1` = D1 or worse), CSV (the API's default; fetchOrFlag sends no Accept
+    header). Last three calendar years of weekly values.
+  - `agri.js`: Crop regions tab, 15 circle markers coloured by `vhiColor(VHI - normal)` (diverging, clamped at +-10),
+    region detail chart, `#region=` deep link, search, map legend with as-of, section 7 (15 small multiples + Drought
+    Monitor chart, table views).
+  - Spec list had 17 names; the brief says 15: Rostov and a second Ukrainian oblast (south) were dropped, Ukraine is
+    Poltava (central).
+- **FLAGs:** the `usdm` FLAG line above (it sits under the previous entry because it was appended at the section end) was my first run asking for JSON without an Accept header (the API then
+  returns CSV): not a source change; the parser reads CSV now and the next run succeeded (manifest `ok`). The FLAG line
+  is kept as history.
+- **Verified (live, 2026-12-09):** 2026-W48 VHI Mato Grosso 53.56 (mean 45.87), Parana 56.76, Iowa 46.68, Buenos Aires
+  57.61, as the recon saw. USDM 2026-12-01: Iowa 0 % D1+, Nebraska 35.1 %. Sources: NOAA STAR (public domain, labelled
+  experimental), US Drought Monitor (NDMC credit line shown under the chart).
+- **Task 11 (EO raster layers on the globe):**
+  - `scripts/eo/` (Python, own venv at `scripts/eo/.venv`, pinned `requirements.txt`; `npm run agri:eo` uses the venv's
+    python when present, else `python3`; runs both scripts and exits non-zero if either flags). `common.py` writes the
+    PNG (palette, re-quantised until <= 200 kB), `data/agri/eo/layers.json` and the manifest, and implements the FLAG
+    rule like `scripts/agri/lib.mjs`.
+  - `vhi_png.py`: newest NOAA STAR weekly 4 km VHI GeoTIFF (listed in `Blended_VH_4km/geo_TIFF/`), block-averaged to
+    1024x512 with rasterio, masked to cells with >= 11 % cropland (SEDAC Global Agricultural Lands: Croplands 2000,
+    Ramankutty et al., doi:10.7927/H4C8276G, via NASA GIBS WMS, decoded with GIBS's colour map), coloured with the VHI
+    marker ramp over VHI 20..80. Cropland mask licence: SEDAC use constraints in NASA CMR ("free to use ... as long as
+    clear attribution"); the old sedac.ciesin.columbia.edu page did not answer.
+  - `gdo_png.py`: Copernicus GDO WMS `fpanv` (fAPAR anomaly, VIIRS) and `smang` (soil moisture anomaly), TIME = the end
+    of the layer's time extent in GetCapabilities, CROP=land; each of GDO's seven legend classes is recoloured with the
+    same ramp; an unknown palette colour is a FLAG. CC BY 4.0.
+  - `agri.js`: layer switcher (None, Crop health, Vegetation anomaly, Soil moisture anomaly), `#raster` canvas under the
+    SVG, `drawRaster()` with a closed-form inverse of the orthographic projection (checked against
+    `projection.invert` in smoke), ½ resolution while moving, legend with as-of, source and licence, `#layer=`.
+- **FLAGs:** none.
+- **Verified (live, 2026-12-09):** VHI 2026 week 48 (as of 2026-11-23), 27,585 cropland cells; GDO fpanv and smang
+  10-day maps of 2026-11-21. PNGs 23.5 to 31.8 kB.
+- **Task 11 fix round 1 (crop-health cropland mask):** SEDAC Croplands 2000 alone left most of Brazil's soy frontier
+  blank. The mask is now the union of MODIS land cover MCD12Q1 v061 (IGBP, newest year 2024, via NASA GIBS
+  `MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual` at 8192x4096, block-averaged: class 12 croplands full, class 14
+  mosaic half, >= 10 %; colour map `MODIS_IGBP_Land_Cover_Type.xml` as linked in the GIBS WMTS capabilities; NASA
+  open data, no use restrictions, doi:10.5067/MODIS/MCD12Q1.061) and SEDAC 2000 (>= 11 %), because MODIS alone maps
+  most of the Buenos Aires pampas as grassland (marker area 93 % -> 29 %). Either source failing is a FLAG.
+  Non-transparent share of vhi.png, before -> after: Mato Grosso soy belt (-59..-52, -17..-11) 13 % -> 33 %; Goias
+  (-53..-46, -19..-13) 20 % -> 37 %; western Bahia (-46.5..-43.5, -14..-10) 19 % -> 37 %; Parana 64 % -> 78 %; Rio
+  Grande do Sul 40 % -> 49 %; Iowa 100 % -> 100 %; Buenos Aires 87 % -> 89 %. Within 1 deg of the region markers:
+  Mato Grosso 26 % -> 71 %, Goias 21 % -> 33 %, Buenos Aires 93 % -> 93 %, none lower than before. In MODIS 2024 only
+  about 10 % of the central Mato Grosso box is cropland, so gaps there are real, and the legend says so. Live run
+  2026-12-09: 31,215 cropland cells (MODIS 19,523, SEDAC 27,585); vhi.png 30.9 kB. FLAGs: none.
+- **Task 12 (ships at anchor from Sentinel-1):**
+  - `scripts/eo/anchorage.py` (`npm run agri:eo` runs it after the raster scripts): Copernicus Sentinel-1 GRD (IW, VV)
+    from Microsoft Planetary Computer only. STAC search `POST https://planetarycomputer.microsoft.com/api/stac/v1/search`
+    (collection `sentinel-1-grd`) over each anchorage ring, one scene per pass (platform, orbit direction, date) whose
+    footprint holds the whole ring; anonymous SAS token from `/api/sas/v1/token/sentinel-1-grd`; windowed COG reads of
+    the ring only (pixel <-> lon/lat from the scene GCPs, local affine fit). Last 183 days; a port with fewer than 10
+    passes would get 365 days (none needed it). Counts of already-counted scenes are reused when the parameters are
+    unchanged, so a weekly run reads only new passes. STAC, token or COG failure, or a port with no pass, is a FLAG.
+  - Detection: 5x5 boxcar of VV intensity in dB; a vessel is a connected patch >= 10 dB over the median of the
+    window's open water whose peak is >= 15 dB over it, 15..5000 px, centre inside the ring. Land: Natural Earth 10 m
+    land (public domain, `nvkelso/natural-earth-vector` GeoJSON) clipped per port and committed as
+    `scripts/eo/anchorage_land.geojson`, grown by 300 m. Rosario: NE land covers the Parana, so open water comes from
+    the radar itself (Otsu split, ship-sized holes filled, islands kept as land, 80 m off the banks).
+  - Tuning: the peak >= 15 dB rule was added after Novorossiysk 2026-12-09, where a diffuse bright sea-surface patch
+    (peak +10.5 dB; ships peak +18..46 dB) counted as a ship. Rings were drawn from where detections cluster on
+    wide survey windows: Santos offshore anchorage; Paranagua outer anchorage; Novorossiysk outer roads plus the open
+    mouth of Tsemes Bay (>= 400 m off the shore traced on the radar image; the dense "cluster" at 37.90-37.93 E is the
+    town on the cape that NE 10 m misses, the CPC moorings are left out); Chornomorsk: open Gulf of Odesa clear of the
+    harbours; Rosario: the main channel from Timbues to Puerto General San Martin.
+  - Eye checks (my count on zoomed crops vs algorithm): Santos 2026-12-06 two quadrants 25/25 and 19/19, a third
+    ~11/11 (total 57 after the peak rule); Santos 2026-09-13 (the 183-day maximum, 90) one quadrant ~28-29/29;
+    Paranagua 2026-12-05 two quadrants ~14/15 and ~13/13; Novorossiysk 2026-12-05 4/4, 2026-12-09 2/3 before the peak
+    rule on the first ring (2/2 after it; the widened ring adds one ship in the bay mouth, 3); Chornomorsk 2026-12-02 0/0 and 2026-07-10 (its maximum) 3/3; Rosario 2026-11-24 ~9/9.
+  - Rosario: kept, not dropped: the radar water mask is clean (no land counted), but the ships counted line the west
+    bank, and at 10 m a pixel a ship at anchor there cannot be told from one moored at a terminal jetty. The page says
+    to read it as ships at the up-river terminals. The only track covering it puts a frame edge on Rosario city
+    (about -32.95), so the ring stops at -32.88.
+  - Live run 2026-12-10: 254 passes; Santos 30 (every ~6 days, 53-90 ships), Paranagua 16 (~12 days, 23-53), Rosario
+    16 (~12 days, 3-9), Novorossiysk 99 (~2 days, 0-8), Chornomorsk 93 (~2 days, 0-3); as of 2026-12-09. Quicklooks
+    north-up, 44-60 kB. Licence: Copernicus Sentinel data free, full and open (Delegated Regulation (EU) No 1159/2013,
+    legal notice https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice), credit "Contains
+    modified Copernicus Sentinel data 2026" on the chart, detail panel and in the file.
+  - Fix round 1 (task 14 review): hash values that index an object (`#commodity=`, `#layer=`) now use own-key checks, so `__proto__` / `constructor` are dropped instead of throwing or staying in the hash (the other keys are matched against arrays of slugs). The voyage Routes table keeps its headers and numbers on one line and scrolls inside its wrapper on phones; the affordability median label moves to where the line is farthest from it. The htshub citation now names code 12019090 and the page date 2026-01-18 (it is the 8-digit code; HS 1201.90 is the 6-digit heading). No official line source (WTO/China customs schedule) was searched beyond that, so the 3% stays labelled third-party. Breaking change: numeric `#event=<index>` links from before task 14 no longer resolve (events are keyed by slug id); nothing in the repo links them.
+- **FLAGs:** none.
+- **Task 13 (voyage calculator and US vs Brazil origin card):** `agri-voyage.js` (pure `voyageCost`, `panamaToll`, `rateFor`, tested in `scripts/agri/voyage.test.mjs`), sections 9 and 10 in `agri.html`/`agri.js`, `voyage.defaults`/`panamaToll`/`routeRates`/`tariffs` in `data/agri.json`. Sources used: ACP Maritime Tariff List https://pancanal.com/en/maritime-services/en-tolls/ (read 2026-12-10: Regular $60,000 + $1.65/dwt, Super $100,000 + $1.50/dwt, Neopanamax $300,000 + $0.80/dwt, ballast 85%; matches the recon, so the Kamsarmax 82,000 dwt Super laden toll is $223,000 as in the brief); Ship & Bunker VLSFO $816.50/t on 2026-12-01 via USDA dataset 4v3x-mj86 (fetched live); USDA GTR 3 Dec 2026 Table 20 for freight (PNW to China and Brazil to China added to `routeRates` as `approx: true` country-level rows, Ruling 15); China's soy tariff levels from China Daily 4 Mar 2025, Free Malaysia Today 5 Nov 2025 and S&P / Korea Times 28 Sep 2026 (see `tariffs` in the data). FLAG: no public citable ship speed, daily hire or fuel burn found, so those defaults are `assumption: true` and say so on the page. FLAG: the tariff series is partial: between 10 Mar and 10 Nov 2025 China's across-the-board retaliatory tariffs (34% to 84% to 125% in April 2025) changed the soybean total, but no page found states the soybean total at each step, so only sourced levels are listed and the gap is stated in `tariffs.note`. The ACP mentions a 2026 draft/slot regime in advisories; the calculator uses tolls only, not slot or booking fees. `validate.mjs` now checks `panamaToll.sizes` (the brief's single fixed/perDwt pair could not express three size classes). Verification: voyage unit tests, validator cases and the smoke checks (US Gulf to N. China with Panama closed is longer, Panama + Cape + Red Sea closed gives "No open route", "FOB prices are not compared", tariff toggle, deep link).
+- **Task 14 (deep links, search, keyboard, tables, print, phone pass):** `LINK` in `agri.js` is now the one map of hash keys (`leg, hub, choke, region, port, event, commodity, layer, scenario, from, to, open`; `#anchorage=` is still read, `#port=` is written). Events carry a stable slug `id` in `data/agri.json` (validated unique, lowercase slug) and `#event=<id>` uses it, not the list position. `testAgriUx` in `tests/smoke.mjs` (also runnable alone with `SMOKE_ONLY=agri-ux`) covers every key, `#commodity=wheat&leg=<soy leg>` (leg wins, filter back to All), unknown values dropped, search (qafco, santos, panama), Tab to list rows, a table view behind every chart, print emulation, and at 390 px no horizontal scroll in the affordability and tariff tables and no overlapping tariff-chart labels.
+  - Phone pass: affordability table headers wrap on phones; tariff chart labels are placed by measured boxes (the `.mark` style was missing for `#origin`, so they rendered at the default 16 px); `#tariff-table` shows a `[n]` mark per row with the sources in a numbered list under it; the tariff note is in plain words (no field names).
+  - Source fix: the Brazil 3% row no longer quotes Free Malaysia Today for a phrase that is not on its page. It now cites the htshub.com China tariff database (HS 1201.90, MFN 3%; a third-party aggregator, not the official schedule, fetched 2026-12-10) and the FMT/Reuters 13% total for US soybeans. The S&P Global page that says 3% MFN on Brazilian soybeans returned 403 to our fetch, so it is not cited for that.
+- **FLAGs:** none.
+- **Task 15 (primer, docs, screenshots, final pass):** `data/agri.json` `primer` is filled (6 chain steps, 5 calendar rows each with a source URL, 14 glossary terms, 4 unit rows); `agri.html`/`agri.js` gain a "chain and calendar" section before "Who exports", and a timeline + glossary + units section and a "Data and method" section after the origin card. "Data and method" is drawn from `data/agri/manifest.json` (one row per source id with licence, last fetch date and status) and `agri.json.sources`, plus the credit lines the licences require (Sentinel, Comex Stat CC BY-ND "exactly as returned", PortWatch, NOAA "experimental", Drought Monitor, GDO) and the agent-built note. New `docs/AGRI_BRIEFING.md` (links resolved by `testAgriDocs`), README Agriculture section, sources and licences table, refresh commands, Python venv setup and the optional `API_DATA_GOV_KEY` (no fetcher reads it yet), and `agri-*.jpg` screenshots through `npm run shots`.
+  - Calendar sources: the planting and harvest months come from USDA ERS pages only where the page states them (EIB-262 for Brazil soy, Brazil second-crop corn and US soy; Wheat Sector at a Glance for US winter and spring wheat). No US corn, Argentina, Black Sea, Australian or Canadian row is shown because no official page that I could read states those months.
+  - Carried item fixed: `freight.json` `asOf` was the fetch date (2026-12-03); it is now the newest monthly data date, `2026-11-01` (`freightAsOf` in `scripts/agri/freight.mjs`, unit tests in `freight.test.mjs`). The committed file's `asOf` was corrected in place from its own monthly series, without a new fetch; the next `npm run agri:fetch` writes the same rule.
+- **FLAG** (not a fetcher) `usda-ipad-crop-calendar`: https://ipad.fas.usda.gov/rssiws/al/crop_calendar/sam.aspx and `nam.aspx` refused the connection from this machine on 2026-12-10 (ECONNREFUSED, curl exit 7), so USDA's own crop-calendar tables could not be read. Dependent work skipped: calendar rows for US corn and for Argentina, Ukraine, Russia, Australia and Canada; the rows that are shown are the ones ERS pages state in words. No alternate endpoint was guessed.
+- **FLAGs:** the `usda-ipad-crop-calendar` line above; no fetcher FLAGs.
+
+- **Final review fixes (agri page):** source links now come from one shared extractor (`agri-links.js`: trailing `:` `.` stripped, balanced parentheses kept) and the smoke test checks every rendered external link against the URLs in the data; anchorage copy says "large ships of every type" (small craft fall under the 15 px minimum); anchorage counts carry a cache key (params, ring, land mask, `METHOD_VERSION`) and are recounted when it changes, `data/agri/anchorage.json` migrated with the current keys; the credit year follows the newest pass; rivers FLAGs a gauge with fewer than 15 band years; the unsourced "collapsed in 2025" clause on the US–China soy leg is dropped; event dates are read from `agri.json` by id.
+
 ## 2026-11-30 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets two events (21 Nov tanker struck north of Khasab, UKMTO; 28 Nov CENTCOM denies Iranian claims) and an updated dateRange. Severities unchanged.

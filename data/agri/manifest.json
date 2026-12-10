@@ -1,0 +1,123 @@
+{
+  "sources": {
+    "comex": {
+      "url": "https://api-comexstat.mdic.gov.br/general",
+      "fetchedAt": "2026-12-09T19:17:00.296Z",
+      "rows": 21,
+      "licence": "CC BY-ND 3.0 (MDIC Comex Stat; figures shown as returned)",
+      "status": "ok"
+    },
+    "eurostat": {
+      "url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409",
+      "fetchedAt": "2026-12-09T19:17:00.296Z",
+      "rows": 6,
+      "licence": "Eurostat reuse with acknowledgement, https://ec.europa.eu/eurostat/web/main/help/copyright-notice",
+      "status": "ok"
+    },
+    "faostat-tm": {
+      "url": "https://bulks-faostat.fao.org/production/Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip",
+      "fetchedAt": "2026-12-09T19:17:00.296Z",
+      "rows": 52410630,
+      "licence": "CC BY 4.0 (FAO)",
+      "status": "ok"
+    },
+    "faostat-rfb": {
+      "url": "https://bulks-faostat.fao.org/production/Inputs_FertilizersProduct_E_All_Data_(Normalized).zip",
+      "fetchedAt": "2026-12-09T19:17:00.296Z",
+      "rows": 312305,
+      "licence": "CC BY 4.0 (FAO)",
+      "status": "ok"
+    },
+    "psd": {
+      "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_oilseeds_csv.zip ; https://apps.fas.usda.gov/psdonline/downloads/psd_grains_pulses_csv.zip",
+      "fetchedAt": "2026-12-09T19:14:05.353Z",
+      "rows": 66,
+      "licence": "CC BY 4.0 (USDA FAS, PSD Online; data.gov catalog record \"Production, Supply, and Distribution Database\")",
+      "status": "ok"
+    },
+    "faostat-rfb-exporters": {
+      "url": "https://bulks-faostat.fao.org/production/Inputs_FertilizersProduct_E_All_Data_(Normalized).zip",
+      "fetchedAt": "2026-12-09T19:14:18.083Z",
+      "rows": 40,
+      "licence": "CC BY 4.0 (FAO)",
+      "status": "ok"
+    },
+    "worldbank-pinksheet": {
+      "url": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx",
+      "fetchedAt": "2026-12-09T19:33:20.354Z",
+      "rows": 2907,
+      "licence": "CC BY 4.0 (World Bank, Commodity Markets / Pink Sheet)",
+      "status": "ok"
+    },
+    "usda-gtr-ocean": {
+      "url": "https://agtransport.usda.gov/resource/ehs5-yac3.json?$order=date&$limit=5000",
+      "fetchedAt": "2026-12-09T19:52:47.650Z",
+      "rows": 286,
+      "licence": "USDA AMS Grain Transportation Report (US federal work, public domain). The monthly rates are third-party data by O'Neil Commodity Consulting / World Perspectives, Inc.; the weekly fixtures are by Maritime Research, Inc.; both republished by USDA AMS.",
+      "status": "ok"
+    },
+    "imf-portwatch-chokepoints": {
+      "url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=portid%3D%27chokepoint1%27+AND+date%3E%3DDATE+%272023-01-02%27&outFields=date%2Cportid%2Cportname%2Cn_dry_bulk&orderByFields=date&returnGeometry=false&f=json ; https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=portid%3D%27chokepoint2%27+AND+date%3E%3DDATE+%272023-01-02%27&outFields=date%2Cportid%2Cportname%2Cn_dry_bulk&orderByFields=date&returnGeometry=false&f=json ; https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=portid%3D%27chokepoint3%27+AND+date%3E%3DDATE+%272023-01-02%27&outFields=date%2Cportid%2Cportname%2Cn_dry_bulk&orderByFields=date&returnGeometry=false&f=json ; https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=portid%3D%27chokepoint4%27+AND+date%3E%3DDATE+%272023-01-02%27&outFields=date%2Cportid%2Cportname%2Cn_dry_bulk&orderByFields=date&returnGeometry=false&f=json ; https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=portid%3D%27chokepoint5%27+AND+date%3E%3DDATE+%272023-01-02%27&outFields=date%2Cportid%2Cportname%2Cn_dry_bulk&orderByFields=date&returnGeometry=false&f=json ; https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=portid%3D%27chokepoint6%27+AND+date%3E%3DDATE+%272023-01-02%27&outFields=date%2Cportid%2Cportname%2Cn_dry_bulk&orderByFields=date&returnGeometry=false&f=json ; https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=portid%3D%27chokepoint7%27+AND+date%3E%3DDATE+%272023-01-02%27&outFields=date%2Cportid%2Cportname%2Cn_dry_bulk&orderByFields=date&returnGeometry=false&f=json ; https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=portid%3D%27chokepoint8%27+AND+date%3E%3DDATE+%272023-01-02%27&outFields=date%2Cportid%2Cportname%2Cn_dry_bulk&orderByFields=date&returnGeometry=false&f=json ; https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=portid%3D%27chokepoint28%27+AND+date%3E%3DDATE+%272023-01-02%27&outFields=date%2Cportid%2Cportname%2Cn_dry_bulk&orderByFields=date&returnGeometry=false&f=json",
+      "fetchedAt": "2026-12-09T20:23:55.361Z",
+      "rows": 1845,
+      "licence": "IMF PortWatch (International Monetary Fund and Oxford University). Source: International Monetary Fund, PortWatch, Daily Chokepoints Data, https://portwatch.imf.org/ . Used non-commercially with attribution under https://www.imf.org/en/About/copyright-and-terms ; weekly means computed here from the daily series (a material transformation).",
+      "status": "ok"
+    },
+    "hdx-bsgi": {
+      "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vRisnQjodySbp6-XXPGhdsVMp2stg_gyuxw42pP41tuxeic63IARau6bV1TgjLiw_ciAWsTO5LarPqT/pub?gid=0&single=true&output=csv",
+      "fetchedAt": "2026-12-09T20:23:52.361Z",
+      "rows": 1144,
+      "licence": "CC BY International (Humanitarian Data Exchange dataset \"Black Sea Grain Initiative - Vessel Movements\", source: Joint Coordination Centre, https://data.humdata.org/dataset/black-sea-grain-initiative-vessel-movements ; the CSV is that dataset's resource \"Vessel movements.csv\", a published Google Sheet)",
+      "status": "ok"
+    },
+    "rivers": {
+      "url": "https://waterservices.usgs.gov/nwis/dv/?format=json&sites=07010000&parameterCd=00065&startDT=1990-01-01&endDT=2026-12-09 ; https://waterservices.usgs.gov/nwis/dv/?format=json&sites=07032000&parameterCd=00060&startDT=1990-01-01&endDT=2026-12-09 ; https://alerta.ina.gob.ar/a5/obs/puntual/series/34/observaciones?timestart=1990-01-01&timeend=2026-12-09",
+      "fetchedAt": "2026-12-09T20:33:44.157Z",
+      "rows": 3,
+      "licence": "US Geological Survey, National Water Information System: US government data, public domain; recent values are provisional and subject to revision. INA Argentina publishes no licence or terms statement for these data (checked 2026-12-09); shown as cited government data.",
+      "status": "ok"
+    },
+    "vhi": {
+      "url": "https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=11&country=BRA&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=16&country=BRA&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=9&country=BRA&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=21&country=BRA&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=16&country=USA&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=14&country=USA&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=28&country=USA&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=17&country=USA&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=1&country=ARG&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=6&country=ARG&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=21&country=ARG&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=18&country=UKR&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=39&country=RUS&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=11&country=AUS&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026 ; https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/get_TS_admin.php?provinceID=12&country=CAN&adminVHversion=GC_current&yearlyTag=Weekly&type=Mean&TagCropland=crop&year1=1982&year2=2026",
+      "fetchedAt": "2026-12-09T20:52:19.850Z",
+      "rows": 15,
+      "licence": "NOAA STAR Blended Vegetation Health Product (Kogan et al.): work of the US Government, public domain (17 USC 105). NOAA labels these products experimental, not official operational products",
+      "status": "ok"
+    },
+    "usdm": {
+      "url": "https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=19&startdate=1/1/2024&enddate=12/9/2026&statisticsType=1 ; https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=17&startdate=1/1/2024&enddate=12/9/2026&statisticsType=1 ; https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=31&startdate=1/1/2024&enddate=12/9/2026&statisticsType=1 ; https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=27&startdate=1/1/2024&enddate=12/9/2026&statisticsType=1 ; https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=18&startdate=1/1/2024&enddate=12/9/2026&statisticsType=1 ; https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=20&startdate=1/1/2024&enddate=12/9/2026&statisticsType=1",
+      "fetchedAt": "2026-12-09T20:53:33.448Z",
+      "rows": 6,
+      "licence": "Authorised for third-party commercial and non-commercial use with the credit: The U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture, the National Oceanic and Atmospheric Administration and NASA. Data courtesy of NDMC, via https://droughtmonitor.unl.edu (wording from https://droughtmonitor.unl.edu/About/Permission.aspx, checked 2026-12-10)",
+      "status": "ok"
+    },
+    "eo_vhi": {
+      "url": "https://www.star.nesdis.noaa.gov/pub/corp/scsb/wguo/data/Blended_VH_4km/geo_TIFF/VHP.G04.C07.j01.P2026048.VH.VHI.tif ; https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities ; https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=8192&HEIGHT=4096&FORMAT=image/png&TRANSPARENT=true&LAYERS=MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual&TIME=2024-01-01 ; https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_IGBP_Land_Cover_Type.xml ; https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=1024&HEIGHT=512&FORMAT=image/png&TRANSPARENT=true&LAYERS=Agricultural_Lands_Croplands_2000 ; https://gibs.earthdata.nasa.gov/colormaps/v1.3/Agricultural_Lands_Croplands_2000.xml",
+      "fetchedAt": "2026-12-09T22:11:36.248Z",
+      "rows": 31215,
+      "licence": "public domain (NOAA STAR, US Government work; STAR labels it experimental); cropland masks: MCD12Q1 NASA open data, no use restrictions (NASA LP DAAC); SEDAC Croplands 2000 free use with attribution",
+      "status": "ok"
+    },
+    "eo_gdo_fpanv": {
+      "url": "https://drought.emergency.copernicus.eu/api/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=1024&HEIGHT=512&STYLE=&FORMAT=image/png&CROP=land&LAYERS=fpanv&TIME=2026-11-21",
+      "fetchedAt": "2026-12-09T22:12:03.551Z",
+      "rows": 46223,
+      "licence": "CC BY 4.0 (Copernicus Emergency Management Service, JRC)",
+      "status": "ok"
+    },
+    "eo_gdo_smang": {
+      "url": "https://drought.emergency.copernicus.eu/api/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=1024&HEIGHT=512&STYLE=&FORMAT=image/png&CROP=land&LAYERS=smang&TIME=2026-11-21",
+      "fetchedAt": "2026-12-09T22:12:04.051Z",
+      "rows": 124120,
+      "licence": "CC BY 4.0 (Copernicus Emergency Management Service, JRC)",
+      "status": "ok"
+    },
+    "sentinel1_anchorage": {
+      "url": "https://planetarycomputer.microsoft.com/api/stac/v1/search ; https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-1-grd",
+      "fetchedAt": "2026-12-10T08:35:54.745Z",
+      "rows": 254,
+      "licence": "Copernicus Sentinel data: free, full and open access (Delegated Regulation (EU) No 1159/2013; legal notice https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice); credit \"Contains modified Copernicus Sentinel data 2026\"; land mask Natural Earth 10 m land, public domain",
+      "status": "ok"
+    }
+  }
+}

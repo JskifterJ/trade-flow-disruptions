@@ -1,5 +1,5 @@
-// Browser smoke tests: serves the repo over HTTP, loads index.html and
-// lng.html at desktop and phone sizes in headless Chromium, clicks through
+// Browser smoke tests: serves the repo over HTTP, loads index.html,
+// lng.html and agri.html at desktop and phone sizes in headless Chromium, clicks through
 // every control and fails on any console error, page error, failed request,
 // horizontal page overflow or broken expectation. Screenshots go to
 // tests/screenshots/ (gitignored). CDN scripts and map files are served from
@@ -104,10 +104,14 @@ async function labelOverlaps(page, selector) {
   }, selector);
 }
 
-// Shared top nav: both pages listed, the current one marked, nothing overflowing.
+// Shared top nav: all three pages listed, the current one marked, nothing overflowing.
+const NAV_PAGES = ['index.html', 'lng.html', 'agri.html'];
 async function topNav(page, tag, file) {
   const nav = await page.evaluate(() => [...document.querySelectorAll('nav.topnav a')].map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')]));
-  check(nav.some(([h]) => h === 'index.html') && nav.some(([h]) => h === 'lng.html'), `${tag}: top nav must link both pages`);
+  const missing = NAV_PAGES.filter((f) => !nav.some(([h]) => h === f));
+  check(!missing.length, `${tag}: top nav must link every page (missing ${missing.join(', ')})`);
+  const brand = await page.evaluate(() => document.querySelector('nav.topnav .brand')?.textContent.trim());
+  check(brand === 'Commodity Trade Flows', `${tag}: top nav brand is "${brand}", expected "Commodity Trade Flows"`);
   check(nav.filter(([, c]) => c === 'page').length === 1 && nav.find(([, c]) => c === 'page')?.[0] === file, `${tag}: top nav must mark ${file} as the current page`);
 }
 
@@ -309,9 +313,760 @@ async function testLng(vp) {
   await ctx.close();
 }
 
+// ------------------------------------------------------------------ agri.html
+async function testAgri(vp) {
+  const agri = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
+  const { page, ctx, errors, tag } = await openPage('agri.html', vp);
+  const ready = await page.waitForFunction(() => { const t = document.querySelector('#meta-row')?.textContent || ''; return t.trim() && !/loading/i.test(t); }, null, { timeout: 15000 }).then(() => true, () => false);
+  check(ready, `${tag}: page did not finish loading (#meta-row still empty or "loading")`);
+  if (!ready) { for (const e of errors) failures.push(`${tag}: ${e}`); await ctx.close(); return; }
+  await page.waitForTimeout(800);
+  check(await page.locator('#globe path').count() > 50, `${tag}: globe did not draw`);
+  check(agri.legs.length >= 30 && agri.legs.length <= 40, `${tag}: expected 30–40 legs, data has ${agri.legs.length}`);
+  await topNav(page, tag, 'agri.html');
+  check(await page.locator('#globe g.legs path').count() === agri.legs.length, `${tag}: expected ${agri.legs.length} leg paths, got ${await page.locator('#globe g.legs path').count()}`);
+  for (const g of ['legs', 'hubs', 'chokes', 'regions', 'anchorages', 'events']) check(await page.locator(`#globe g.${g}`).count() === 1, `${tag}: layer group g.${g} missing`);
+  check(await page.locator('#globe g.hubs > g').count() === agri.hubs.length, `${tag}: expected ${agri.hubs.length} hub markers`);
+  await page.screenshot({ path: `${SHOTS}/${tag}-load.png`, fullPage: false });
+  await noOverflow(page, tag, 'on load');
+  const ov = await labelOverlaps(page, '#globe text');
+  if (ov.length) console.log(`  note ${tag}: ${ov.length} overlapping globe labels at default view: ${ov.slice(0, 6).join('; ')}`);
+  check(ov.length <= 3, `${tag}: ${ov.length} overlapping globe labels at default view (${ov.slice(0, 4).join('; ')})`);
+
+  // commodity filter: a segmented control with aria-pressed; legs of other commodities leave the globe
+  const commodities = await page.locator('#commodity button').evaluateAll((els) => els.map((e) => e.dataset.c));
+  check(commodities.join() === 'all,soy,corn,wheat,fert', `${tag}: commodity filter buttons are ${commodities.join()}`);
+  for (const c of commodities) {
+    await page.click(`#commodity button[data-c="${c}"]`);
+    await page.waitForTimeout(150);
+    check(await page.locator(`#commodity button[aria-pressed="true"]`).getAttribute('data-c') === c && await page.locator('#commodity button[aria-pressed="true"]').count() === 1, `${tag}: filter ${c} not marked pressed`);
+    const want = agri.legs.filter((l) => c === 'all' || l.commodity === c).length;
+    check(await page.locator('#globe g.legs path').count() === want, `${tag}: filter ${c} should draw ${want} legs`);
+  }
+  await page.click('#commodity button[data-c="all"]');
+
+  // every commodity keeps enough legs on the globe (fertiliser counts its direction legs)
+  for (const c of ['soy', 'corn', 'wheat', 'fert']) check(agri.legs.filter((l) => l.commodity === c).length >= 4, `${tag}: commodity ${c} has fewer than 4 legs`);
+  // a direction leg says "main trade direction" and shows no tonnage
+  const dir = agri.legs.find((l) => l.kind === 'direction');
+  await page.evaluate((id) => select('leg', id, { noRotate: true }), dir.id);
+  check(/main trade direction/.test(await page.locator('#detail').innerText()), `${tag}: direction leg detail lacks "main trade direction"`);
+  check(!/\bMt\b/.test(await page.locator('#detail .fig').innerText()), `${tag}: direction leg detail shows a tonnage`);
+  // a flow leg shows tonnes, year, reported side and a source link
+  const flow = agri.legs.find((l) => l.kind === 'flow' && l.commodity === 'soy');
+  await page.evaluate((id) => select('leg', id, { noRotate: true }), flow.id);
+  const flowFig = await page.locator('#detail .fig').innerText();
+  check(/Mt/.test(flowFig) && flowFig.includes(String(flow.year)) && flowFig.includes(`${flow.reported}-reported`), `${tag}: flow leg detail lacks tonnes/year/reported side: ${flowFig}`);
+  check(await page.locator('#detail .src a[href^="http"]').count() > 0, `${tag}: leg detail has no source link`);
+  // filter hides the selection: the soy leg is dropped when the filter switches to wheat (Review Focus 3)
+  await page.click('#commodity button[data-c="wheat"]');
+  await page.waitForTimeout(150);
+  check(await page.evaluate(() => state.selected) === null, `${tag}: selected soy leg survived the wheat filter`);
+  check(await page.locator('#detail .placeholder').count() === 1, `${tag}: detail panel did not reset after the filter hid the selection`);
+  // Fertiliser + 2026 still draws its legs (halted ones dashed grey, not removed)
+  await page.click('#commodity button[data-c="fert"]');
+  await page.click('#scenario button[data-s="2026"]');
+  await page.waitForTimeout(200);
+  const fertShown = await page.evaluate(() => [...document.querySelectorAll('#globe g.legs path')].filter((p) => p.getAttribute('d') && getComputedStyle(p).display !== 'none' && +p.getAttribute('opacity') > 0.05).length);
+  check(fertShown > 0, `${tag}: Fertiliser + 2026 draws no legs`);
+  await page.click('#scenario button[data-s="2025"]');
+  await page.click('#commodity button[data-c="all"]');
+  // hub detail shows its sourced export totals
+  const hubWithTotals = agri.hubs.find((h) => h.exportsMt);
+  await page.evaluate((id) => select('hub', id, { noRotate: true }), hubWithTotals.id);
+  check(/exports/.test(await page.locator('#detail .fig').innerText()), `${tag}: hub detail lacks its export totals`);
+  await page.evaluate(() => { state.selected = null; refresh(); });
+
+  // scenario toggle
+  await page.click('#scenario button[data-s="2026"]');
+  check(await page.locator('#scen-banner.now').count() === 1, `${tag}: 2026 scenario banner did not switch`);
+  check(await page.evaluate(() => state.scenario) === '2026', `${tag}: state.scenario did not switch`);
+  await page.waitForTimeout(300);
+  await page.locator('.globe-pane').screenshot({ path: `${SHOTS}/${tag}-globe-2026.png` });
+  // 2026: US Gulf → China soy is drawn round the Cape of Good Hope (south of 30°S), not through Panama
+  const usChinaMinLat = await page.evaluate(() => {
+    const p = [...document.querySelectorAll('#globe g.legs path')].find((n) => n.__data__?.key === 'us-china-soy');
+    return p ? Math.min(...p.__data__.line.coordinates.map((c) => c[1])) : null;
+  });
+  check(usChinaMinLat != null && usChinaMinLat < -30, `${tag}: 2026 US Gulf → China soy should pass south of 30°S (Cape), min lat ${usChinaMinLat}`);
+  // Gulf fertiliser legs through Hormuz are halted: dashed and grey
+  const gulfFert = agri.legs.filter((l) => l.commodity === 'fert' && l.via.includes('hormuz') && l.status2026 === 'halted').map((l) => l.id);
+  check(gulfFert.length >= 2, `${tag}: expected halted Gulf fertiliser legs through Hormuz, data has ${gulfFert.length}`);
+  const gulfStyle = await page.evaluate((ids) => [...document.querySelectorAll('#globe g.legs path')].filter((n) => ids.includes(n.__data__?.key))
+    .map((n) => ({ id: n.__data__.key, dash: n.getAttribute('stroke-dasharray'), stroke: n.getAttribute('stroke') })), gulfFert);
+  check(gulfStyle.length === gulfFert.length && gulfStyle.every((s) => s.dash && s.stroke === '#8a96a3'), `${tag}: 2026 Gulf fertiliser legs should be dashed grey: ${JSON.stringify(gulfStyle)}`);
+  // disrupted legs turn amber (STATUS.disrupted)
+  const disrupted = agri.legs.find((l) => l.status2026 === 'disrupted');
+  const disStroke = await page.evaluate((id) => [...document.querySelectorAll('#globe g.legs path')].find((n) => n.__data__?.key === id)?.getAttribute('stroke'), disrupted.id);
+  check(disStroke === '#ec835a', `${tag}: 2026 disrupted leg ${disrupted.id} should be amber, stroke ${disStroke}`);
+  // 2026 shows the event markers and the closure / attack zones; the baseline shows neither
+  check(await page.locator('#globe g.events g.ev').count() > 10, `${tag}: 2026 shows too few event markers`);
+  check(agri.zones.length >= 3 && await page.locator('#globe g.zones path').count() === agri.zones.length, `${tag}: 2026 should draw the ${agri.zones.length} zones`);
+  await page.click('#scenario button[data-s="2025"]');
+  await page.waitForTimeout(150);
+  check(await page.locator('#globe g.zones path').count() === 0, `${tag}: 2025 baseline should draw no 2026 zones`);
+  check(await page.locator('#globe g.events g.ev').count() === 0, `${tag}: 2025 baseline should draw no 2026 event markers`);
+
+  // chokepoint ids used by the voyage calculator and the chokepoint charts
+  const chokeIds = agri.chokepoints.map((c) => c.id);
+  for (const id of ['hormuz', 'redsea', 'suez', 'panama', 'cape', 'malacca', 'turkish', 'kerch', 'gibraltar']) check(chokeIds.includes(id), `${tag}: chokepoint ${id} missing`);
+
+  // side panel: every tab fills the list; the first row fills the detail panel
+  const tabs = await page.locator('#tabs .tab').evaluateAll((els) => els.map((e) => e.dataset.mode));
+  check(tabs.join() === 'legs,hubs,chokes,regions,events', `${tag}: tabs are ${tabs.join()}, expected legs,hubs,chokes,regions,events`);
+  for (const t of tabs) {
+    await page.click(`#tabs .tab[data-mode="${t}"]`);
+    const rows = page.locator('#list .row');
+    check(await rows.count() > 0, `${tag}: tab ${t} has no rows`);
+    if (!(await rows.count())) continue;
+    await rows.first().scrollIntoViewIfNeeded();
+    await rows.first().click({ position: { x: 8, y: 8 } }); // the title, not an event row's source link
+    await page.waitForTimeout(250);
+    const det = (await page.locator('#detail').innerText()).trim();
+    check(!(await page.locator('#detail .placeholder').count()) && det.length > 30, `${tag}: tab ${t}: detail panel did not fill`);
+    check(/Source/.test(det), `${tag}: tab ${t}: detail panel has no source`);
+    await page.locator('main').screenshot({ path: `${SHOTS}/${tag}-tab-${t}.png` });
+    await noOverflow(page, tag, `tab ${t}`);
+  }
+
+  // events tab: >= 20 dated 2026 events, each row with a source link; one with a location flies the globe there
+  await page.click('#zreset'); await page.waitForTimeout(1100);
+  await page.click('#tabs .tab[data-mode="events"]');
+  const evRows = page.locator('#list .row');
+  check(await evRows.count() >= 20, `${tag}: events tab lists ${await evRows.count()} rows, expected >= 20`);
+  const noLink = await evRows.evaluateAll((rows) => rows.filter((r) => !r.querySelector('a[href^="http"]')).length);
+  check(noLink === 0, `${tag}: ${noLink} event rows without a source link`);
+  const located = agri.events.findIndex((e) => e.lat != null);
+  check(await page.evaluate(() => state.k) < 1.01, `${tag}: zoom not reset before the event click`);
+  if (located >= 0 && await evRows.count() > located) {
+    await evRows.nth(located).scrollIntoViewIfNeeded();
+    await evRows.nth(located).click({ position: { x: 8, y: 8 } });
+    await page.waitForTimeout(1300);
+    check(await page.evaluate(() => state.k) > 1.01, `${tag}: clicking a located event did not fly the globe (k ${await page.evaluate(() => state.k)})`);
+    check((await page.locator('#detail').innerText()).includes(agri.events[located].title), `${tag}: event detail lacks its title`);
+    check(await page.locator('#detail .src a[href^="http"]').count() > 0, `${tag}: event detail has no source link`);
+  }
+
+  // zoom changes the globe
+  await page.click('#zreset'); await page.waitForTimeout(900);
+  const scaleOf = () => page.evaluate(() => Math.max(...[...document.querySelectorAll('#globe path')].map((p) => p.getBBox().width)));
+  const before = await scaleOf();
+  await page.click('#zin'); await page.waitForTimeout(500);
+  check((await scaleOf()) !== before, `${tag}: zoom in did not change the globe`);
+  await page.click('#zreset'); await page.waitForTimeout(900);
+
+  // section 2, "Who exports, who imports": per-crop bars, year toggle, fertiliser exporters, tables, as-of dates
+  const psd = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/psd.json'), 'utf8'));
+  const fert = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/fert.json'), 'utf8'));
+  const chartCount = await page.locator('#who .chart').count();
+  check(chartCount === 7, `${tag}: section 2 should have 7 charts (3 crops x exporters/importers + fertiliser), has ${chartCount}`);
+  for (const id of await page.locator('#who .chart').evaluateAll((els) => els.map((e) => e.id))) {
+    check(await page.locator(`#${id} .asof`).count() === 1 && /\d{4}-\d\d-\d\d/.test(await page.locator(`#${id} .asof`).innerText()), `${tag}: #${id} lacks an ISO as-of date`);
+    check(await page.locator(`#${id} .hb .track`).count() >= 5, `${tag}: #${id} draws fewer than 5 bars`);
+  }
+  check(await page.locator('#who details.tview').count() === 4, `${tag}: each of the 4 cards needs a table view`);
+  const topSoy = async () => (await page.locator('#bars-soy-exp .val').first().innerText()).trim();
+  check(await topSoy() === `${psd.crops.soy.exporters[0].mt[psd.years[1]].toFixed(1)} Mt`, `${tag}: soy top exporter bar should read the latest year (got "${await topSoy()}")`);
+  await page.locator(`#my button[data-y="${psd.years[0]}"]`).click();
+  const us24 = psd.crops.soy.exporters.find((e) => e.name === 'United States').mt[psd.years[0]];
+  check(await topSoy() === `${psd.crops.soy.exporters.slice().sort((a, b) => b.mt[psd.years[0]] - a.mt[psd.years[0]])[0].mt[psd.years[0]].toFixed(1)} Mt`, `${tag}: year toggle did not change the soy bars (US ${us24})`);
+  check((await page.locator('#bars-soy-exp .lab').allInnerTexts()).includes('United States'), `${tag}: soy exporters lack the United States`);
+  await page.locator('#fert-product button[data-p="ammonia"]').click();
+  check((await page.locator('#bars-fert-exp .lab').first().innerText()) === fert.products.ammonia.exporters[0].name, `${tag}: fertiliser product toggle did not switch to ammonia`);
+  await page.locator('#fert-product button[data-p="urea"]').click();
+  const xRows = fert.products.urea.exporters.slice(0, 8).some((r) => r.flag === 'X');
+  check(xRows === (await page.locator('#ch-fert-exp .flagnote').count() === 1), `${tag}: the FAOSTAT flag X note must show exactly when a flag-X row is displayed`);
+  if (xRows) check(/FAOSTAT flag X: from international organisations/.test(await page.locator('#ch-fert-exp .flagnote').innerText()), `${tag}: flag X note wording`);
+  await page.locator('#card-fert details.tview summary').click();
+  check(/FAOSTAT flag/.test(await page.locator('#card-fert details.tview').innerText()) && /X: from international organisations/.test(await page.locator('#card-fert details.tview').innerText()), `${tag}: fertiliser table lacks the flag column`);
+  await page.locator('#who').scrollIntoViewIfNeeded();
+  await page.locator('#who').screenshot({ path: `${SHOTS}/${tag}-who.png` });
+  await page.locator(`#my button[data-y="${psd.years[1]}"]`).click();
+
+  // section 3, "Prices and fertiliser affordability": three monthly groups with event marks, urea ÷ maize since 2000
+  const prices = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/prices.json'), 'utf8'));
+  const priceIds = await page.locator('#prices .chart').evaluateAll((els) => els.map((e) => e.id));
+  check(JSON.stringify(priceIds) === JSON.stringify(['ch-price-grains', 'ch-price-oilseeds', 'ch-price-fertiliser', 'ch-afford']), `${tag}: section 3 charts are ${priceIds}`);
+  for (const id of priceIds) {
+    check(await page.locator(`#${id} .asof`).count() === 1 && /\d{4}-\d\d-\d\d/.test(await page.locator(`#${id} .asof`).innerText()), `${tag}: #${id} lacks an ISO as-of date`);
+    check(await page.locator(`#${id} svg path.line`).count() >= 1, `${tag}: #${id} draws no line`);
+    check(/creativecommons|CC BY 4\.0/.test(await page.locator(`#${id} .foot`).innerText()), `${tag}: #${id} foot lacks the licence`);
+  }
+  for (const id of ['ch-price-grains', 'ch-price-oilseeds', 'ch-price-fertiliser']) {
+    check(await page.locator(`#${id} svg path.line`).count() === 3, `${tag}: #${id} should draw 3 series`);
+    const marks = await page.locator(`#${id} .mark-g`).evaluateAll((els) => els.map((e) => e.dataset.mark));
+    for (const l of ['Hormuz closes', 'QAFCO shuts', 'Panama draft cut']) check(marks.includes(l), `${tag}: #${id} lacks the "${l}" annotation`);
+  }
+  check(await page.locator('#ch-price-oilseeds .mark-g[data-mark^="basis change"]').count() === 1, `${tag}: oilseeds chart lacks the Jan 2025 basis-change mark`);
+  check(/Jan 2025/.test(await page.locator('#ch-price-oilseeds .flagnote').innerText()), `${tag}: oilseeds basis note`);
+  const afford = Number(await page.locator('#ch-afford path.line-afford').getAttribute('data-points'));
+  check(afford > 300, `${tag}: affordability chart has ${afford} points, needs > 300`);
+  check(await page.locator('#ch-afford line.median').count() === 1, `${tag}: affordability chart lacks the median line`);
+  const d3fmt = (v) => Math.round(v).toLocaleString('en-US');
+  // page-vs-file consistency (not value pins: the data moves every month)
+  const lastU = prices.series.urea.points.at(-1), lastM = prices.series.maize.points.at(-1);
+  check(lastU[0] === prices.latest && lastM[0] === prices.latest && lastU[1] > 0 && lastM[1] > 0, `${tag}: urea and maize should both reach ${prices.latest}`);
+  const ratio = (lastU[1] / lastM[1]).toFixed(2);
+  check((await page.locator('#cap-afford').innerText()).includes(`: ${ratio};`), `${tag}: affordability caption lacks the latest ratio ${ratio}`);
+  const kclNote = await page.locator('#ch-price-fertiliser .flagnote').allInnerTexts();
+  check(kclNote.some((t) => /Jan 2020.*Vancouver/.test(t)) && kclNote.some((t) => /Mar 2022.*Black Sea/.test(t)), `${tag}: fertiliser notes lack the potash (Jan 2020) and urea (Mar 2022) basis changes`);
+  check(await page.locator('#prices details.tview').count() === 4, `${tag}: each of the 4 price cards needs a table view`);
+  await page.locator('#card-afford details.tview summary').click();
+  check((await page.locator('#card-afford table.tv tbody tr').first().innerText()).startsWith(prices.latest), `${tag}: affordability table should start at the latest month`);
+  const cells = await page.locator('#card-afford table.tv tbody tr').first().locator('td').allInnerTexts();
+  check(cells[1] === d3fmt(lastU[1]) && cells[2] === lastM[1].toFixed(1) && cells[3] === ratio, `${tag}: affordability table first row ${cells} disagrees with prices.json`);
+  await page.locator('#ch-price-fertiliser .hit').hover({ position: { x: 200, y: 100 } });
+  check(/\$/.test(await page.locator('#tip').innerText()) && /Urea/.test(await page.locator('#tip').innerText()), `${tag}: hovering the fertiliser chart shows no values`);
+  await page.mouse.move(0, 0);
+  await page.locator('#prices').scrollIntoViewIfNeeded();
+  await page.locator('#prices').screenshot({ path: `${SHOTS}/${tag}-prices.png` });
+
+  // section 4, "Ocean freight": Gulf and PNW to Japan since 2015, their spread, the latest GTR fixtures table
+  const freight = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/freight.json'), 'utf8'));
+  const frIds = await page.locator('#freight .chart').evaluateAll((els) => els.map((e) => e.id));
+  check(JSON.stringify(frIds) === JSON.stringify(['ch-freight-rates', 'ch-freight-spread', 'ch-fixtures']), `${tag}: section 4 charts are ${frIds}`);
+  for (const id of frIds) {
+    check(await page.locator(`#${id} .asof`).count() === 1 && /\d{4}-\d\d-\d\d/.test(await page.locator(`#${id} .asof`).innerText()), `${tag}: #${id} lacks an ISO as-of date`);
+    const foot = await page.locator(`#${id} .foot`).innerText();
+    check(/USDA|ams\.usda\.gov/.test(foot) && /public domain/.test(foot), `${tag}: #${id} foot lacks the USDA source and licence`);
+  }
+  const nFrom2015 = freight.monthly.gulf_japan.filter((p) => p[0] >= '2015-01').length;
+  check(await page.locator('#ch-freight-rates path.line').count() === 2, `${tag}: freight chart should draw 2 lines`);
+  check(Number(await page.locator('#ch-freight-rates path.line-gulf_japan').getAttribute('data-points')) === nFrom2015, `${tag}: freight chart should plot ${nFrom2015} months`);
+  check(await page.locator('#ch-freight-rates .mark-g[data-mark="Hormuz closes"]').count() === 1, `${tag}: freight chart lacks the Hormuz annotation`);
+  check(await page.locator('#ch-freight-spread path.line-spread').count() === 1 && await page.locator('#ch-freight-spread line.median').count() === 1, `${tag}: spread chart lacks its line or median`);
+  const lastG = freight.monthly.gulf_japan.at(-1), lastP = freight.monthly.pnw_japan.at(-1);
+  check(lastG[0] === lastP[0], `${tag}: Gulf and PNW series end in different months`);
+  check((await page.locator('#cap-spread').innerText()).includes(`$${(lastG[1] - lastP[1]).toFixed(2)};`), `${tag}: spread caption lacks the latest spread`);
+  const fxRows = await page.locator('#fixtures-table tbody tr').count();
+  check(fxRows >= 3 && fxRows === freight.fixtures.rows.length, `${tag}: fixtures table has ${fxRows} rows, file has ${freight.fixtures.rows.length}`);
+  check((await page.locator('#fixtures-table tbody tr').first().innerText()).includes(freight.fixtures.rows[0].usdPerT.toFixed(2)), `${tag}: first fixture row disagrees with freight.json`);
+  check(await page.locator(`#card-fixtures a[href="${freight.fixtures.pdf}"]`).count() >= 1, `${tag}: fixtures table lacks its PDF link`);
+  check(await page.locator('#freight details.tview').count() === 2, `${tag}: the two freight charts need table views`);
+  await page.locator('#ch-freight-rates .hit').hover({ position: { x: 200, y: 100 } });
+  check(/US Gulf/.test(await page.locator('#tip').innerText()), `${tag}: hovering the freight chart shows no values`);
+  await page.mouse.move(0, 0);
+  await page.locator('#freight').scrollIntoViewIfNeeded();
+  await page.locator('#freight').screenshot({ path: `${SHOTS}/${tag}-freight.png` });
+
+  // section 5, "Chokepoint traffic and the BSGI": one mini chart per chokepoint (page vs file, no pinned values), BSGI bars
+  const cp = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/chokepoints.json'), 'utf8'));
+  const bsgi = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/bsgi.json'), 'utf8'));
+  const trIds = await page.locator('#traffic .chart').evaluateAll((els) => els.map((e) => e.id));
+  check(JSON.stringify(trIds) === JSON.stringify(['ch-choke-traffic', 'ch-bsgi-monthly', 'ch-bsgi-commodity']), `${tag}: section 5 charts are ${trIds}`);
+  for (const id of trIds) {
+    check(await page.locator(`#${id} .asof`).count() === 1 && /\d{4}-\d\d-\d\d/.test(await page.locator(`#${id} .asof`).innerText()), `${tag}: #${id} lacks an ISO as-of date`);
+  }
+  check((await page.locator('#ch-choke-traffic .asof').innerText()).includes(cp.asOf) && /IMF|International Monetary Fund/.test(await page.locator('#ch-choke-traffic .foot').innerText()), `${tag}: traffic chart as-of/source disagrees with chokepoints.json`);
+  check((await page.locator('#ch-bsgi-monthly .asof').innerText()).includes(bsgi.asOf) && /CC BY/.test(await page.locator('#ch-bsgi-monthly .foot').innerText()), `${tag}: BSGI chart as-of/licence disagrees with bsgi.json`);
+  const nMini = Object.keys(cp.chokepoints).length;
+  check(await page.locator('#ch-choke-traffic .mini').count() === nMini + cp.missing.length, `${tag}: expected ${nMini} mini charts (+${cp.missing.length} missing notes)`);
+  for (const id of Object.keys(cp.chokepoints)) {
+    const nComplete = cp.chokepoints[id].weekly.filter((w) => !w[2]).length;
+    check(Number(await page.locator(`#ch-choke-traffic .mini[data-choke="${id}"] path.spark-line`).getAttribute('data-points')) === nComplete, `${tag}: mini chart ${id} should plot ${nComplete} complete weeks`);
+  }
+  check(await page.locator('#ch-choke-traffic .mini line.baseline').count() === nMini, `${tag}: each mini chart needs its 2023 baseline`);
+  check(await page.locator('#ch-bsgi-monthly rect.bsgi-bar').count() >= bsgi.months.length, `${tag}: BSGI bars missing`);
+  check((await page.locator('#cap-bsgi').innerText()).includes((bsgi.total_t / 1e6).toFixed(2)), `${tag}: BSGI caption lacks the file's total`);
+  check(await page.locator('#bars-bsgi-commodity .hb .track').count() === 7, `${tag}: BSGI commodity chart should have 6 + other bars`);
+  check(await page.locator('#traffic details.tview').count() === 3, `${tag}: the three section 5 charts need table views`);
+  await page.locator('#ch-choke-traffic .mini .hit').first().hover({ position: { x: 100, y: 30 } });
+  check(/dry-bulk ships a day/.test(await page.locator('#tip').innerText()), `${tag}: hovering a mini chart shows no values`);
+  await page.mouse.move(0, 0);
+  await page.locator('#traffic').scrollIntoViewIfNeeded();
+  await page.locator('#traffic').screenshot({ path: `${SHOTS}/${tag}-traffic.png` });
+  // section 6, rivers: three gauge panels, each with its own as-of date (page vs file, no pinned values)
+  const riv = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/rivers.json'), 'utf8'));
+  const rvIds = await page.locator('#rivers .chart').evaluateAll((els) => els.map((e) => e.id));
+  check(JSON.stringify(rvIds) === JSON.stringify(['ch-river-stlouis_stage', 'ch-river-memphis_flow', 'ch-river-rosario_level']), `${tag}: section 6 charts are ${rvIds}`);
+  for (const [gid, g] of Object.entries(riv.gauges)) {
+    const ch = `#ch-river-${gid}`;
+    check((await page.locator(`${ch} .asof`).innerText()).includes(g.last), `${tag}: ${gid} as-of disagrees with rivers.json (${g.last})`);
+    check(Number(await page.locator(`${ch} path.line-cur`).getAttribute('data-points')) === g.series.filter((p) => p[0].startsWith(String(g.year))).length, `${tag}: ${gid} plots the wrong number of points for ${g.year}`);
+    check(await page.locator(`${ch} path.band`).count() === 1 && await page.locator(`${ch} path.median`).count() === 1, `${tag}: ${gid} lacks its p10-p90 band or median`);
+    check((await page.locator(`${ch} .foot`).innerText()).includes(g.source), `${tag}: ${gid} footer lacks its source link`);
+  }
+  check(await page.locator('#rivers details.tview').count() === 3, `${tag}: the three section 6 charts need table views`);
+  check(/no licence or terms statement/i.test(await page.locator('#card-river-rosario_level').innerText()) && /Instituto Nacional del Agua/.test(await page.locator('#ch-river-rosario_level .foot').innerText()), `${tag}: INA panel must say there is no licence statement and attribute INA`);
+  check(/no daily stage series at Memphis/.test(await page.locator('#card-river-memphis_flow').innerText()), `${tag}: Memphis panel must say it shows discharge, not stage`);
+  await page.locator('#ch-river-stlouis_stage .hit').hover({ position: { x: 150, y: 60 } });
+  check(/earlier years/.test(await page.locator('#tip').innerText()), `${tag}: hovering a river chart shows no band values`);
+  await page.mouse.move(0, 0);
+  await page.locator('#rivers').scrollIntoViewIfNeeded();
+  await page.locator('#rivers').screenshot({ path: `${SHOTS}/${tag}-rivers.png` });
+  // crop health regions (Task 10): tab, markers coloured by VHI minus the same-week mean, detail chart, section 7
+  const vhi = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/vhi.json'), 'utf8'));
+  const usdm = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/usdm.json'), 'utf8'));
+  check(agri.regions.length === 15, `${tag}: agri.json should list 15 regions, has ${agri.regions.length}`);
+  await page.evaluate(() => { location.hash = ''; });
+  await page.waitForTimeout(300);
+  await page.click('#tabs .tab[data-mode="regions"]');
+  check(await page.locator('#list .row').count() === 15, `${tag}: regions tab lists ${await page.locator('#list .row').count()} rows, expected 15`);
+  check(await page.locator('#list .row .pill').count() >= 15 && /[+−-]\d/.test(await page.locator('#list .row .n').first().innerText()), `${tag}: region rows need their VHI minus normal`);
+  check(await page.locator('#globe g.regions > g').count() === 15, `${tag}: expected 15 region markers, got ${await page.locator('#globe g.regions > g').count()}`);
+  const fills = await page.locator('#globe g.regions > g circle.m').evaluateAll((els) => els.map((e) => e.getAttribute('fill')));
+  check(fills.length === 15 && fills.every((f) => /^#[0-9a-f]{6}$/i.test(f)), `${tag}: every region marker needs a hex fill, got ${fills.join()}`);
+  const expect = Object.fromEntries(agri.regions.map((r) => { const g = vhi.regions[r.id], wk = Number(g.last.slice(6)); return [r.id, g.weeks.at(-1)[1] - g.normal.find((n) => n[0] === wk)[1]]; }));
+  const colourOf = await page.evaluate((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, vhiColor(v)])), expect);
+  const marked = await page.locator('#globe g.regions > g').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.id, e.querySelector('circle.m').getAttribute('fill')])));
+  check(agri.regions.every((r) => marked[r.id] === colourOf[r.id]), `${tag}: marker fills disagree with vhiColor(VHI − normal) from vhi.json`);
+  const colours = await page.evaluate(() => [vhiColor(-30), vhiColor(-10), vhiColor(0), vhiColor(10), vhiColor(30), vhiColor(null)]);
+  check(colours[0] === colours[1] && colours[3] === colours[4] && new Set(colours).size === 4, `${tag}: vhiColor must clamp at ±10, differ across the scale and give no-data its own grey (${colours})`);
+  const lg = page.locator('#legend .vhi-legend');
+  check(await lg.count() === 1 && (await lg.locator('.asof').innerText()).includes(vhi.asOf) && /1982/.test(await lg.innerText()), `${tag}: crop-health legend needs the as-of date and the 1982–2025 normal`);
+  await page.locator('#list .row').nth(4).click({ position: { x: 8, y: 8 } });
+  await page.waitForTimeout(1300);
+  const sel = (await page.evaluate(() => state.selected)).id, rg = vhi.regions[sel], rYear = rg.last.slice(0, 4);
+  check(await page.locator('#detail #region-chart svg').count() === 1, `${tag}: region detail has no chart`);
+  check(Number(await page.locator('#detail #region-chart path.line-cur').getAttribute('data-points')) === rg.weeks.filter((w) => w[0].startsWith(rYear)).length, `${tag}: region chart plots the wrong number of weeks for ${rYear}`);
+  check(await page.locator('#detail #region-chart path.normal').count() === 1 && await page.locator('#detail #region-chart path.line-prev').count() === 1, `${tag}: region chart lacks the normal or last year's line`);
+  const rdet = await page.locator('#detail').innerText();
+  check(rdet.includes(rg.last) && /experimental/i.test(rdet) && /NOAA/.test(rdet) && /Source/.test(rdet), `${tag}: region detail needs the latest week, the experimental label and the NOAA source`);
+  check(/\d{4}-\d{2}-\d{2}/.test(await page.locator('#detail #region-chart .asof').innerText()), `${tag}: region chart has no ISO as-of date`);
+  await page.locator('#detail').screenshot({ path: `${SHOTS}/${tag}-region-detail.png` });
+  await page.evaluate(() => { location.hash = '#region=iowa'; });
+  await page.waitForTimeout(1300);
+  check(await page.locator('#tabs .tab.on').getAttribute('data-mode') === 'regions' && /Iowa/.test(await page.locator('#detail h4').innerText()), `${tag}: #region=iowa did not open the Regions tab on Iowa`);
+  await page.evaluate(() => { location.hash = ''; });
+  // section 7: small multiples for all 15 regions, then the Drought Monitor chart
+  check(await page.locator('#crophealth .mini[data-region]').count() === 15, `${tag}: section 7 needs 15 small multiples`);
+  for (const r of agri.regions) {
+    const g = vhi.regions[r.id], yr = g.last.slice(0, 4);
+    check(Number(await page.locator(`#crophealth .mini[data-region="${r.id}"] path.line-cur`).getAttribute('data-points')) === g.weeks.filter((w) => w[0].startsWith(yr)).length, `${tag}: small multiple ${r.id} plots the wrong number of weeks`);
+  }
+  check((await page.locator('#ch-vhi-grid .asof').innerText()).includes(vhi.asOf) && /experimental/i.test(await page.locator('#ch-vhi-grid .foot').innerText()) && /public domain/i.test(await page.locator('#ch-vhi-grid .foot').innerText()), `${tag}: VHI grid footer: as-of, "experimental" and licence`);
+  check((await page.locator('#ch-usdm .asof').innerText()).includes(usdm.asOf) && /National Drought Mitigation Center/.test(await page.locator('#ch-usdm .foot').innerText()), `${tag}: Drought Monitor footer: as-of and the required credit`);
+  check(await page.locator('#ch-usdm path.usdm-state').count() === 6 && await page.locator('#ch-usdm path.usdm-mean').count() === 1, `${tag}: Drought Monitor chart needs 6 state lines and the mean`);
+  check(await page.locator('#crophealth details.tview').count() === 2, `${tag}: the two section 7 charts need table views`);
+  await page.locator('#ch-usdm .hit').hover({ position: { x: 150, y: 60 } });
+  check(/Iowa|IA/.test(await page.locator('#tip').innerText()), `${tag}: hovering the Drought Monitor chart lists no states`);
+  await page.mouse.move(0, 0);
+  await page.locator('#crophealth').scrollIntoViewIfNeeded();
+  await page.locator('#crophealth').screenshot({ path: `${SHOTS}/${tag}-crophealth.png` });
+  // ships at anchor (Task 12): five markers with the latest count, a detail with the series (>= 10 passes) and the
+  // quicklook image for each, section 8 with one small chart per port, credit and as-of from the same file
+  const anch = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/anchorage.json'), 'utf8'));
+  check(agri.anchorages.length === 5, `${tag}: agri.json should list 5 anchorages, has ${agri.anchorages.length}`);
+  check(await page.locator('#globe g.anchorages > g').count() === 5, `${tag}: expected 5 anchorage markers, got ${await page.locator('#globe g.anchorages > g').count()}`);
+  const anchTags = await page.locator('#globe g.anchorages > g').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.id, e.querySelector('text.n').textContent])));
+  check(agri.anchorages.every((a) => anchTags[a.id] === String(anch.ports[a.id].passes.at(-1).count)), `${tag}: anchorage markers ${JSON.stringify(anchTags)} disagree with the latest counts in anchorage.json`);
+  check((await page.locator('#legend .anch-legend .asof').innerText()).includes(anch.asOf), `${tag}: the anchorage legend needs the newest pass date as its as-of`);
+  const tabBefore = await page.evaluate(() => state.tab);
+  for (const a of agri.anchorages) {
+    await page.evaluate((id) => { location.hash = `#port=${id}`; }, a.id);
+    await page.waitForTimeout(300);
+    const ps = anch.ports[a.id].passes;
+    check(await page.evaluate(() => state.selected && `${state.selected.kind}:${state.selected.id}`) === `anchorage:${a.id}`, `${tag}: #port=${a.id} did not select it`);
+    const n = Number(await page.locator('#detail #anchor-chart path.anch-line').getAttribute('data-points'));
+    check(n === ps.length && n >= 10, `${tag}: ${a.id} detail plots ${n} passes, anchorage.json has ${ps.length} (need >= 10)`);
+    const img = await page.waitForFunction(() => { const i = document.querySelector('#detail figure.quicklook img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).then(() => true, () => false);
+    check(img && (await page.locator('#detail figure.quicklook img').getAttribute('src')) === `data/agri/eo/${ps.at(-1).quicklook}`, `${tag}: ${a.id} detail has no loaded quicklook image`);
+    const det = await page.locator('#detail').innerText();
+    check(det.includes(ps.at(-1).date) && det.includes(anch.credit) && /ships of every type/i.test(det) && /snapshot/i.test(det) && /platforms/i.test(det), `${tag}: ${a.id} detail needs the latest pass date, the Copernicus credit and the caveats`);
+    check(/\d{4}-\d{2}-\d{2}/.test(await page.locator('#detail #anchor-chart .asof').innerText()), `${tag}: ${a.id} chart has no ISO as-of date`);
+  }
+  check(await page.evaluate(() => state.tab) === tabBefore, `${tag}: selecting an anchorage should not change the side-panel tab`);
+  await page.locator('#detail').screenshot({ path: `${SHOTS}/${tag}-anchorage-detail.png` });
+  // section 8
+  check(await page.locator('#anchorage .mini[data-anchorage]').count() === 5, `${tag}: section 8 needs 5 small charts`);
+  for (const a of agri.anchorages) check(Number(await page.locator(`#anchorage .mini[data-anchorage="${a.id}"] path.anch-line`).getAttribute('data-points')) === anch.ports[a.id].passes.length, `${tag}: section 8 chart ${a.id} plots the wrong number of passes`);
+  check((await page.locator('#ch-anchorage .asof').innerText()).includes(anch.asOf) && (await page.locator('#ch-anchorage .foot').innerText()).includes(anch.credit), `${tag}: section 8 footer needs the as-of and the Copernicus credit`);
+  const s8 = await page.locator('#anchorage').innerText();
+  check(/ships of every type/i.test(s8) && /every 6 days/.test(s8) && /snapshot/i.test(s8) && /platforms/i.test(s8) && s8.includes(anch.credit), `${tag}: section 8 must state all ship types, the ~6-day revisit, snapshot not queue, platform/coast false positives and the credit`);
+  check(await page.locator('#anchorage details.tview').count() === 1, `${tag}: section 8 needs a table view`);
+  await page.locator('#anchorage .mini[data-anchorage="paranagua"]').click();
+  await page.waitForTimeout(300);
+  check(await page.evaluate(() => state.selected?.id) === 'paranagua', `${tag}: clicking a section 8 chart should select its anchorage`);
+  await page.locator('#anchorage').scrollIntoViewIfNeeded();
+  await page.locator('#anchorage').screenshot({ path: `${SHOTS}/${tag}-anchorage.png` });
+
+  // chokepoint detail: sparkline from the same file, plus the 2026 status text
+  await page.evaluate(() => { location.hash = '#choke=panama'; });
+  await page.waitForTimeout(600);
+  const agriD = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
+  check(await page.locator('#detail #choke-spark svg path.spark-line').count() === 1, `${tag}: Panama detail has no sparkline`);
+  check((await page.locator('#detail').innerText()).includes(agriD.chokepoints.find((c) => c.id === 'panama').statusText.slice(0, 40)), `${tag}: Panama detail lacks its 2026 status text`);
+  check((await page.locator('#detail #choke-spark .cap').innerText()).includes(cp.asOf), `${tag}: sparkline caption lacks the file's as-of date`);
+  check(Number(await page.locator('#detail #choke-spark path.spark-line').getAttribute('data-points')) === cp.chokepoints.panama.weekly.filter((w) => !w[2]).length, `${tag}: sparkline points disagree with chokepoints.json`);
+  await page.locator('#detail').screenshot({ path: `${SHOTS}/${tag}-choke-detail.png` });
+
+  // EO raster layers (Task 11): switcher, canvas under the SVG globe, legend with as-of, ½ resolution while dragging,
+  // alignment after a phone resize (Review Focus 5), "none" clears the canvas
+  const eo = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/eo/layers.json'), 'utf8'));
+  const opts = await page.locator('#layers input[name="layer"]').evaluateAll((els) => els.map((e) => ({ id: e.value, off: e.disabled, text: e.closest('label').textContent.trim() })));
+  check(opts.map((o) => o.id).join() === 'none,vhi,gdo_fpanv,gdo_smang', `${tag}: layer switcher options are ${opts.map((o) => o.id).join()}`);
+  check(opts.map((o) => o.text).join('|') === 'None|Crop health|Vegetation anomaly|Soil moisture anomaly', `${tag}: layer switcher labels are ${opts.map((o) => o.text).join('|')}`);
+  check(opts.every((o) => o.off === (o.id !== 'none' && !eo[o.id])), `${tag}: a layer option should be disabled exactly when its PNG is missing`);
+  const rasterInfo = () => page.evaluate(() => {
+    const c = document.querySelector('#raster'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let opaque = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i]) opaque++;
+    return { opaque, ...window.__raster };
+  });
+  const rasterIdle = (id) => page.waitForFunction((l) => window.__raster?.layer === l && window.__raster.scale === 1, id, { timeout: 5000 }).then(() => true, () => false);
+  check(await page.evaluate(() => JSON.stringify(vhiScale.range())) === JSON.stringify(eo.vhi.legend.colors), `${tag}: the VHI raster legend colours must be the marker ramp vhiScale.range()`);
+  // the raster's closed-form inverse is projection.invert (current view, a rotated + zoomed one too)
+  const invErr = await page.evaluate(() => {
+    let worst = 0;
+    for (const [rot, k] of [[projection.rotate(), state.k], [[-123.4, 37.8, 0], 3.2], [[200, -70, 0], 0.9]]) {
+      const r0 = projection.rotate(), s0 = projection.scale();
+      projection.rotate(rot).scale(BASE_SCALE * k);
+      const inv = rasterInverse();
+      for (let x = 13; x < W; x += 47) for (let y = 7; y < H; y += 41) {
+        const a = projection.invert([x, y]), b = inv(x, y), d = Math.hypot(x - W / 2, y - H / 2) / projection.scale();
+        if (d > 0.999) continue;
+        worst = Math.max(worst, Math.abs(((a[0] - b[0] + 540) % 360) - 180), Math.abs(a[1] - b[1]));
+      }
+      projection.rotate(r0).scale(s0);
+    }
+    return worst;
+  });
+  check(invErr < 1e-6, `${tag}: rasterInverse() differs from projection.invert by ${invErr}°`);
+  for (const id of Object.keys(eo)) {
+    await page.check(`#layers input[value="${id}"]`);
+    check(await rasterIdle(id), `${tag}: layer ${id} never drew at full resolution`);
+    const r = await rasterInfo();
+    check(r.opaque > 0 && r.drawn > 0, `${tag}: layer ${id}: canvas has no raster pixels (${JSON.stringify(r)})`);
+    check(await page.evaluate(() => state.layer) === id && new URL(page.url()).hash.includes(`layer=${id}`), `${tag}: layer ${id}: state.layer or #layer= not set`);
+    const lg = page.locator('#layer-legend');
+    check(await lg.isVisible() && (await lg.locator('.asof').innerText()).includes(eo[id].date), `${tag}: layer ${id}: legend needs an .asof with ${eo[id].date}`);
+    check((await lg.innerText()).includes(eo[id].licence.slice(0, 12)), `${tag}: layer ${id}: legend lacks the licence`);
+    console.log(`  ${tag}: drawRaster ${id} ${r.ms.toFixed(1)} ms at full resolution (${r.drawn} raster px)`);
+    await page.locator('.globe-wrap').screenshot({ path: `${SHOTS}/${tag}-layer-${id}.png` });
+  }
+  // while dragging: ½ resolution; on release: full again
+  const gb = await page.locator('#globe').boundingBox();
+  await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(gb.x + gb.width / 2 + 60, gb.y + gb.height / 2 + 15, { steps: 8 });
+  const mid = await page.evaluate(() => ({ ...window.__raster }));
+  await page.mouse.up();
+  check(mid.scale === 0.5, `${tag}: raster should draw at ½ resolution while dragging (scale ${mid.scale})`);
+  console.log(`  ${tag}: drawRaster while dragging ${mid.ms.toFixed(1)} ms at ½ resolution`);
+  check(mid.ms < 50, `${tag}: drawRaster at ½ resolution took ${mid.ms.toFixed(1)} ms (target < 50)`);
+  check(await rasterIdle(Object.keys(eo).at(-1)), `${tag}: raster did not return to full resolution after the drag`);
+  // Review Focus 5: phone size, drag, canvas stays on top of the SVG globe
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  const pb = await page.locator('#globe').boundingBox();
+  await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(pb.x + pb.width / 2 - 40, pb.y + pb.height / 2 - 30, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  const rects = await page.evaluate(() => [document.querySelector('#raster'), document.querySelector('#globe')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }));
+  check(rects[0].every((v, i) => Math.abs(v - rects[1][i]) <= 1), `${tag}: raster canvas ${rects[0].map(Math.round)} not aligned with the SVG globe ${rects[1].map(Math.round)} at 390 px`);
+  const after = await rasterInfo();
+  check(after.scale === 1 && after.opaque > 0 && Math.abs(after.cssW - rects[1][2]) <= 1, `${tag}: raster not redrawn at full resolution for the 390 px globe (${JSON.stringify(after)})`);
+  await noOverflow(page, tag, 'raster layer at 390 px');
+  await page.locator('.globe-wrap').screenshot({ path: `${SHOTS}/${tag}-layer-390.png` });
+  await page.setViewportSize({ width: vp[1], height: vp[2] });
+  // none: canvas cleared, legend hidden, the SVG paints ocean and land again
+  await page.check('#layers input[value="none"]');
+  await page.waitForTimeout(250);
+  const cleared = await rasterInfo();
+  check(cleared.opaque === 0 && cleared.layer === 'none', `${tag}: layer none should clear the canvas (${cleared.opaque} opaque px)`);
+  check(!(await page.locator('#layer-legend').isVisible()) && !new URL(page.url()).hash.includes('layer='), `${tag}: layer none should hide the layer legend and drop #layer=`);
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('#globe > circle:nth-of-type(2)')).fillOpacity) === '1', `${tag}: layer none should restore the SVG ocean fill`);
+  // deep link
+  await page.evaluate(() => { location.hash = '#layer=gdo_fpanv'; });
+  check(await rasterIdle('gdo_fpanv'), `${tag}: #layer=gdo_fpanv did not switch the layer`);
+  await page.evaluate(() => { location.hash = '#layer=nope'; });
+  await page.waitForTimeout(300);
+  check(await page.evaluate(() => state.layer) === 'none' && (await rasterInfo()).opaque === 0, `${tag}: #layer=nope should fall back to none`);
+
+  // section 9: voyage calculator. Distances are read from the page, never pinned.
+  const voyRow = async (n = 0) => page.evaluate((i) => { const tr = document.querySelectorAll('#voy-out table.voy tbody tr')[i]; if (!tr) return null; const td = [...tr.querySelectorAll('td')].map((c) => c.textContent); return { nm: +td[1].replace(/[^0-9]/g, ''), days: +td[2], via: td[6], text: td.join(' | ') }; }, n);
+  const setOpen = (k, on) => page.evaluate(([key, v]) => { const el = document.querySelector(`#voy-in .toggles input[data-k="${key}"]`); el.checked = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, [k, on]);
+  await page.evaluate(() => document.querySelector('#voyage').scrollIntoView());
+  check(await page.locator('#voy-in select[data-k="from"]').inputValue() === 'us-gulf' && await page.locator('#voy-in select[data-k="to"]').inputValue() === 'china-north', `${tag}: voyage calculator should open on US Gulf → northern China`);
+  const open0 = await voyRow();
+  check(open0 && open0.nm > 5000 && open0.days > 10, `${tag}: voyage open route row looks wrong: ${open0?.text}`);
+  check(/Panama/.test(open0.via) && /\$[\d,.]+ laden/.test(open0.text), `${tag}: US Gulf → N. China with every passage open should go via Panama and show a toll (${open0.text})`);
+  const gulfRate = agri.voyage.routeRates.find((r) => r.from === 'us-gulf' && r.to === 'china-north').usdPerT.toFixed(2);
+  check(open0.text.includes(`$${gulfRate}/t`) && !open0.text.includes(`≈ $${gulfRate}`), `${tag}: the sourced US Gulf → N. China rate ($${gulfRate} in agri.json) should show exactly, not as ≈ (${open0.text})`);
+  check(/^as of \d{4}-\d{2}-\d{2}$/.test((await page.locator('#voy-out .asof').first().innerText()).trim()), `${tag}: the calculator output needs an as-of date`);
+  check(/Suez Canal toll is not modelled/.test(await page.locator('#voy-out .note').innerText()), `${tag}: the calculator note should say the Suez toll is not modelled`);
+  check(await page.locator('#voy-in .why').count() >= 5 && /assumption, not sourced/.test(await page.locator('#voy-in').innerText()), `${tag}: voyage inputs should say which defaults are assumptions`);
+  await setOpen('panama', false);
+  const shut0 = await voyRow();
+  check(shut0 && shut0.nm > open0.nm && shut0.days > open0.days && !/Panama/.test(shut0.via), `${tag}: with Panama closed the route should be longer and avoid Panama (${shut0?.text})`);
+  check(/≈ \$[\d.]+\/t/.test(shut0.text), `${tag}: a rerouted voyage's freight should be a scaled ≈ rate (${shut0.text})`);
+  check(new URL(page.url()).hash.includes('from=us-gulf') && /open=[a-z,]*/.test(new URL(page.url()).hash) && !new URL(page.url()).hash.split('open=')[1].split('&')[0].split(',').includes('panama'), `${tag}: voyage state should be mirrored in #from=&to=&open=`);
+  await setOpen('cape', false);
+  const shut1 = await voyRow();
+  check(shut1 && /Suez|Red Sea/.test(shut1.via) && shut1.nm > open0.nm, `${tag}: with Panama and the Cape closed the route should go through Suez (${shut1?.text})`);
+  await setOpen('redsea', false);
+  check(/No open route/.test(await page.locator('#voy-out').innerText()), `${tag}: Panama, the Cape and the Red Sea closed should say "No open route"`);
+  await page.click('#voy-open-all');
+  check((await voyRow()).nm === open0.nm, `${tag}: "All open" should restore the first route`);
+  await page.evaluate(() => { location.hash = '#from=santos&to=japan&open=panama,cape,suez,redsea'; });
+  await page.waitForTimeout(250);
+  const dl = await page.evaluate(() => [document.querySelector('#voy-in select[data-k="from"]').value, document.querySelector('#voy-in select[data-k="to"]').value, document.querySelectorAll('#voy-in .toggles input:checked').length]);
+  check(dl[0] === 'santos' && dl[1] === 'japan' && dl[2] === 4, `${tag}: voyage deep link not applied (${dl})`);
+  await page.evaluate(() => { location.hash = '#from=nope&to=nowhere&open=bogus'; });
+  await page.waitForTimeout(250);
+  const unk = await page.evaluate(() => [document.querySelector('#voy-in select[data-k="from"]').value, document.querySelector('#voy-in select[data-k="to"]').value, document.querySelectorAll('#voy-in .toggles input:checked').length]);
+  check(unk[0] === 'santos' && unk[1] === 'japan' && unk[2] === 4, `${tag}: unknown #from=/#to=/#open= values should be dropped, leaving the previous inputs (${unk})`);
+  await page.evaluate(() => { location.hash = ''; });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => document.querySelector('#voy-open-all').click());
+  await page.locator('#voyage').screenshot({ path: `${SHOTS}/${tag}-voyage.png` });
+  // section 10: origin card
+  const og = await page.locator('#card-origin').innerText();
+  check(await page.locator('#cap-origin-snap').innerText().then((x) => /Cape of Good Hope/.test(x) && /in 2026/.test(x)), `${tag}: origin caption should show the Cape alternative and the 2026 passage status`);
+  check(og.includes('FOB prices are not compared'), `${tag}: origin card lacks the sentence "FOB prices are not compared"`);
+  check(await page.locator('#origin-table tbody tr').count() === 3, `${tag}: origin table needs the US Gulf, PNW and Brazil rows`);
+  const us = agri.tariffs.chinaOnUsSoy.at(-1), br = agri.tariffs.chinaOnBrazilSoy.at(-1);
+  const rows = await page.locator('#origin-table tbody tr').allInnerTexts();
+  check(rows[0].includes(`${us.ratePct}%`) && rows[2].includes(`${br.ratePct}%`), `${tag}: origin table tariffs disagree with agri.json`);
+  check(await page.locator('#origin-view button').count() === 2, `${tag}: origin card needs a freight/tariff toggle`);
+  await page.click('#origin-view button[data-v="tariff"]');
+  await page.waitForTimeout(150);
+  check(await page.locator('#tariff-table tbody tr').count() === agri.tariffs.chinaOnUsSoy.length + agri.tariffs.chinaOnBrazilSoy.length, `${tag}: tariff table should list every sourced level`);
+  check(await page.locator('#tariff-sources li a[href^="http"]').count() >= agri.tariffs.chinaOnUsSoy.length && await page.locator('#tariff-sources li').count() === await page.locator('#tariff-table tbody tr').count(), `${tag}: every tariff level should link its source`);
+  check(await page.locator('#ch-origin-tariff text.mark').count() === agri.tariffs.chinaOnUsSoy.length + agri.tariffs.chinaOnBrazilSoy.length, `${tag}: tariff chart should label every sourced level`);
+  check(await page.locator('#ch-origin-tariff .foot').count() === 1, `${tag}: tariff chart should have exactly one foot`);
+  check(await page.locator('#ch-origin-tariff path.line').count() === 2 && await page.locator('#ch-origin-tariff .asof').count() === 1, `${tag}: tariff chart should draw 2 step lines with an as-of`);
+  await page.locator('#card-origin').screenshot({ path: `${SHOTS}/${tag}-origin.png` });
+  await page.click('#origin-view button[data-v="freight"]');
+  await page.locator('#card-origin').screenshot({ path: `${SHOTS}/${tag}-origin-freight.png` });
+  await noOverflow(page, tag, 'voyage and origin sections');
+
+  await page.screenshot({ path: `${SHOTS}/${tag}-full.png`, fullPage: true });
+  await noOverflow(page, tag, 'end');
+  for (const e of errors) failures.push(`${tag}: ${e}`);
+  await ctx.close();
+}
+
+// Task 15: chain + calendar, timeline, primer, data & method (every manifest source with its licence), briefing links, README shots
+async function testAgriDocs(vp) {
+  const agri = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/manifest.json'), 'utf8'));
+  const { page, ctx, errors, tag } = await openPage('agri.html', vp);
+  await agriReady(page); await page.waitForTimeout(1200);
+  const P = agri.primer;
+  check(P.chain.length >= 5 && P.calendar.length >= 4 && P.glossary.length >= 8 && P.units.length >= 3, `${tag}: primer needs chain (>=5), calendar (>=4), glossary (>=8) and units (>=3)`);
+  check(P.calendar.every((c) => /https?:\/\//.test(c.source ?? '')) && P.chain.every((c) => c.text.length > 20), `${tag}: every calendar row needs a source URL`);
+  check(await page.locator('#chain .chain-step').count() === P.chain.length, `${tag}: chain section should show ${P.chain.length} steps`);
+  check(await page.locator('#calendar tbody tr').count() === P.calendar.length && await page.locator('#calendar a[href^="http"]').count() >= P.calendar.length, `${tag}: calendar should list every row with its source link`);
+  check(await page.locator('#timeline li').count() === agri.timeline.length, `${tag}: timeline should list every entry`);
+  check(await page.locator('#timeline li a[href^="#event="]').count() >= agri.timeline.length, `${tag}: each timeline entry should link its event`);
+  check(await page.locator('#gloss dt').count() === P.glossary.length, `${tag}: glossary should list every term`);
+  check(await page.locator('#units tbody tr').count() === P.units.length, `${tag}: units table should list every conversion`);
+  // data & method: every manifest source id with its licence and status, every agri.json source, the required credit lines
+  const ids = Object.keys(manifest.sources);
+  check(await page.locator('#method-sources tbody tr[data-src]').count() === ids.length, `${tag}: method table should have ${ids.length} source rows`);
+  for (const id of ids) {
+    const row = page.locator(`#method-sources tr[data-src="${id}"]`);
+    const t = await row.count() ? await row.innerText() : '';
+    check(t.includes(id) && t.includes(manifest.sources[id].licence.slice(0, 30)) && t.includes(manifest.sources[id].status), `${tag}: method row for "${id}" lacks its id, licence or status`);
+  }
+  const mtxt = await page.locator('#method').count() ? await page.locator('#method').innerText() : '';
+  for (const src of agri.sources) check(mtxt.replace(/\s+/g, ' ').includes(src.replace(/\s+/g, ' ').slice(0, 60)), `${tag}: method section lacks agri.json source "${src.slice(0, 40)}"`);
+  for (const credit of [JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/anchorage.json'), 'utf8')).credit, 'IMF PortWatch', 'U.S. Drought Monitor', 'exactly as', 'experimental', 'CC BY-ND 3.0'])
+    check(mtxt.includes(credit), `${tag}: method section lacks the credit text "${credit}"`);
+  // every rendered external link equals a URL that is literally in the data (agri.json, data/agri/*.json incl. the manifest) or in agri.html
+  {
+    await import('../agri-links.js');
+    const known = new Set();
+    const walk = (v) => { if (typeof v === 'string') globalThis.agriUrls(v).forEach((u) => known.add(u.url)); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+    walk(agri);
+    for (const f of fs.readdirSync(path.join(ROOT, 'data/agri')).filter((n) => n.endsWith('.json'))) walk(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri', f), 'utf8')));
+    for (const m of fs.readFileSync(path.join(ROOT, 'agri.html'), 'utf8').matchAll(/href="(https?:[^"]+)"/g)) known.add(m[1]);
+    // page constants in agri.js that cite a source's base URL (the data files carry the full query URL)
+    for (const m of fs.readFileSync(path.join(ROOT, 'agri.js'), 'utf8').matchAll(/https?:\/\/[^\s'"`;,)]+/g)) known.add(m[0]);
+    const hrefs = await page.locator('a[href^="http"]').evaluateAll((as) => as.map((x) => x.getAttribute('href')));
+    check(hrefs.length > 50, `${tag}: expected many external links on the page, found ${hrefs.length}`);
+    const bad = [...new Set(hrefs.filter((h) => !known.has(h)))];
+    check(bad.length === 0, `${tag}: rendered links that are not a URL in the data: ${bad.slice(0, 5).join(' | ')}`);
+  }
+  check(/AI coding agent/i.test(await page.locator('#method .agent-note').count() ? await page.locator('#method .agent-note').innerText() : ''), `${tag}: agent-built disclosure missing`);
+  for (const id of ['chain', 'primer', 'method']) await page.locator(`#${id}`).screenshot({ path: `${SHOTS}/${tag}-${id}.png` });
+  await noOverflow(page, tag, 'chain, primer and method sections');
+  for (const e of errors) failures.push(`${tag} docs: ${e}`);
+  await ctx.close();
+
+  if (vp[0] === 'desktop') {
+    // every deep link in docs/AGRI_BRIEFING.md resolves (an unknown value would be dropped from the hash)
+    const brief = fs.readFileSync(path.join(ROOT, 'docs/AGRI_BRIEFING.md'), 'utf8');
+    const bl = [...new Set([...brief.matchAll(/\(\.\.\/agri\.html(#[^)]+)\)/g)].map((m) => m[1]))];
+    check(bl.length >= 5, `AGRI_BRIEFING.md: expected at least 5 deep links into agri.html, found ${bl.length}`);
+    for (const hash of bl) {
+      const o = await openPage('agri.html', vp, hash);
+      await agriReady(o.page); await o.page.waitForTimeout(1300);
+      check((await hashOf(o.page)) === hash, `${o.tag} AGRI_BRIEFING.md link ${hash}: hash rewritten to ${await hashOf(o.page)}`);
+      for (const e of o.errors) failures.push(`${o.tag} briefing link ${hash}: ${e}`);
+      await o.ctx.close();
+    }
+    // README screenshots (npm run shots)
+    const a = await openPage('agri.html', vp, '#scenario=2026&leg=us-china-soy');
+    await agriReady(a.page); await a.page.waitForTimeout(1800);
+    await readmeShot(a.page, 'agri-2026');
+    await a.ctx.close();
+  }
+  const b = await openPage('agri.html', vp, '#commodity=soy');
+  await agriReady(b.page); await b.page.waitForTimeout(1800);
+  await readmeShot(b.page, vp[0] === 'desktop' ? 'agri-desktop' : 'agri-phone');
+  if (vp[0] === 'desktop') {
+    for (const [id, name] of [['crophealth', 'agri-crop-health'], ['voyage', 'agri-voyage'], ['prices', 'agri-prices']]) {
+      await b.page.locator(`#${id}`).scrollIntoViewIfNeeded(); await b.page.waitForTimeout(300);
+      await readmeShot(b.page.locator(`#${id}`), name);
+    }
+  }
+  await b.ctx.close();
+}
+
 // --------------------------------------------- lng.html: links, search, keys, tables, print
 const hashOf = (page) => page.evaluate(() => decodeURIComponent(location.hash));
 const lngReady = (page) => page.waitForFunction(() => /shipping legs/.test(document.querySelector('#meta-row')?.textContent || ''), null, { timeout: 15000 });
+async function agriReady(page) {
+  await page.waitForFunction(() => { const t = document.querySelector('#meta-row')?.textContent || ''; return t.trim() && !/loading/i.test(t); }, null, { timeout: 15000 });
+}
+const agriSel = (page) => page.evaluate(() => state.selected && `${state.selected.kind}:${state.selected.id}`);
+
+// Task 14: deep links, search, keyboard, table views, print, phone fixes
+async function testAgriUx(vp) {
+  const agri = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
+  const layers = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/eo/layers.json'), 'utf8'));
+  const soyLeg = agri.legs.find((l) => l.commodity === 'soy');
+  const hub = agri.hubs[0], choke = agri.chokepoints[0], region = agri.regions[0], port = agri.anchorages[0];
+  const ev = agri.events.find((e) => e.lat != null);
+  check(agri.events.every((e) => /^[a-z0-9-]+$/.test(e.id)) && new Set(agri.events.map((e) => e.id)).size === agri.events.length, `agri events need unique slug ids`);
+  const links = [
+    [`#leg=${soyLeg.id}`, `leg:${soyLeg.id}`],
+    [`#hub=${hub.id}`, `hub:${hub.id}`],
+    [`#choke=${choke.id}`, `choke:${choke.id}`],
+    [`#region=${region.id}`, `region:${region.id}`],
+    [`#port=${port.id}`, `anchorage:${port.id}`],
+    [`#event=${ev.id}`, `event:${agri.events.indexOf(ev)}`],
+  ];
+  for (const [hash, want] of links) {
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, hash);
+    await agriReady(page); await page.waitForTimeout(1300);
+    check(await agriSel(page) === want, `${tag} ${hash}: selection is ${await agriSel(page)}, expected ${want}`);
+    check((await page.locator('#detail').innerText()).length > 40, `${tag} ${hash}: detail panel empty`);
+    check((await hashOf(page)) === hash, `${tag} ${hash}: hash rewritten to ${await hashOf(page)}`);
+    for (const e of errors) failures.push(`${tag} ${hash}: ${e}`);
+    await ctx.close();
+  }
+  // filters, scenario, layer and voyage keys restore their view
+  const lay = Object.keys(layers)[0];
+  const impHub = agri.hubs.find((h) => h.type === 'import'), expHub = agri.hubs.find((h) => h.type === 'export');
+  {
+    const hash = `#scenario=2026&commodity=corn&layer=${lay}&from=${expHub.id}&to=${impHub.id}&open=none`;
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, hash);
+    await agriReady(page); await page.waitForTimeout(2500);
+    check(await page.evaluate(() => `${state.scenario}|${state.commodity}|${state.layer}`) === `2026|corn|${lay}`, `${tag}: scenario/commodity/layer not restored (${await page.evaluate(() => `${state.scenario}|${state.commodity}|${state.layer}`)})`);
+    check(await page.evaluate(() => `${VOY.from}|${VOY.to}`) === `${expHub.id}|${impHub.id}`, `${tag}: from/to not restored`);
+    check((await hashOf(page)) === hash, `${tag}: combined hash rewritten to ${await hashOf(page)}`);
+    for (const e of errors) failures.push(`${tag} combined link: ${e}`);
+    await ctx.close();
+  }
+  // Review Focus 4: a leg hidden by the linked commodity wins, the filter goes back to All
+  {
+    const hash = `#commodity=wheat&leg=${soyLeg.id}`;
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, hash);
+    await agriReady(page); await page.waitForTimeout(1300);
+    check(await agriSel(page) === `leg:${soyLeg.id}` && await page.evaluate(() => state.commodity) === 'all', `${tag} ${hash}: leg did not win over the commodity filter`);
+    check(await page.locator('#commodity button.on').getAttribute('data-c') === 'all', `${tag}: commodity control does not show All`);
+    for (const e of errors) failures.push(`${tag} ${hash}: ${e}`);
+    await ctx.close();
+  }
+  {
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, '#layer=nope&leg=x-unknown&event=999&commodity=constructor');
+    await agriReady(page); await page.waitForTimeout(1500);
+    check(await agriSel(page) === null && await page.evaluate(() => state.layer) === 'none', `${tag}: unknown link values should select nothing`);
+    check((await hashOf(page)) === '', `${tag}: unknown values should be dropped (hash is ${await hashOf(page)})`);
+    for (const e of errors) failures.push(`${tag} bad link: ${e}`);
+    await ctx.close();
+  }
+  {
+    // prototype keys are not ids: every hash-derived value must be an own key
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, '#commodity=__proto__&layer=constructor&leg=__proto__&hub=constructor&choke=toString&region=__proto__&port=constructor&event=__proto__&scenario=__proto__&from=constructor&to=__proto__&open=constructor,__proto__');
+    await agriReady(page); await page.waitForTimeout(1500);
+    check(await agriSel(page) === null && await page.evaluate(() => state.layer === 'none' && state.commodity === 'all'), `${tag}: prototype-key link values should select nothing`);
+    const h = await hashOf(page);
+    check(!/constructor|__proto__|toString/.test(h), `${tag}: prototype keys should be dropped from the hash (hash is ${h})`);
+    for (const e of errors) failures.push(`${tag} prototype-key link: ${e}`);
+    await ctx.close();
+  }
+
+  const { page, ctx, errors, tag } = await openPage('agri.html', vp);
+  await agriReady(page); await page.waitForTimeout(1000);
+  // search: qafco, santos, panama; Enter flies there
+  for (const [q, re] of [['qafco', /QAFCO/i], ['santos', /Santos/], ['panama', /Panama/]]) {
+    await page.fill('#q', q);
+    check(await page.locator('#q-res li[role=option]').count() >= 1, `${tag}: search "${q}" found nothing`);
+    check(re.test(await page.locator('#q-res li').first().innerText()), `${tag}: first hit for "${q}" is ${await page.locator('#q-res li').first().innerText()}`);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
+    check(re.test(await page.locator('#detail').innerText()) && await agriSel(page) !== null, `${tag}: Enter on "${q}" did not select it`);
+    check(await page.locator('#q-res').isHidden(), `${tag}: search results did not close`);
+  }
+  await page.fill('#q', 'zzqx');
+  check(/No match/.test(await page.locator('#q-res').innerText()), `${tag}: no "No match" message`);
+  await page.keyboard.press('Escape');
+  check(await page.locator('#q-res').isHidden() && (await page.inputValue('#q')) === '', `${tag}: Escape did not close search`);
+  // keyboard: Tab from the tab strip reaches list rows; Enter selects, Space deselects
+  await page.click('#tabs .tab[data-mode="legs"]');
+  await page.locator('#tabs .tab.on').focus();
+  let onRow = false;
+  for (let i = 0; i < 6 && !onRow; i++) { await page.keyboard.press('Tab'); onRow = await page.evaluate(() => document.activeElement.classList.contains('row')); }
+  check(onRow, `${tag}: Tab from the tab strip did not reach a list row`);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  check(await page.locator('#list .row.on').count() === 1, `${tag}: Enter on a focused row did not select it`);
+  await page.keyboard.press(' '); await page.waitForTimeout(200);
+  check(await page.locator('#list .row.on').count() === 0, `${tag}: Space did not deselect`);
+
+  // every chart has a working "Show as table"
+  const chartIds = await page.locator('.chart').evaluateAll((els) => els.map((e) => e.id));
+  check(chartIds.length >= 20, `${tag}: expected at least 20 charts, found ${chartIds.length}`);
+  await page.locator('#origin-view button[data-v="tariff"]').click(); await page.waitForTimeout(300); // the tariff chart is only built in its view
+  // a chart is covered by a filled table view in its card (the importers chart shares the exporters' table view), or is itself a table
+  const missing = await page.evaluate((ids) => ids.filter((id) => {
+    const el = document.getElementById(id);
+    if (el.querySelector('table')) return false;
+    return ![...el.closest('.card').querySelectorAll('details.tview')].some((d) => d.querySelectorAll('tbody tr').length >= 1);
+  }), chartIds);
+  check(!missing.length, `${tag}: charts without a filled table view: ${missing.join(', ')}`);
+  const first = page.locator('#who details.tview').first();
+  await first.locator('summary').click();
+  check(await first.evaluate((d) => d.open) && await first.locator('table.tv tbody tr').first().isVisible(), `${tag}: clicking "Show as table" did not show the table`);
+
+  // phone pass: tables and the tariff chart
+  await page.locator('#card-afford details.tview summary').click();
+  const fits = await page.evaluate(() => {
+    const out = {};
+    for (const [k, sel] of [['afford', '#card-afford .tv-wrap'], ['tariff', '#origin .tbl-wrap:has(#tariff-table)']]) { const el = document.querySelector(sel); out[k] = el ? el.scrollWidth - el.clientWidth : 'missing'; }
+    out.page = document.documentElement.scrollWidth - window.innerWidth;
+    return out;
+  });
+  if (vp[0] === 'phone') {
+    check(fits.afford <= 1, `${tag}: affordability table scrolls horizontally (${fits.afford}px)`);
+    check(fits.tariff <= 1, `${tag}: tariff table scrolls horizontally (${fits.tariff}px)`);
+    const minW = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#tariff-table td')].map((td) => td.getBoundingClientRect().width)));
+    check(minW >= 40, `${tag}: a tariff table cell is only ${Math.round(minW)}px wide`);
+    const voyBroken = await page.evaluate(() => [...document.querySelectorAll('#voy-out table.voy th, #voy-out table.voy td:nth-child(n+2):nth-child(-n+6)')].filter((c) => { const r = document.createRange(); r.selectNodeContents(c); const lh = parseFloat(getComputedStyle(c).lineHeight) || parseFloat(getComputedStyle(c).fontSize) * 1.3; return r.getBoundingClientRect().height > lh * 1.6 || (c.tagName === 'TD' && c.getBoundingClientRect().width < 40); }).map((c) => c.textContent.trim().slice(0, 20)));
+    check(!voyBroken.length, `${tag}: voyage table cells wrap or are squeezed: ${voyBroken.join(' | ')}`);
+  }
+  check(fits.page <= 1, `${tag}: page scrolls horizontally`);
+  const ov = await labelOverlaps(page, '#bars-origin-tariff svg text');
+  check(!ov.length, `${tag}: tariff chart labels overlap: ${ov.join('; ')}`);
+  await page.locator('#origin').scrollIntoViewIfNeeded();
+  await page.locator('#origin').screenshot({ path: `${SHOTS}/${tag}-origin-tariff.png` });
+  const note = await page.locator('#cap-origin-tariff').innerText();
+  check(!/ratePct|additionalPct/.test(note), `${tag}: tariff caption shows field names`);
+
+  // print: controls hidden, #print-meta shown and stamped
+  await page.emulateMedia({ media: 'print' });
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  for (const sel of ['.topnav', '.toolbar', '#tabs', '#list', '.search']) check(!(await page.locator(sel).first().isVisible()), `${tag}: ${sel} still visible in print`);
+  check(await page.locator('#print-meta').isVisible() && /Briefing printed \d{4}-\d\d-\d\d/.test(await page.locator('#print-meta').innerText()), `${tag}: #print-meta not shown in print`);
+  await page.emulateMedia({ media: 'screen' });
+  for (const e of errors) failures.push(`${tag} ux: ${e}`);
+  await ctx.close();
+}
+
 async function testLngUx(vp) {
   const lng = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/lng.json'), 'utf8'));
   // deep links: every kind of selection, the scenario and the voyage
@@ -640,10 +1395,15 @@ async function testIndex(vp) {
 }
 
 try {
+  // SMOKE_ONLY=agri-ux limits a run to the agri UX test while iterating
+  const only = process.env.SMOKE_ONLY;
   for (const vp of VIEWPORTS) {
+    if (only === 'agri-ux') { await testAgriUx(vp); continue; }
+    if (only === 'agri-docs') { await testAgriDocs(vp); continue; }
     console.log(`index.html @ ${vp[1]}×${vp[2]}`); await testIndex(vp);
     console.log(`lng.html @ ${vp[1]}×${vp[2]}`); await testLng(vp);
-    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp);
+    console.log(`agri.html @ ${vp[1]}×${vp[2]}`); await testAgri(vp);
+    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp); await testAgriUx(vp); await testAgriDocs(vp);
   }
 } catch (e) {
   failures.push(`test crashed: ${e.stack || e}`);
