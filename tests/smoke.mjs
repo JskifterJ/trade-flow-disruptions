@@ -896,11 +896,21 @@ async function testAgriUx(vp) {
     await ctx.close();
   }
   {
-    const { page, ctx, errors, tag } = await openPage('agri.html', vp, '#layer=nope&leg=x-unknown&event=999');
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, '#layer=nope&leg=x-unknown&event=999&commodity=constructor');
     await agriReady(page); await page.waitForTimeout(1500);
     check(await agriSel(page) === null && await page.evaluate(() => state.layer) === 'none', `${tag}: unknown link values should select nothing`);
     check((await hashOf(page)) === '', `${tag}: unknown values should be dropped (hash is ${await hashOf(page)})`);
     for (const e of errors) failures.push(`${tag} bad link: ${e}`);
+    await ctx.close();
+  }
+  {
+    // prototype keys are not ids: every hash-derived value must be an own key
+    const { page, ctx, errors, tag } = await openPage('agri.html', vp, '#commodity=__proto__&layer=constructor&leg=__proto__&hub=constructor&choke=toString&region=__proto__&port=constructor&event=__proto__&scenario=__proto__&from=constructor&to=__proto__&open=constructor,__proto__');
+    await agriReady(page); await page.waitForTimeout(1500);
+    check(await agriSel(page) === null && await page.evaluate(() => state.layer === 'none' && state.commodity === 'all'), `${tag}: prototype-key link values should select nothing`);
+    const h = await hashOf(page);
+    check(!/constructor|__proto__|toString/.test(h), `${tag}: prototype keys should be dropped from the hash (hash is ${h})`);
+    for (const e of errors) failures.push(`${tag} prototype-key link: ${e}`);
     await ctx.close();
   }
 
@@ -958,6 +968,8 @@ async function testAgriUx(vp) {
     check(fits.tariff <= 1, `${tag}: tariff table scrolls horizontally (${fits.tariff}px)`);
     const minW = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#tariff-table td')].map((td) => td.getBoundingClientRect().width)));
     check(minW >= 40, `${tag}: a tariff table cell is only ${Math.round(minW)}px wide`);
+    const voyBroken = await page.evaluate(() => [...document.querySelectorAll('#voy-out table.voy th, #voy-out table.voy td:nth-child(n+2):nth-child(-n+6)')].filter((c) => { const r = document.createRange(); r.selectNodeContents(c); const lh = parseFloat(getComputedStyle(c).lineHeight) || parseFloat(getComputedStyle(c).fontSize) * 1.3; return r.getBoundingClientRect().height > lh * 1.6 || (c.tagName === 'TD' && c.getBoundingClientRect().width < 40); }).map((c) => c.textContent.trim().slice(0, 20)));
+    check(!voyBroken.length, `${tag}: voyage table cells wrap or are squeezed: ${voyBroken.join(' | ')}`);
   }
   check(fits.page <= 1, `${tag}: page scrolls horizontally`);
   const ov = await labelOverlaps(page, '#bars-origin-tariff svg text');

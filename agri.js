@@ -910,7 +910,7 @@ function renderLayerLegend() {
 }
 
 function setLayer(id) {
-  if (!LAYER_NAME[id] || (id !== 'none' && !EO.px[id])) id = 'none';
+  if (!Object.hasOwn(LAYER_NAME, id) || (id !== 'none' && !Object.hasOwn(EO.px, id))) id = 'none';
   state.layer = id;
   const on = id !== 'none';
   d3.selectAll('#layers input').property('checked', function () { return this.value === id; });
@@ -1357,7 +1357,7 @@ function applyHash() {
   if (sc !== state.scenario) setScenario(sc);
   let target = null;
   Object.entries(SEL_KEYS).forEach(([k, l]) => { const id = fromLink(k, q.get(k) ?? (l.alias ? q.get(l.alias) : null)); if (id != null) target = { kind: l.kind, id }; });
-  const c = COMMODITY[q.get('commodity')] ? q.get('commodity') : 'all';
+  const c = Object.hasOwn(COMMODITY, q.get('commodity')) ? q.get('commodity') : 'all';
   if (c !== state.commodity) setCommodity(c);
   if (target && !isShown(target.kind, target.id)) setCommodity('all');
   if (target) select(target.kind, target.id, { force: true });
@@ -1623,7 +1623,14 @@ function affordChart() {
   const brk = P.series.urea.break, hormuz = D.events.find((e) => e.date === PRICE_EVENTS[0][0]);
   addMarks(s, x, m, h, [...(brk ? [{ date: parseMonth(brk.month), label: 'urea basis change †', dotted: true, row: 1 }] : []), ...(hormuz ? [{ date: parseDay(hormuz.date), label: PRICE_EVENTS[0][1], row: 0 }] : [])]);
   s.append('line').attr('class', 'median').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(med)).attr('y2', y(med)).attr('stroke', C.soft).attr('stroke-width', 1).attr('stroke-dasharray', '5 4');
-  s.append('text').attr('class', 'mark').attr('x', m.l + 4).attr('y', y(med) - 4).text(`median ${med.toFixed(2)}`);
+  { // put the label where the line is farthest from the median, on the side away from it
+    const lw = 84, ym = y(med), slots = d3.range(m.l + 4, w - m.r - lw, 12).map((x0) => {
+      const near = rows.filter((d) => x(d.date) >= x0 - 4 && x(d.date) <= x0 + lw + 4).map((d) => y(d.r) - ym);
+      return { x0, gap: near.length ? d3.min(near, Math.abs) : 1e3, below: near.length ? d3.mean(near) < 0 : false };
+    });
+    const best = slots.reduce((a, b) => (b.gap > a.gap ? b : a), slots[0] || { x0: m.l + 4, below: false });
+    s.append('text').attr('class', 'mark').attr('x', best.x0).attr('y', best.below ? ym + 12 : ym - 4).style('stroke', 'var(--panel)').style('stroke-width', '3.5px').style('paint-order', 'stroke').attr('stroke-linejoin', 'round').text(`median ${med.toFixed(2)}`);
+  }
   s.append('path').attr('class', 'line line-afford').attr('data-points', rows.length).attr('fill', 'none').attr('stroke', COMMODITY.fert.c).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
     .attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.r))(rows));
   hoverLayer(s, x, m, w, h, rows, (d) => [`<b>${d.r.toFixed(2)}</b> t maize per t urea`, `urea $${fmtUsd(d.urea)} ÷ maize $${d.maize.toFixed(1)}`]);

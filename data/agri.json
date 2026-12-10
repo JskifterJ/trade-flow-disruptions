@@ -3292,7 +3292,7 @@
         "ratePct": 3,
         "additionalPct": 0,
         "inferred": true,
-        "source": "3% MFN base rate on soybeans (HS 1201.90, other soya beans not for seed): htshub.com China tariff database lists MFN 3%, https://www.htshub.com/cn-hs/detail/1201909000 (third-party aggregator, not the official schedule). Consistent with 13% total minus the retained 10% for US soybeans (Free Malaysia Today / Reuters, 5 Nov 2025, https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly: \"Imports of US soybeans will still face a 13% tariff\"). The additional tariffs apply to US-origin goods only, so Brazil is shown at the base rate (our inference: no page found states Brazil's rate outright). Series start, not a change date."
+        "source": "3% MFN base rate on soybeans (code 12019090, other soya beans not for seed, under HS heading 1201.90): htshub.com China tariff database page dated 2026-01-18 lists MFN 3%, https://www.htshub.com/cn-hs/detail/1201909000 (third-party aggregator, not the official schedule). Consistent with 13% total minus the retained 10% for US soybeans (Free Malaysia Today / Reuters, 5 Nov 2025, https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly: \"Imports of US soybeans will still face a 13% tariff\"). The additional tariffs apply to US-origin goods only, so Brazil is shown at the base rate (our inference: no page found states Brazil's rate outright). Series start, not a change date."
       }
     ]
   }
