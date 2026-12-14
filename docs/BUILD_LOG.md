@@ -18,6 +18,8 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **FLAGs (Task 2):** none.
 - **Task 3 (chain and drivers, BRL per USD), branch `agri-next`:** `scripts/agri/fx.mjs` reads FRED `DEXBZUS` (Federal Reserve H.10 daily noon buying rates; CSV header `observation_date,DEXBZUS`, holidays blank) and writes `data/agri/fx.json`: monthly mean to 4 dp from 2015-01 (144 months to 2026-12, `asOf` = last published day, 2026-12-04). Blank or `.` days are skipped and a month with no valid day is omitted. A changed header or non-numeric value throws (FLAG). `validateFx` and unit tests on a saved extract. Licence: public domain (Board of Governors of the Federal Reserve System, H.10, via FRED).
 - **FLAGs (Task 3):** none.
+- **Task 4 (chain and drivers, chain logic), branch `agri-next`:** `agri-chain.js` (classic script, `globalThis.AgriChain`, no DOM) with `commonQuarters`, `stepCosts` (null for a quarter the route lacks), `quarterEnd`, `tariffAt` (sorts a copy, null before the first entry), `withTariff` (2 dp) and `oceanDelta` (`none` / `noroute` / `extra`); loaded in `agri.html` before `agri.js`, nothing renders it yet. Tests in `scripts/agri/chain.test.mjs`.
+- **FLAGs (Task 4):** none.
 
 ## 2026-12-09 · agri page
 - **Task 1 (page scaffold, globe, nav and rename), branch `agri-page`:**
