@@ -3476,7 +3476,7 @@
         "x": 560,
         "y": 360,
         "text": "The export price of the crop: World Bank monthly averages for US soybeans, US maize and US wheat.",
-        "how": "Price sits where every other driver meets: it settles where buyers and sellers clear the stocks on hand, and in turn steers what farmers plant next season and how much fertiliser they buy.",
+        "how": "Price settles where buyers and sellers clear the stocks on hand. Crop health, drought, planted area, fertiliser and demand reach it through stocks; the real acts on it directly. In turn it steers what farmers plant next season and how much fertiliser they buy. Freight, rivers, chokepoints and tariffs act on the delivered cost at the buyer’s port and on which origin sells, not on this export price.",
         "reading": "price",
         "link": "#prices"
       },
@@ -3546,8 +3546,8 @@
         "label": "Demand: China feed, biofuels",
         "x": 880,
         "y": 270,
-        "text": "Use of the crop: animal feed (China is the largest buyer of soybeans), food, crushing and industrial use, including biofuels.",
-        "how": "More use draws stocks down for the same production. China’s use is shown because its imports are the largest single source of demand in world soy trade.",
+        "text": "Use of the crop: animal feed (China is the largest buyer of soybeans; USDA PSD, see Who exports, who imports), food, crushing and industrial use, including biofuels.",
+        "how": "More use draws stocks down for the same production. China’s use is shown because its imports are the largest single source of demand in world soy trade (USDA PSD; see Who exports, who imports).",
         "reading": "chinaUse",
         "link": "#who"
       },
@@ -3567,14 +3567,14 @@
         "label": "Fertiliser price",
         "x": 300,
         "y": 150,
-        "text": "The price of fertiliser, shown by urea, the most traded nitrogen fertiliser (World Bank monthly average). The prices section also sets it against the maize price (affordability).",
+        "text": "The price of fertiliser, shown by urea, a widely traded nitrogen fertiliser (World Bank monthly average). The prices section also sets it against the maize price (affordability).",
         "how": "Dearer fertiliser leads farmers to apply less, which can cost yield, mainly in maize and wheat (soybeans fix their own nitrogen). Fertiliser demand in turn follows crop prices, so the two feed each other.",
         "reading": "urea",
         "link": "#prices"
       },
       {
         "id": "energy",
-        "label": "Energy",
+        "label": "Energy prices",
         "x": 110,
         "y": 50,
         "text": "Crude oil and natural gas prices.",
@@ -3594,10 +3594,10 @@
       },
       {
         "id": "chokepoints",
-        "label": "Chokepoints",
+        "label": "Chokepoint transits",
         "x": 110,
         "y": 580,
-        "text": "Narrow sea passages grain ships use: the Panama Canal, the Red Sea and the Turkish Straits among them.",
+        "text": "Dry-bulk ship transits through the narrow sea passages grain ships use: the Panama Canal, the Red Sea and the Turkish Straits among them.",
         "how": "When a passage is restricted, ships take longer routes or wait, which takes ships out of service and raises freight.",
         "reading": "chokepoints",
         "link": "#traffic"
@@ -3607,7 +3607,7 @@
         "label": "River levels",
         "x": 110,
         "y": 470,
-        "text": "Water on the Mississippi, which carries most US export soybeans and maize to the Gulf by barge.",
+        "text": "Water on the Mississippi, which carries much of the US export crop of soybeans and maize to the Gulf by barge.",
         "how": "Low water means lighter barge loads and restrictions, so barge freight costs more; high water can stop traffic.",
         "reading": "rivers",
         "link": "#rivers"
@@ -3629,7 +3629,7 @@
         "x": 640,
         "y": 590,
         "text": "Buyers moving purchases from one exporter to another, US or Brazil soybeans for China above all.",
-        "how": "When one origin gets dearer delivered, buyers turn to the other; less cargo from the dearer origin then eases its freight, which pulls the gap back in.",
+        "how": "When one origin gets dearer delivered, buyers turn to the other; less cargo from the dearer origin then eases its barge and Gulf freight, which pulls the gap back in.",
         "reading": null,
         "link": "#origin",
         "readingNote": "Shown in the origin switch section: freight, route and tariff for US and Brazil soybeans to China."
@@ -3640,7 +3640,7 @@
         "x": 840,
         "y": 470,
         "text": "Import tariffs and other trade policy, such as China’s tariffs on US soybeans.",
-        "how": "A tariff raises the delivered cost from one origin only, so it moves trade to other origins more than it moves the world price.",
+        "how": "A tariff raises the delivered cost from one origin only, so it moves trade to other origins; on this map it acts on the delivered cost, not on the export price.",
         "reading": "tariff",
         "link": "#origin",
         "commodities": [
@@ -3652,10 +3652,14 @@
         "label": "BRL per USD",
         "x": 840,
         "y": 360,
-        "text": "The Brazilian real against the US dollar. Brazil is the largest soybean exporter.",
+        "text": "The Brazilian real against the US dollar. Brazil is the largest soybean exporter (USDA PSD; see Who exports, who imports).",
         "how": "More reais per dollar means each dollar of export price is worth more to a Brazilian farmer, who then tends to sell and plant more, which weighs on the dollar price.",
         "reading": "fx",
-        "link": "#origin"
+        "link": "#origin",
+        "commodities": [
+          "soy",
+          "corn"
+        ]
       }
     ],
     "edges": [
@@ -3759,7 +3763,7 @@
         "from": "chokepoints",
         "to": "freight",
         "sign": "-",
-        "text": "Fewer passages open, longer voyages, dearer freight."
+        "text": "Fewer transits (a passage restricted), longer voyages, dearer freight."
       },
       {
         "from": "freight",
@@ -3789,7 +3793,7 @@
         "from": "origin",
         "to": "freight",
         "sign": "-",
-        "text": "Less cargo from the dearer origin eases its freight."
+        "text": "Less cargo from the dearer origin eases its barge and Gulf freight."
       }
     ],
     "loops": [
@@ -3842,7 +3846,7 @@
           "chokepoints",
           "tariffs"
         ],
-        "text": "Dear freight or a tariff raises the delivered cost from one origin; buyers switch to the other, and less cargo from the dearer origin eases its freight. Low rivers and restricted chokepoints push into this loop through freight."
+        "text": "Dear freight or a tariff raises the delivered cost from one origin; buyers switch to the other, and less cargo from the dearer origin eases its barge and Gulf freight. Low rivers and restricted chokepoints push into this loop through freight."
       }
     ]
   }

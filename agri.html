@@ -246,7 +246,9 @@
   .drv-loop-text { font-size: 12.3px; line-height: 1.5; color: var(--ink-soft); min-height: 1.5em; margin: 4px 0 8px; max-width: 110ch; }
   .drv-loop-text b { color: var(--ink); }
   .drv-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-  @media (max-width: 1100px) { .drv-wrap { grid-template-columns: minmax(0, 1fr); } }
+  /* labels are 14 viewBox units on a 1000-wide diagram: they stay ≥ 11 px only while the diagram is ≥ ~786 px wide,
+     so the detail panel moves below it up to 1240 px and the cards replace it up to 860 px (drvPhone in agri.js) */
+  @media (max-width: 1240px) { .drv-wrap { grid-template-columns: minmax(0, 1fr); } }
   .drv-fig { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 10px 8px; min-width: 0; }
   #drv-svg { display: block; width: 100%; height: auto; }
   #drv-svg g.node { cursor: pointer; }
@@ -295,7 +297,7 @@
   #drv-cards .card .drv-info { padding: 0 12px 10px; }
   #drv-cards .card .drv-info .reading { margin-top: 6px; }
   #drv-cards .card:not(.open) .more { display: none; }
-  @media (max-width: 600px) {
+  @media (max-width: 860px) {
     .drv-wrap, #drv-loops, #drv-loops-lab, .drv-loop-text { display: none; }
     #drv-cards { display: block; }
     #drv-note-phone { display: block; }
@@ -606,7 +608,7 @@
     <li>Chokepoint traffic: <b>IMF PortWatch</b> (International Monetary Fund and Oxford University), non-commercial use with attribution; weekly means are computed here from the daily series.</li>
     <li>Crop health: NOAA STAR Vegetation Health Index. NOAA labels these products <b>experimental</b>, not official operational products.</li>
     <li>Drought: the <b>U.S. Drought Monitor</b> is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture, the National Oceanic and Atmospheric Administration and NASA. Data courtesy of NDMC, via https://droughtmonitor.unl.edu.</li>
-    <li>Soybean transport costs: <b>USDA AMS Transportation Services Division</b>, quarterly soybean transportation cost breakdowns (datasets g9w7-d2kh and j7xv-dz9h on agtransport.usda.gov), public domain (US government work). Shown exactly as published; the only sum is US landed cost (farm value plus total transportation), labelled as a sum of USDA figures. The "incl. tariff" figure is an estimate: that landed cost times China's tariff rate on the page's own tariff series.</li>
+    <li>Soybean transport costs: <b>USDA AMS Transportation Services Division</b>, quarterly soybean transportation cost breakdowns (datasets g9w7-d2kh and j7xv-dz9h on agtransport.usda.gov), public domain (US government work). Shown exactly as published; the only sum is US landed cost (farm value plus total transportation), labelled as a sum of USDA figures. The "incl. tariff" figure is an estimate: landed cost × (1 + China's tariff rate), with the rate from the page's own tariff series; Brazil routes use the inferred 3% base rate.</li>
     <li>Exchange rate: Brazilian real per US dollar, series <b>DEXBZUS</b> (Board of Governors of the Federal Reserve System, H.10, via FRED), public domain. The page shows the monthly mean of the daily noon buying rates.</li>
     <li>Energy and balance sheets in the drivers map: Brent crude and natural gas from the World Bank Pink Sheet (CC BY 4.0; the Europe gas series is the Netherlands TTF from April 2015 and an import border price before that, so it breaks there); production, ending stocks, area and consumption from USDA FAS PSD (CC BY 4.0). The readings are shown as published, with no score and no price call.</li>
     <li>Anomaly maps: Copernicus Emergency Management Service, Global Drought Observatory (JRC), CC BY 4.0.</li>

@@ -81,8 +81,34 @@ test('fx reading never presents a partial month as a full month', () => {
   const r = reading('fx', { ...DATA, fx }, 'soy', MANIFEST);
   assert.equal(r.date, '2026-11');
   assert.match(r.value, /5\.67/);
-  const full = { ...fx, latestDay: '2026-12-31' };
+  const full = { ...fx, latestDay: '2026-12-31', fetchedAt: '2027-01-02T07:00:00.000Z' };
   assert.equal(reading('fx', { ...DATA, fx: full }, 'soy', MANIFEST).date, '2026-12');
+});
+test('fx reading › a complete month whose last rate is before month end (weekend) is shown as complete', () => {
+  // Jan 2027 ends on a Sunday: the last noon rate is Fri 29 Jan, fetched 1 Feb, so January is over
+  const fx = { ...DATA.fx, latestDay: '2027-01-29', fetchedAt: '2027-02-01T07:00:00.000Z', series: { brlPerUsd: { ...DATA.fx.series.brlPerUsd, points: [['2026-12', 5.6], ['2027-01', 5.5]] } } };
+  const r = reading('fx', { ...DATA, fx }, 'soy', MANIFEST);
+  assert.equal(r.date, '2027-01');
+  assert.ok(!/partial/.test(r.context), r.context);
+});
+
+test('multi-part readings date a part whose latest point is older than the newest', () => {
+  const usdm = structuredClone(DATA.usdm);
+  const ks = usdm.states['19'].weeks;
+  ks.push(['2099-01-06', 1.0]);
+  const r = reading('usdm', { ...DATA, usdm }, 'soy', MANIFEST);
+  assert.equal(r.date, '2099-01-06');
+  assert.match(r.value, /^Iowa 1\.0% · Illinois [\d.]+% \(week of /);
+  const chokepoints = structuredClone(DATA.chokepoints);
+  chokepoints.chokepoints.panama.weekly.push(['2099-01-05', 10]);
+  const k = reading('chokepoints', { ...DATA, chokepoints }, 'soy', MANIFEST);
+  assert.match(k.value, /^[^·]+ 10\.0 · [^·]+\(week starting /);
+  const vhi = structuredClone(DATA.vhi);
+  vhi.regions['mato-grosso'].weeks.push(['2099-W02', 50]);
+  const v = reading('vhi', { ...DATA, vhi }, 'soy', MANIFEST);
+  assert.match(v.value, /· [^·]+\(week of [^)]+\)$/);
+  // all parts on the same date: no per-part date
+  assert.ok(!/week/.test(reading('usdm', DATA, 'soy', MANIFEST).value));
 });
 
 test('readings carry no direction words', () => {

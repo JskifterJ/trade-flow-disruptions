@@ -63,8 +63,9 @@ USDA AMS publishes quarterly cost breakdowns for soybeans delivered to Shanghai:
 to the port, and ocean freight [USDA AMS Transportation Services Division, agtransport.usda.gov datasets
 g9w7-d2kh and j7xv-dz9h; public domain]. The page shows each figure as published for four routes. US landed
 cost is the sum of the farm value and the total transportation figure (computed here); a step a route does not
-use reads "not used on this route". The figure "incl. tariff" is an estimate (≈): the landed cost times China's
-tariff rate on US soy, shown only for quarters after the page's tariff series starts on 10 Mar 2025.
+use reads "not used on this route". The figure "incl. tariff" is an estimate (≈): landed cost × (1 + China's
+tariff rate), on US routes with the rate on US soy and on Brazil routes with the inferred 3% base rate, shown
+only for quarters after the page's tariff series starts on 10 Mar 2025.
 → [Mato Grosso to Santos by rail](../agri.html#route=br-mt-santos-rail) · [Mato Grosso to Santarem](../agri.html#route=br-mt-santarem)
 
 ## 6. What moves prices
@@ -72,8 +73,9 @@ tariff rate on US soy, shown only for quarters after the page's tariff series st
 A soy, corn or wheat price settles where many forces meet: weather and crop health, yields and planted area,
 stocks, China's feed demand and biofuels, fertiliser and energy costs, freight and chokepoints, tariffs and the
 Brazilian real. Some chains close into feedback loops. High prices call for more planting, which raises supply
-and pulls prices back (balancing). Dearer energy raises fertiliser prices and so costs, which feed back into
-price (reinforcing). The page maps these with + (same direction) and − (opposite direction) arrows and shows
+and pulls prices back (balancing). A dearer fertiliser price means less is applied and yields can suffer, which
+tightens stocks and lifts crop prices, and dearer crops raise demand for fertiliser and so its price
+(reinforcing); energy is an outside input to that loop, through the cost of making nitrogen fertiliser. The page maps these with + (same direction) and − (opposite direction) arrows and shows
 each driver's latest reading from its data (energy: World Bank Pink Sheet; exchange rate: FRED DEXBZUS; stocks
 and production: USDA PSD). It teaches the structure only: it does not say which way prices will go, and
 there is no score.

@@ -2574,7 +2574,8 @@ const DRV = { manifest: null, fx: null };
 const DRV_CROPS = [{ c: 'soy', label: 'Soybeans' }, { c: 'corn', label: 'Corn' }, { c: 'wheat', label: 'Wheat' }];
 const DRV_SPARK_FROM = '2015-01';
 const drvNode = (id) => D.drivers.nodes.find((n) => n.id === id);
-const drvPhone = () => window.matchMedia('(max-width: 600px)').matches;
+// card view up to 860 px (agri.html): below that the diagram's labels would fall under 11 px
+const drvPhone = () => window.matchMedia('(max-width: 860px)').matches;
 const drvData = () => ({ agri: D, prices: prices.data, psd: who.psd, fx: DRV.fx, freight: freight.data, rivers: rivers.data, vhi: VHI.data, usdm: USDM.data, chokepoints: traffic.data });
 const drvSign = (s) => (s === '+' ? '+' : '−');
 // a node's group on a phone: the first loop whose path or inputs list it (the validator puts every node on one)
@@ -2587,7 +2588,7 @@ function drvReading(n) {
   if (!n.reading) return { state: 'none', note: n.readingNote || 'Not measured on this page.' };
   if (n.commodities && !n.commodities.includes(c)) {
     const crops = n.commodities.map((x) => DRV_CROPS.find((k) => k.c === x)?.label.toLowerCase() ?? x).join(' and ');
-    return { state: 'none', note: `Not measured on this page for ${DRV_CROPS.find((k) => k.c === c).label.toLowerCase()}: the page's series covers ${crops} only.` };
+    return { state: 'none', note: `Not measured on this page for ${DRV_CROPS.find((k) => k.c === c).label.toLowerCase()}: this driver is shown for ${crops} only.` };
   }
   const r = AgriDrivers.reading(n.reading, drvData(), c, DRV.manifest);
   if (r.state === 'none') return { state: 'none', note: 'Not measured on this page: no figure for this reading in the page\'s data files (see Data and method).' };
@@ -2611,15 +2612,16 @@ function drvReadingHtml(n, r) {
 }
 const drvSection = (link) => document.querySelector(`${link} h2`)?.textContent.trim() ?? link.slice(1);
 function drvInfo(el, n, { heading }) {
-  const r = drvReading(n);
+  const r = drvReading(n), spark = ['energy', 'fx'].includes(n.id) && r.state === 'ok';
   const out = D.drivers.edges.filter((e) => e.from === n.id), inn = D.drivers.edges.filter((e) => e.to === n.id);
   const li = (e, id) => `<li><span class="g" aria-label="${e.sign === '+' ? 'plus' : 'minus'}">${drvSign(e.sign)}</span><b>${esc(drvNode(id).label)}</b>: ${esc(e.text)}</li>`;
   el.html(`${heading ? `<h3>${esc(n.label)}</h3>` : ''}${drvReadingHtml(n, r)}<div class="more">` +
-    `${['energy', 'fx'].includes(n.id) && r.state === 'ok' ? '<div class="drv-spark"></div>' : ''}` +
+    `${spark ? '<div class="drv-spark"></div>' : ''}` +
     `<p>${esc(n.text)}</p><h4>How it works on price</h4><p>${esc(n.how)}</p>` +
     `${inn.length ? `<h4>Pushed by</h4><ul class="links">${inn.map((e) => li(e, e.from)).join('')}</ul>` : ''}` +
     `${out.length ? `<h4>Pushes on</h4><ul class="links">${out.map((e) => li(e, e.to)).join('')}</ul>` : ''}` +
-    `<a class="go" href="${esc(n.link)}">See the evidence: ${esc(drvSection(n.link))} ›</a></div>`);
+    // energy and fx: the card's sparkline is the series itself; the linked section only gives context
+    `${spark ? `<a class="go" href="${esc(n.link)}">The sparkline above shows the series; for context see ${esc(drvSection(n.link))} ›</a>` : `<a class="go" href="${esc(n.link)}">See the evidence: ${esc(drvSection(n.link))} ›</a>`}</div>`);
   el.attr('class', 'drv-info');
   if (n.id === 'energy' && r.state === 'ok') drvSpark(el.select('.drv-spark'), prices.data.series.brent, r.date, 'Brent', '$/bbl', 'World Bank Commodity Markets (Pink Sheet), monthly averages', (v) => `$${v.toFixed(1)}`);
   if (n.id === 'fx' && r.state === 'ok') drvSpark(el.select('.drv-spark'), DRV.fx.series.brlPerUsd, r.date, 'BRL per USD', 'monthly mean', 'Board of Governors of the Federal Reserve System, H.10, via FRED (DEXBZUS)', (v) => v.toFixed(2));
@@ -2761,7 +2763,7 @@ function drvUpdate() {
   d3.selectAll('#drv-svg g.sign-g').classed('dim', (d) => !!L && !drvLoopEdge(L, d.e));
   const det = d3.select('#drv-detail');
   if (sel) drvInfo(det, drvNode(sel), { heading: true });
-  else det.attr('class', null).html(`<h3>Select a driver</h3><p class="placeholder">Click a box in the diagram (or tab to it and press Enter) to see what it is, how it works on price, its latest reading with date and source, and where the evidence is on this page.</p><p class="placeholder">Start with <b>Price</b>: everything else on the map reaches it through stocks, delivered cost or the real.</p>`);
+  else det.attr('class', null).html(`<h3>Select a driver</h3><p class="placeholder">Click a box in the diagram (or tab to it and press Enter) to see what it is, how it works on price, its latest reading with date and source, and where the evidence is on this page.</p><p class="placeholder">Start with <b>Price</b>: the crop, input and demand drivers reach it through stocks, and the real acts on it directly. Freight, rivers, chokepoints and tariffs act on the delivered cost at the buyer’s port and on which origin sells.</p>`);
   d3.selectAll('#drv-cards .card').classed('open', (n) => n.id === sel).each(function (n) {
     d3.select(this).select('button.drv-head').attr('aria-expanded', n.id === sel);
     drvInfo(d3.select(this).select(`#drv-card-${n.id}`), n, { heading: false });

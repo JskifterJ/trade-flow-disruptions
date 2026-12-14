@@ -916,8 +916,11 @@ async function testAgriDocs(vp) {
   await readmeShot(b.page, vp[0] === 'desktop' ? 'agri-desktop' : 'agri-phone');
   if (vp[0] === 'desktop') {
     for (const [id, name] of [['chain', 'agri-chain'], ['drivers', 'agri-drivers'], ['crophealth', 'agri-crop-health'], ['voyage', 'agri-voyage'], ['prices', 'agri-prices']]) {
+      // the drivers image shows a reading: the Brazilian real selected, as #driver=fx opens it
+      if (id === 'drivers') await b.page.evaluate(() => selectDriver('fx'));
       await b.page.locator(`#${id}`).scrollIntoViewIfNeeded(); await b.page.waitForTimeout(300);
       await readmeShot(b.page.locator(`#${id}`), name);
+      if (id === 'drivers') await b.page.evaluate(() => selectDriver(null));
     }
   }
   await b.ctx.close();
@@ -1229,6 +1232,30 @@ async function testAgriDrivers(vp) {
     check(await o.page.locator(phone ? '#drv-cards .card' : '#drv-svg g.node').count() === DRV.nodes.length, `${o.tag} fx.json missing: diagram did not render`);
     for (const e of o.errors.filter((e) => !/404/.test(e))) failures.push(`${o.tag} fx.json missing: ${e}`);
     await o.ctx.close();
+  }
+  // common laptop and tablet widths: the diagram's labels stay ≥ 11 px effective, or the cards replace it
+  // (cards up to 860 px, detail panel below the diagram up to 1240 px); 861 and 1241 are the narrowest diagram widths
+  if (!phone) {
+    for (const w of [768, 861, 1180, 1241, 1440]) {
+      const o = await openPage('agri.html', ['desktop', w, 900]);
+      await agriReady(o.page); await o.page.waitForTimeout(600);
+      const r = await o.page.evaluate(() => {
+        const s = document.querySelector('#drv-svg'), sw = s.getBoundingClientRect().width;
+        const k = sw / s.viewBox.baseVal.width;
+        return { svg: sw > 0, cards: getComputedStyle(document.querySelector('#drv-cards')).display !== 'none',
+          small: sw > 0 ? [...s.querySelectorAll('g.node text')].filter((t) => parseFloat(getComputedStyle(t).fontSize) * k < 11).map((t) => t.textContent) : [] };
+      });
+      const tw = `${o.tag} @${w}px drivers`;
+      if (w <= 860) check(!r.svg && r.cards, `${tw}: cards should replace the diagram up to 860 px (svg ${r.svg}, cards ${r.cards})`);
+      else {
+        check(r.svg && !r.cards, `${tw}: the diagram should show above 860 px (svg ${r.svg}, cards ${r.cards})`);
+        check(!r.small.length, `${tw}: node labels under 11 px effective: ${r.small.join(', ')}`);
+      }
+      if (w === 768 || w === 1180) await o.page.locator('#drivers').screenshot({ path: `${SHOTS}/${o.tag}-drivers-${w}.png` });
+      await noOverflow(o.page, tw, 'drivers section');
+      for (const e of o.errors) failures.push(`${tw}: ${e}`);
+      await o.ctx.close();
+    }
   }
 }
 

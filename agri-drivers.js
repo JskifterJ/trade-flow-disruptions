@@ -93,9 +93,11 @@
       const lastWeek = rows.map((r) => last(r.weeks)[0]).sort().pop();
       const m = /^(\d{4})-W(\d{2})$/.exec(lastWeek);
       if (!m) return null;
+      const weekOf = (wk) => fmtDay(isoWeekMonday(Number(wk.slice(0, 4)), Number(wk.slice(6))));
       const parts = rows.map((r) => {
         const [wk, v] = last(r.weeks), n = (r.normal || []).find((x) => x[0] === Number(wk.slice(6)));
-        return `${r.province} ${fix(v, 1)}${n ? ` (normal ${fix(n[1], 1)})` : ''}`;
+        // a region whose latest week is older than the newest is dated on its own, as rivers does per gauge
+        return `${r.province} ${fix(v, 1)}${n ? ` (normal ${fix(n[1], 1)})` : ''}${wk !== lastWeek ? ` (week of ${weekOf(wk)})` : ''}`;
       });
       // the file's `source` is one province's request URL; cite the service, as the crop-health section does
       return out(parts.join(' · '), isoWeekMonday(Number(m[1]), Number(m[2])), { ...V, source: VHI_URL }, 'NOAA STAR, Vegetation Health Index, cropland mean (Kogan et al.)',
@@ -108,7 +110,8 @@
       const rows = fips.map((f) => ({ f, s: U.states[f] })).filter((x) => x.s && last(x.s.weeks));
       if (!rows.length) return null;
       const date = rows.map((x) => last(x.s.weeks)[0]).sort().pop();
-      return out(rows.map((x) => `${USDM_NAMES[x.f] ?? x.s.abbr} ${fix(last(x.s.weeks)[1], 1)}%`).join(' · '), date, U, 'US Drought Monitor (NDMC, USDA, NOAA, NASA)',
+      const dated = (d) => (d !== date ? ` (week of ${fmtDay(d)})` : '');
+      return out(rows.map((x) => `${USDM_NAMES[x.f] ?? x.s.abbr} ${fix(last(x.s.weeks)[1], 1)}%${dated(last(x.s.weeks)[0])}`).join(' · '), date, U, 'US Drought Monitor (NDMC, USDA, NOAA, NASA)',
         `Share of each state's area in drought (D1 moderate or worse), week of ${fmtDay(date)}.`);
     },
     // World ending stocks ÷ world domestic consumption, latest and previous marketing year.
@@ -162,7 +165,8 @@
       const rows = CHOKES.map((id) => K[id]).filter((k) => k && last(k.weekly));
       if (!rows.length) return null;
       const date = rows.map((k) => last(k.weekly)[0]).sort().pop();
-      return out(rows.map((k) => `${k.name} ${fix(last(k.weekly)[1], 1)}`).join(' · '), date, data.chokepoints, 'IMF PortWatch, daily chokepoint transits',
+      const dated = (d) => (d !== date ? ` (week starting ${fmtDay(d)})` : '');
+      return out(rows.map((k) => `${k.name} ${fix(last(k.weekly)[1], 1)}${dated(last(k.weekly)[0])}`).join(' · '), date, data.chokepoints, 'IMF PortWatch, daily chokepoint transits',
         `Dry-bulk transits per day, weekly mean, week starting ${fmtDay(date)}.`);
     },
     // Mississippi at the two gauges the rivers section uses, against the same-day median of earlier years.
@@ -205,12 +209,13 @@
       const X = data?.fx, s = X?.series?.brlPerUsd, pts = s?.points ?? [];
       if (!pts.length) return null;
       const lp = last(pts), day = X.latestDay;
-      const monthEnd = (m) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).toISOString().slice(0, 10);
-      const partial = day && day.slice(0, 7) === lp[0] && day < monthEnd(lp[0]);
+      // partial = the latest month was not over when the file was fetched (a month whose last rate falls on a
+      // weekend or holiday is still complete once the month has ended)
+      const partial = typeof X.fetchedAt === 'string' && X.fetchedAt.slice(0, 7) === lp[0];
       const p = partial ? pts[pts.length - 2] : lp;
       if (!p) return null;
       return out(`${fix(p[1], 2)} BRL per USD (${fmtMonth(p[0])} mean)`, p[0], X, 'Board of Governors of the Federal Reserve System, H.10, via FRED (DEXBZUS)',
-        `Monthly mean of daily noon buying rates.${partial ? ` ${fmtMonth(lp[0])} is a partial month (to ${fmtDay(day)}) and is not shown.` : ''}`);
+        `Monthly mean of daily noon buying rates.${partial ? ` ${fmtMonth(lp[0])} is a partial month${day ? ` (to ${fmtDay(day)})` : ''} and is not shown.` : ''}`);
     },
     // Export price of the crop, latest month (World Bank monthly average).
     price(data, c) {

@@ -63,32 +63,33 @@ A zoomable globe of seaborne soy, corn, wheat and fertiliser: 39 shipping legs b
 
 The sections below the globe, each with its own "as of" date, source and licence under the chart, and a table view behind it:
 
-1. **The chain**: trace a tonne of soybeans from the farm to Shanghai on four routes (US Davenport by barge, Mato Grosso to Santos by truck or by rail, and to Santarem), with a quarter picker. Each step shows USDA AMS's published cost; US landed cost is the sum of two USDA figures, and an "incl. tariff" figure (≈, estimate) applies China's tariff on US soy. The US ocean step links to the voyage calculator. A sourced crop calendar follows.
+1. **The chain**: trace a tonne of soybeans from the farm to Shanghai on four routes (US Davenport by barge, Mato Grosso to Santos by truck or by rail, and to Santarem), with a quarter picker. Each step shows USDA AMS's published cost; US landed cost is the sum of two USDA figures, and an "incl. tariff" figure (≈, estimate) is landed cost × (1 + China's tariff rate): the rate on US soy for the US route, the inferred 3% base rate for the Brazil routes. The US ocean step links to the voyage calculator. A sourced crop calendar follows.
 
    ![Chain section](docs/img/agri-chain.jpg)
 
-   **What moves prices** (next section): a map of 18 drivers (weather, stocks, area, demand, energy, fertiliser, freight, tariffs, the Brazilian real and more) with +/- arrows, three feedback loops, and each driver's latest reading from the page's data. It teaches the structure; it makes no price call and no forecast.
+2. **What moves prices**: a map of 18 drivers (weather, stocks, area, demand, energy, fertiliser, freight, tariffs, the Brazilian real and more) with +/- arrows, three feedback loops, and each driver's latest reading from the page's data. It teaches the structure; it makes no price call and no forecast.
 
-   ![Drivers section](docs/img/agri-drivers.jpg)
-2. **Who exports, who imports**: USDA PSD balance sheets per crop and FAOSTAT fertiliser exporters.
-3. **Prices** (World Bank Pink Sheet, monthly since 2020) and a fertiliser affordability ratio (urea price divided by maize price, back to 2000).
+   ![Drivers section, with the Brazilian real driver selected](docs/img/agri-drivers.jpg)
+
+3. **Who exports, who imports**: USDA PSD balance sheets per crop and FAOSTAT fertiliser exporters.
+4. **Prices** (World Bank Pink Sheet, monthly since 2020) and a fertiliser affordability ratio (urea price divided by maize price, back to 2000).
 
    ![Prices section](docs/img/agri-prices.jpg)
 
-4. **Freight**: USDA US Gulf and Pacific Northwest to Japan rates since 2015 and the latest weekly fixtures.
-5. **Chokepoint traffic** (IMF PortWatch dry-bulk transits against each chokepoint's 2023 average) and the 2022-23 Black Sea Grain Initiative.
-6. **Rivers**: Mississippi and Paraná levels against their historical range.
-7. **Crop health from space**: NOAA's Vegetation Health Index per growing region, the US Drought Monitor, and three satellite layers for the globe (the VHI map and two Copernicus drought anomalies).
+5. **Freight**: USDA US Gulf and Pacific Northwest to Japan rates since 2015 and the latest weekly fixtures.
+6. **Chokepoint traffic** (IMF PortWatch dry-bulk transits against each chokepoint's 2023 average) and the 2022-23 Black Sea Grain Initiative.
+7. **Rivers**: Mississippi and Paraná levels against their historical range.
+8. **Crop health from space**: NOAA's Vegetation Health Index per growing region, the US Drought Monitor, and three satellite layers for the globe (the VHI map and two Copernicus drought anomalies).
 
    ![Crop health section](docs/img/agri-crop-health.jpg)
 
-8. **Ships waiting at anchor**, counted from Sentinel-1 radar at five grain ports, with the method's limits stated next to the chart.
-9. **Voyage calculator**: any export hub to any import hub over the map's sea lanes, with the Panama, Suez/Red Sea, Bosporus and Hormuz passages switchable, distance, days, freight and the Panama toll.
+9. **Ships waiting at anchor**, counted from Sentinel-1 radar at five grain ports, with the method's limits stated next to the chart.
+10. **Voyage calculator**: any export hub to any import hub over the map's sea lanes, with the Panama, Suez/Red Sea, Bosporus and Hormuz passages switchable, distance, days, freight and the Panama toll.
 
    ![Voyage calculator](docs/img/agri-voyage.jpg)
 
-10. **Origin switch**: what separates US from Brazilian soy on the way to China (freight, the Panama toll or extra Cape days, and China's tariff on US soy). FOB prices are not compared: no open, licensed Brazil FOB price exists.
-11. The 2026 timeline, glossary, unit conversions, and the **Data and method** section, which lists every source with its licence and last-fetch status.
+11. **Origin switch**: what separates US from Brazilian soy on the way to China (freight, the Panama toll or extra Cape days, and China's tariff on US soy). FOB prices are not compared: no open, licensed Brazil FOB price exists.
+12. The 2026 timeline, glossary, unit conversions, and the **Data and method** section, which lists every source with its licence and last-fetch status.
 
 Hand-curated data is in `data/agri.json`; the fetched files are in `data/agri/`. Estimates are marked ≈.
 
@@ -143,8 +144,8 @@ Every file under `data/agri/` is written by a fetcher in `scripts/agri/` (or `sc
 | FAOSTAT Detailed Trade Matrix; Fertilizers by Product | other bilateral flows (2024); fertiliser trade | CC BY 4.0 |
 | USGS Mineral Commodity Summaries 2026; FAO Information Note, 15 Mar 2026 | fertiliser shares | public domain; CC BY 4.0 |
 | World Bank Commodity Markets (Pink Sheet) | monthly prices, Brent crude and natural gas (the Europe series breaks in Apr 2015) | CC BY 4.0 |
-| USDA AMS soybean transportation costs (agtransport.usda.gov, datasets g9w7-d2kh and j7xv-dz9h) | the chain's cost per step, quarterly | US public domain |
-| FRED DEXBZUS (Federal Reserve H.10) | Brazilian real per US dollar | public domain |
+| USDA AMS soybean transportation costs (agtransport.usda.gov, datasets g9w7-d2kh and j7xv-dz9h) | the chain's cost per step, quarterly | Public domain (US government work, USDA AMS Transportation Services Division) |
+| FRED DEXBZUS (Federal Reserve H.10) | Brazilian real per US dollar | Public domain (Board of Governors of the Federal Reserve System, H.10, via FRED) |
 | USDA AMS Grain Transportation Report (agtransport.usda.gov) | ocean freight rates and fixtures | US public domain; the rates are third-party data (O'Neil Commodity Consulting / World Perspectives, Maritime Research) republished by USDA |
 | IMF PortWatch | chokepoint transits | non-commercial use with attribution "IMF PortWatch" |
 | Black Sea Grain Initiative vessel movements (JCC, via HDX) | 2022-23 shipments | CC BY |
