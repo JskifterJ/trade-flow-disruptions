@@ -1,5 +1,5 @@
-// World Bank Commodity Markets "Pink Sheet", monthly prices → data/agri/prices.json: grains, oilseeds and
-// fertiliser in nominal US$/mt since 2000-01. Source: CMO-Historical-Data-Monthly.xlsx (sheet "Monthly Prices"),
+// World Bank Commodity Markets "Pink Sheet", monthly prices → data/agri/prices.json: grains, oilseeds,
+// fertiliser (nominal US$/mt) and energy (Brent $/bbl, natural gas $/mmbtu) since 2000-01. Source: CMO-Historical-Data-Monthly.xlsx (sheet "Monthly Prices"),
 // whose URL changes every month, so it is scraped from the commodity-markets page. CC BY 4.0 (World Bank).
 // The xlsx is read with lib.mjs (zip + XML), no dependency. Quoted vendor prices (Bloomberg, S&P Global, Green
 // Markets, USDA) are not republished: only the Bank's own monthly averages.
@@ -26,6 +26,10 @@ export const SERIES = {
   dap: { header: 'DAP', label: 'DAP', spec: 'spot FOB US Gulf', group: 'fertiliser' },
   kcl: { header: 'Potassium chloride', label: 'Potassium chloride (potash)', spec: 'granular, CFR Brazil (from Jan 2020)', group: 'fertiliser',
     break: { month: '2020-01', text: 'From Jan 2020 the potassium chloride price is CFR Brazil (granular); before that it was FOB Vancouver.' } },
+  // Energy: the sheet's own units, kept per series (the chain page shows them as inputs to fertiliser and freight cost).
+  brent: { header: 'Crude oil, Brent', label: 'Crude oil, Brent', spec: 'dated Brent', group: 'energy', unit: '$/bbl' },
+  ng_europe: { header: 'Natural gas, Europe', label: 'Natural gas, Europe', spec: 'Europe (TTF), monthly average', group: 'energy', unit: '$/mmbtu' },
+  ng_us: { header: 'Natural gas, US', label: 'Natural gas, US', spec: 'US (Henry Hub), monthly average', group: 'energy', unit: '$/mmbtu' },
 };
 
 // First monthly xlsx link on the commodity-markets page. The link changes every month (hash and slug).
@@ -40,7 +44,8 @@ const norm = (h) => String(h ?? '').replace(/[\s*]+$/, '').trim();
 
 // rows: the "Monthly Prices" sheet as arrays. wanted: {id: columnHeader | {header, label?, group?, spec?, break?}}.
 // → {updated?, latest, series: {id: {…meta, unit, points: [["YYYY-MM", value], …]}}}
-// Throws if a header is missing or a unit is not US$/mt (a changed sheet is a FLAG). ".." / "…" / blank = skipped.
+// A series' unit defaults to US$/mt; `unit: '$/bbl'` (energy) expects that unit in the sheet's unit row. Throws if a
+// header is missing or a unit differs from the expected one (a changed sheet is a FLAG). ".." / "…" / blank = skipped.
 export function parsePinkSheet(rows, wanted, { from = '0000-00' } = {}) {
   const spec = Object.fromEntries(Object.entries(wanted).map(([id, w]) => [id, typeof w === 'string' ? { header: w } : w]));
   const headRow = rows.findIndex((r) => Object.values(spec).every((s) => r.some((c) => norm(c) === s.header)));
@@ -51,10 +56,11 @@ export function parsePinkSheet(rows, wanted, { from = '0000-00' } = {}) {
   const col = Object.fromEntries(Object.entries(spec).map(([id, s]) => [id, rows[headRow].findIndex((c) => norm(c) === s.header)]));
   const units = rows[headRow + 1] ?? [];
   for (const [id, s] of Object.entries(spec)) {
-    if (!/^\(\s*\$\s*\/\s*mt\s*\)$/.test(String(units[col[id]] ?? ''))) throw new Error(`${s.header}: unit "${units[col[id]]}", expected ($/mt)`);
+    const want = s.unit ?? '$/mt';
+    if (String(units[col[id]] ?? '').replace(/\s+/g, '') !== `(${want})`) throw new Error(`${s.header}: unit "${units[col[id]]}", expected (${want})`);
   }
   const out = {};
-  for (const [id, { header, break: brk, ...meta }] of Object.entries(spec)) out[id] = { ...meta, unit: 'US$/mt', ...(brk ? { break: brk } : {}), points: [] };
+  for (const [id, { header, break: brk, unit, ...meta }] of Object.entries(spec)) out[id] = { ...meta, unit: unit ?? 'US$/mt', ...(brk ? { break: brk } : {}), points: [] };
   let latest = null;
   for (const r of rows.slice(headRow + 2)) {
     const d = /^(\d{4})M(\d{2})$/.exec(String(r[0] ?? ''));
@@ -86,7 +92,7 @@ export function run() {
     licence: LICENCE,
     binary: true,
     out: path.join(DATA, 'prices.json'),
-    minRows: 2000, // 9 series x ~320 months since 2000
+    minRows: 2000, // 12 series x ~320 months since 2000
     count: countPoints,
     asOf: (d) => d.updated,
     parse: (xlsx) => parsePinkSheet(readXlsx(xlsx, SHEET), SERIES, { from: FROM }),

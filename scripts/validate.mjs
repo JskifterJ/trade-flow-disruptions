@@ -769,6 +769,7 @@ export function validatePsd(D) {
   const years = D.years || [];
   check(Array.isArray(years) && years.length >= 1 && years.every((y) => /^\d{4}\/\d{2}$/.test(y)), `${F}: years must look like "2025/26"`);
   const last = years.at(-1);
+  check(D.balanceUnits?.mt === 'million tonnes' && D.balanceUnits?.area === 'million hectares', `${F}: balanceUnits must be {mt: "million tonnes", area: "million hectares"}`);
   for (const crop of ['soy', 'corn', 'wheat']) {
     check(AGRI_COMMODITY.has(crop), `${F}: ${crop} is not a COMMODITY in agri.js`);
     const c = D.crops?.[crop];
@@ -780,6 +781,15 @@ export function validatePsd(D) {
         rankedRows(`${F} crops.${crop}.${side} ${y}`, [...(c[side] || [])].sort((a, b) => (b.mt?.[y] ?? 0) - (a.mt?.[y] ?? 0)), (r) => r.mt?.[y], w?.[y]);
       }
       check((c[side] || []).every((r, i, a) => i === 0 || a[i - 1].mt?.[last] >= r.mt?.[last]), `${F} crops.${crop}.${side}: list must be ordered by ${last}`);
+    }
+    // balance sheet: world plus the listed countries, four attributes, every year, positive numbers (million t / million ha)
+    const bal = c.balance;
+    if (!check(bal && bal.world && bal.China, `${F}: crops.${crop}.balance needs world and China`)) continue;
+    for (const [who, b] of Object.entries(bal)) for (const k of ['production', 'endingStocks', 'areaHarvested', 'domesticConsumption']) {
+      for (const y of years) check(isNum(b?.[k]?.[y]) && b[k][y] >= 0, `${F} crops.${crop}.balance.${who}.${k}: no number for ${y}`);
+    }
+    for (const y of years) for (const k of ['production', 'domesticConsumption']) {
+      check(bal.China[k][y] <= bal.world[k][y], `${F} crops.${crop}.balance.China.${k} ${y}: more than the world total`);
     }
   }
   return { years: years.join(', '), asOf: D.asOf };
@@ -805,13 +815,15 @@ export function validatePinkSheet(D) {
   requireFields(F, D, ['latest', 'series']);
   const isMonth = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m ?? '');
   check(isMonth(D.latest), `${F}: latest must be YYYY-MM`);
-  const GROUPS = ['grains', 'oilseeds', 'fertiliser'];
+  const GROUPS = ['grains', 'oilseeds', 'fertiliser', 'energy'];
+  const UNITS = { energy: ['$/bbl', '$/mmbtu'] }; // every other group is US$/mt
   const ids = Object.keys(D.series || {});
   for (const g of GROUPS) check(ids.some((id) => D.series[id].group === g), `${F}: no series in group ${g}`);
   let newest = '';
   for (const id of ids) {
     const s = D.series[id], w = `${F} series.${id}`;
-    check(GROUPS.includes(s.group) && isStr(s.label) && s.unit === 'US$/mt', `${w}: needs group (${GROUPS.join('/')}), label and unit "US$/mt"`);
+    const units = UNITS[s.group] ?? ['US$/mt'];
+    check(GROUPS.includes(s.group) && isStr(s.label) && units.includes(s.unit), `${w}: needs group (${GROUPS.join('/')}), label and unit ${units.map((u) => `"${u}"`).join(' or ')}`);
     const pts = s.points || [];
     check(pts.length >= 12, `${w}: only ${pts.length} points`);
     check(pts.every((p, i) => isMonth(p[0]) && isNum(p[1]) && p[1] > 0 && (i === 0 || pts[i - 1][0] < p[0])), `${w}: points must be [YYYY-MM, value > 0], strictly ascending by month`);

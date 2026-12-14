@@ -64,3 +64,17 @@ test('findPinkSheetUrl › takes the monthly xlsx link from the commodity-market
 test('findPinkSheetUrl › throws when the page has no such link', () => {
   assert.throws(() => findPinkSheetUrl('<html><a href="/other.xlsx">x</a></html>'), /no Pink Sheet monthly xlsx link/);
 });
+
+test('parsePinkSheet › energy series parsed with their own units', () => {
+  const e = rows.map((r, i) => (i === 4 ? [...r, 'Crude oil, Brent', 'Natural gas, US', 'Natural gas, Europe'] : i === 5 ? [...r, '($/bbl)', '($/mmbtu)', '($/mmbtu)']
+    : /^\d{4}M/.test(r[0]) ? [...r, 80, 3, 12] : r));
+  const r = parsePinkSheet(e, { maize: 'Maize', brent: SERIES.brent, ng_europe: SERIES.ng_europe, ng_us: SERIES.ng_us });
+  assert.equal(r.series.brent.unit, '$/bbl');
+  assert.equal(r.series.ng_us.unit, '$/mmbtu');
+  assert.equal(r.series.ng_europe.unit, '$/mmbtu');
+  assert.equal(r.series.maize.unit, 'US$/mt', 'existing series keep their unit');
+  assert.equal(r.series.brent.group, 'energy');
+  assert.deepEqual(r.series.brent.points[0], ['1999-12', 80]);
+  const bad = e.map((row, i) => (i === 5 ? row.map((c) => (c === '($/bbl)' ? '($/mt)' : c)) : row));
+  assert.throws(() => parsePinkSheet(bad, { brent: SERIES.brent }), /Crude oil, Brent.*unit.*expected \(\$\/bbl\)/);
+});
