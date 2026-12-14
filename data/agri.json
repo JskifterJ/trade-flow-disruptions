@@ -3483,7 +3483,7 @@
       {
         "id": "stocks",
         "label": "Stocks-to-use",
-        "x": 700,
+        "x": 680,
         "y": 190,
         "text": "World ending stocks divided by a year of domestic consumption: how many weeks or months of use are left over when the marketing year ends.",
         "how": "A thin cushion of stocks leaves the market exposed to any supply shock, so prices react more; a thick one absorbs shocks. The relation is curved: the same change in stocks moves price far more when stocks are already tight.",
@@ -3544,8 +3544,8 @@
       {
         "id": "demand",
         "label": "Demand: China feed, biofuels",
-        "x": 890,
-        "y": 190,
+        "x": 880,
+        "y": 270,
         "text": "Use of the crop: animal feed (China is the largest buyer of soybeans), food, crushing and industrial use, including biofuels.",
         "how": "More use draws stocks down for the same production. China’s use is shown because its imports are the largest single source of demand in world soy trade.",
         "reading": "chinaUse",

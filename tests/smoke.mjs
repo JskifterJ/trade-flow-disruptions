@@ -1052,6 +1052,181 @@ async function testAgriChain(vp) {
   }
 }
 
+// Section 2: the price-drivers diagram ("What moves prices"): nodes, signed edges, loops, readings, commodity switch,
+// deep links, phone cards, and the anti-goal checks (no red/green or arrows on readings, no verdict words).
+// SMOKE_ONLY=agri-drivers limits a run to this test.
+async function drvColours(page) {
+  return page.evaluate(() => {
+    const probe = (v) => { const s = document.createElement('span'); s.style.color = v; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
+    const allowed = new Set([probe('var(--ink)'), probe('var(--ink-soft)')]);
+    const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const hue = (c) => { const [r, g, b] = rgb(c); return r >= 150 && r - Math.max(g, b) >= 60 ? 'red' : g >= 100 && g - Math.max(r, b) >= 40 ? 'green' : null; };
+    const shown = (el) => el.getClientRects().length > 0;
+    const notWhite = [...document.querySelectorAll('#drivers .reading, #drivers .reading *')].filter((el) => shown(el) && el.tagName !== 'A' && !allowed.has(getComputedStyle(el).color))
+      .map((el) => `${el.className || el.tagName}: ${getComputedStyle(el).color}`);
+    const hued = [...document.querySelectorAll('#drivers *')].filter((el) => shown(el) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+      .map((el) => [el, hue(el.closest('svg') ? getComputedStyle(el).fill : getComputedStyle(el).color)]).filter(([, h]) => h).map(([el, h]) => `${h}: ${el.textContent.trim().slice(0, 30)}`);
+    return { notWhite: notWhite.slice(0, 5), hued: hued.slice(0, 5), text: document.querySelector('#drivers').innerText };
+  });
+}
+async function testAgriDrivers(vp) {
+  const DRV = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8')).drivers;
+  const VERDICT = /bullish|bearish|↑|↓/i;
+  const phone = vp[0] === 'phone';
+  const { page, ctx, errors, tag: t0 } = await openPage('agri.html', vp);
+  const tag = `${t0}-drivers`;
+  await agriReady(page); await page.waitForTimeout(800);
+  check(await page.evaluate(() => document.querySelector('#chain')?.nextElementSibling?.id) === 'drivers', `${tag}: #drivers should follow #chain`);
+  check(await page.evaluate(() => state.driver === null && state.drvCommodity === 'soy'), `${tag}: default state should be no driver, commodity soy`);
+  const detail = () => page.locator('#drv-detail').innerText();
+  const anti = async (where) => {
+    const c = await drvColours(page);
+    check(!c.notWhite.length, `${tag} ${where}: reading text must use the ink or soft text colour only (${c.notWhite.join('; ')})`);
+    check(!c.hued.length, `${tag} ${where}: red-ish or green-ish text in #drivers (${c.hued.join('; ')})`);
+    check(!VERDICT.test(c.text), `${tag} ${where}: #drivers text has an arrow or a verdict word`);
+  };
+  if (!phone) {
+    check(await page.locator('#drv-svg').isVisible(), `${tag}: diagram should show on a desktop`);
+    check(await page.locator('#drv-svg g.node').count() === DRV.nodes.length, `${tag}: expected ${DRV.nodes.length} nodes, found ${await page.locator('#drv-svg g.node').count()}`);
+    check(await page.locator('#drv-svg path.edge').count() === DRV.edges.length, `${tag}: expected ${DRV.edges.length} edges, found ${await page.locator('#drv-svg path.edge').count()}`);
+    const signs = await page.locator('#drv-svg text.sign').evaluateAll((ts) => ts.map((t) => ({ s: t.textContent.trim(), w: t.getBoundingClientRect().width })));
+    check(signs.length === DRV.edges.length && signs.every((x) => /^[+−]$/.test(x.s) && x.w > 0), `${tag}: every edge needs a visible + or − mark (${signs.length} marks)`);
+    check(signs.map((x) => x.s).join('') === DRV.edges.map((e) => (e.sign === '+' ? '+' : '−')).join(''), `${tag}: edge marks do not match the data's signs`);
+    // labels legible (≥ 11 px effective) and not overlapping
+    const small = await page.evaluate(() => {
+      const s = document.querySelector('#drv-svg'), k = s.getBoundingClientRect().width / s.viewBox.baseVal.width;
+      return [...s.querySelectorAll('g.node text')].filter((t) => parseFloat(getComputedStyle(t).fontSize) * k < 11).map((t) => t.textContent);
+    });
+    check(!small.length, `${tag}: node labels under 11 px: ${small.join(', ')}`);
+    const ov = await labelOverlaps(page, '#drv-svg text');
+    check(ov.length === 0, `${tag}: overlapping diagram labels (${ov.slice(0, 4).join('; ')})`);
+    // every node: a reading with a date, or its note, plus a link to a section that exists
+    for (const n of DRV.nodes) {
+      await page.locator(`#drv-svg g.node[data-id="${n.id}"]`).click(); await page.waitForTimeout(60);
+      check(await page.evaluate(() => state.driver) === n.id, `${tag}: clicking ${n.id} did not select it`);
+      const t = await detail();
+      check(t.includes(n.label), `${tag}: ${n.id} detail lacks its label`);
+      if (n.reading) {
+        const date = await page.locator('#drv-detail .reading .date').innerText().catch(() => '');
+        check(/\d{4}/.test(date), `${tag}: ${n.id} reading lacks a date ("${date}")`);
+        const src = await page.locator('#drv-detail .src').first().innerText().catch(() => '');
+        check(/https?:\/\//.test(src) && /Licence: \S/.test(src), `${tag}: ${n.id} reading lacks a source URL and licence ("${src.slice(0, 80)}")`);
+      } else check(t.includes(n.readingNote), `${tag}: ${n.id} detail lacks its readingNote`);
+      if (n.id === 'biofuel') check(/not measured on this page/i.test(t), `${tag}: biofuel should say "not measured on this page"`);
+      const href = await page.locator('#drv-detail a.go').getAttribute('href').catch(() => null);
+      check(href === n.link && await page.evaluate((h) => !!document.getElementById(h.slice(1)), n.link), `${tag}: ${n.id} detail link is ${href}, expected ${n.link} with a target`);
+      if (n.id === 'energy' || n.id === 'fx') {
+        const pts = Number(await page.locator('#drv-detail svg.spark path').getAttribute('data-points').catch(() => 0));
+        check(pts > 12, `${tag}: ${n.id} card needs a sparkline of its series (${pts} points)`);
+        check(/\d{4}/.test(await page.locator('#drv-detail .spark-cap').innerText().catch(() => '')), `${tag}: ${n.id} sparkline needs a dated caption`);
+      }
+      if (n.id === 'fx') {
+        check((await hashOf(page)) === '#driver=fx', `${tag}: selecting fx should write #driver=fx (hash ${await hashOf(page)})`);
+        await page.locator('#drivers').screenshot({ path: `${SHOTS}/${tag}-fx.png` });
+      }
+    }
+    // edge hover shows its explanation
+    await page.locator('#drv-svg path.edge-hit').first().hover({ force: true }); await page.waitForTimeout(80);
+    check((await page.locator('#tip').innerText()).includes(DRV.edges[0].text), `${tag}: hovering an edge should show its text`);
+    // loops: exactly the path's nodes are on, the rest dimmed
+    for (const L of DRV.loops) {
+      await page.click(`#drv-loops button[data-loop="${L.id}"]`); await page.waitForTimeout(60);
+      const cls = await page.locator('#drv-svg g.node').evaluateAll((gs) => gs.map((g) => ({ id: g.dataset.id, on: g.classList.contains('on'), dim: g.classList.contains('dim') })));
+      const on = cls.filter((c) => c.on).map((c) => c.id).sort();
+      check(JSON.stringify(on) === JSON.stringify([...L.path].sort()), `${tag}: loop ${L.id} lit ${on.join(',')}, expected ${[...L.path].sort().join(',')}`);
+      check(cls.filter((c) => !L.path.includes(c.id)).every((c) => c.dim && !c.on), `${tag}: loop ${L.id}: nodes off the path should be dimmed`);
+      check((await page.locator('#drv-loop-text').innerText()).includes(L.text.slice(0, 40)), `${tag}: loop ${L.id} text not shown`);
+      if (L.id === 'supply-response') await page.locator('#drivers').screenshot({ path: `${SHOTS}/${tag}-loop.png` });
+    }
+    await page.click(`#drv-loops button[data-loop="${DRV.loops.at(-1).id}"]`); await page.waitForTimeout(60);
+    check(await page.locator('#drv-svg g.node.dim').count() === 0, `${tag}: clicking the lit loop again should clear the highlight`);
+    // commodity switch: the stocks reading changes, the structure does not
+    await page.locator('#drv-svg g.node[data-id="stocks"]').click(); await page.waitForTimeout(60);
+    const soy = await page.locator('#drv-detail .reading').innerText();
+    await page.click('#drv-commodity button[data-c="wheat"]'); await page.waitForTimeout(80);
+    const wheat = await page.locator('#drv-detail .reading').innerText();
+    check(soy !== wheat && /\d/.test(wheat), `${tag}: switching to wheat should change the stocks reading ("${soy}" → "${wheat}")`);
+    check(await page.locator('#drv-svg g.node').count() === DRV.nodes.length, `${tag}: commodity switch changed the node count`);
+    check(await page.locator('#drv-commodity button[data-c="wheat"]').getAttribute('aria-pressed') === 'true', `${tag}: wheat button not marked pressed`);
+    await page.locator('#drv-svg g.node[data-id="tariffs"]').click(); await page.waitForTimeout(60);
+    check(/not measured on this page/i.test(await detail()), `${tag}: tariffs under wheat should say "not measured on this page"`);
+    await anti('wheat');
+    await page.click('#drv-commodity button[data-c="soy"]'); await page.waitForTimeout(80);
+    await anti('soy');
+    // keyboard: a node is a button
+    await page.locator('#drv-svg g.node[data-id="rivers"]').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(60);
+    check(await page.evaluate(() => state.driver) === 'rivers', `${tag}: Enter on a node should select it`);
+    await page.locator('#drivers').scrollIntoViewIfNeeded();
+    await page.locator('#drivers').screenshot({ path: `${SHOTS}/${tag}.png` });
+  } else {
+    check(!(await page.locator('#drv-svg').isVisible()), `${tag}: the diagram should be replaced by cards on a phone`);
+    check(await page.locator('#drv-cards .card').count() === DRV.nodes.length, `${tag}: expected ${DRV.nodes.length} cards, found ${await page.locator('#drv-cards .card').count()}`);
+    const groups = await page.locator('#drv-cards .drv-group').evaluateAll((gs) => gs.map((g) => ({ h: g.querySelector('h3')?.textContent || '', n: g.querySelectorAll('.card').length })));
+    check(groups.length === DRV.loops.length && groups.every((g, i) => g.h.includes(DRV.loops[i].label) && g.n > 0), `${tag}: cards should be grouped under the ${DRV.loops.length} loop headings (${groups.map((g) => g.h).join(' | ')})`);
+    check(groups.reduce((s, g) => s + g.n, 0) === DRV.nodes.length, `${tag}: every card should sit under a loop heading`);
+    // every card shows a dated reading or its note without opening
+    for (const n of DRV.nodes) {
+      const t = await page.locator(`#drv-cards .card[data-id="${n.id}"] .reading`).innerText().catch(() => '');
+      check(n.reading ? /\d{4}/.test(t) : t.includes(n.readingNote), `${tag}: card ${n.id} lacks its reading or note ("${t.slice(0, 60)}")`);
+    }
+    await page.locator('#drv-cards .card[data-id="stocks"] button.drv-head').click(); await page.waitForTimeout(80);
+    check(await page.locator('#drv-cards .card[data-id="stocks"]').evaluate((c) => c.classList.contains('open')), `${tag}: tapping a card should open it`);
+    check(/https?:\/\//.test(await page.locator('#drv-cards .card[data-id="stocks"] .src').first().innerText().catch(() => '')), `${tag}: an open card should show the reading's source`);
+    check(await page.locator('#drv-cards .card[data-id="stocks"] a.go').getAttribute('href') === '#who', `${tag}: stocks card should link #who`);
+    await anti('phone');
+    await page.locator('#drivers').screenshot({ path: `${SHOTS}/${tag}.png` });
+  }
+  await noOverflow(page, tag, 'drivers section');
+  for (const e of errors) failures.push(`${tag}: ${e}`);
+  await ctx.close();
+
+  // deep links: #driver=fx opens the fx card (and on a phone scrolls to it); an unknown id is dropped quietly
+  for (const hash of ['#driver=fx', '#driver=nope']) {
+    const o = await openPage('agri.html', vp, hash);
+    await agriReady(o.page); await o.page.waitForTimeout(1000);
+    const got = await o.page.evaluate(() => state.driver);
+    if (hash === '#driver=fx') {
+      check(got === 'fx', `${o.tag} ${hash}: state.driver is ${got}`);
+      if (phone) {
+        const c = o.page.locator('#drv-cards .card[data-id="fx"]');
+        check(await c.evaluate((el) => el.classList.contains('open')), `${o.tag} ${hash}: fx card not open`);
+        const inView = await c.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= -2 && r.top < window.innerHeight; });
+        check(inView, `${o.tag} ${hash}: fx card not scrolled into view`);
+        check(await o.page.locator('#drv-cards .card[data-id="fx"] svg.spark path').count() === 1, `${o.tag} ${hash}: fx card lacks its sparkline`);
+        await o.page.screenshot({ path: `${SHOTS}/${o.tag}-drivers-fx-link.png` });
+        await noOverflow(o.page, o.tag, `${hash}`);
+      } else check((await o.page.locator('#drv-detail').innerText()).includes('BRL per USD'), `${o.tag} ${hash}: detail does not show the fx card`);
+      check((await hashOf(o.page)) === hash, `${o.tag} ${hash}: hash rewritten to ${await hashOf(o.page)}`);
+    } else {
+      check(got === null, `${o.tag} ${hash}: unknown driver should be ignored (state.driver ${got})`);
+      check((await hashOf(o.page)) === '', `${o.tag} ${hash}: unknown driver should be dropped from the hash (${await hashOf(o.page)})`);
+    }
+    for (const e of o.errors) failures.push(`${o.tag} ${hash}: ${e}`);
+    await o.ctx.close();
+  }
+  // a flagged source and a missing file: the node says so, the diagram still renders
+  {
+    const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/manifest.json'), 'utf8'));
+    man.sources['fred-dexbzus'] = { ...man.sources['fred-dexbzus'], status: 'flag', note: 'test flag note' };
+    const o = await openPage('agri.html', vp, '#driver=fx', (p) => p.route('**/data/agri/manifest.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(man) })));
+    await agriReady(o.page); await o.page.waitForTimeout(900);
+    const t = await o.page.locator(phone ? '#drv-cards .card[data-id="fx"]' : '#drv-detail').innerText();
+    check(t.includes('no reading (source flagged, see method)') && t.includes('test flag note'), `${o.tag} flagged fx: should say "no reading (source flagged, see method)" with the manifest note`);
+    check(await o.page.locator(phone ? '#drv-cards .card' : '#drv-svg g.node').count() === DRV.nodes.length, `${o.tag} flagged fx: diagram did not render`);
+    for (const e of o.errors) failures.push(`${o.tag} flagged fx: ${e}`);
+    await o.ctx.close();
+  }
+  {
+    const o = await openPage('agri.html', vp, '#driver=fx', (p) => p.route('**/data/agri/fx.json', (r) => r.fulfill({ status: 404, body: '' })));
+    await agriReady(o.page); await o.page.waitForTimeout(900);
+    const t = await o.page.locator(phone ? '#drv-cards .card[data-id="fx"]' : '#drv-detail').innerText();
+    check(/not measured on this page/i.test(t) && !/NaN|undefined/.test(t), `${o.tag} fx.json missing: fx should say "not measured on this page" (${t.slice(0, 80)})`);
+    check(await o.page.locator(phone ? '#drv-cards .card' : '#drv-svg g.node').count() === DRV.nodes.length, `${o.tag} fx.json missing: diagram did not render`);
+    for (const e of o.errors.filter((e) => !/404/.test(e))) failures.push(`${o.tag} fx.json missing: ${e}`);
+    await o.ctx.close();
+  }
+}
+
 // Task 14: deep links, search, keyboard, table views, print, phone fixes
 async function testAgriUx(vp) {
   const agri = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri.json'), 'utf8'));
@@ -1522,16 +1697,17 @@ async function testIndex(vp) {
 }
 
 try {
-  // SMOKE_ONLY=agri-ux (or agri-docs, agri-chain) limits a run to that agri test while iterating
+  // SMOKE_ONLY=agri-ux (or agri-docs, agri-chain, agri-drivers) limits a run to that agri test while iterating
   const only = process.env.SMOKE_ONLY;
   for (const vp of VIEWPORTS) {
     if (only === 'agri-ux') { await testAgriUx(vp); continue; }
     if (only === 'agri-docs') { await testAgriDocs(vp); continue; }
     if (only === 'agri-chain') { await testAgriChain(vp); continue; }
+    if (only === 'agri-drivers') { await testAgriDrivers(vp); continue; }
     console.log(`index.html @ ${vp[1]}×${vp[2]}`); await testIndex(vp);
     console.log(`lng.html @ ${vp[1]}×${vp[2]}`); await testLng(vp);
     console.log(`agri.html @ ${vp[1]}×${vp[2]}`); await testAgri(vp);
-    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp); await testAgriUx(vp); await testAgriDocs(vp); await testAgriChain(vp);
+    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp); await testAgriUx(vp); await testAgriDocs(vp); await testAgriChain(vp); await testAgriDrivers(vp);
   }
 } catch (e) {
   failures.push(`test crashed: ${e.stack || e}`);

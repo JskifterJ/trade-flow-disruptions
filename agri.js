@@ -81,6 +81,7 @@ let HUB = new Map(); // hub id -> hub
 const DEFAULT_VIEW = [30, 8]; // [lon, lat] at the centre of the globe on load
 const state = {
   k: 1, commodity: 'all', scenario: '2025', selected: null, layer: 'none', tab: 'legs', spin: false,
+  driver: null, drvCommodity: 'soy', drvLoop: null, // section 2, the price-drivers diagram
 };
 
 // ---------------------------------------------------------------- globe setup
@@ -1346,6 +1347,8 @@ const LINK = {
   // the chain: the route is written whenever the view is not the default, so #route=…&quarter=… round-trips
   route: { get: () => (state.chainQ !== chainDefaultQ() || state.chainRoute !== chainDefaultRoute() ? state.chainRoute : null) },
   quarter: { get: () => (state.chainQ !== chainDefaultQ() ? state.chainQ : null) },
+  // the drivers diagram: #driver=<node id> opens that driver's card
+  driver: { get: () => state.driver },
 };
 let hashLock = true; // until boot has read the incoming hash
 // the id used in the state for a linked item: an event's state id is its position, every other kind's is its id
@@ -1394,6 +1397,9 @@ function applyHash() {
   // chain: #route=<route id>&quarter=<YYYYQn>; an unknown route or a quarter no route has falls back to the default
   const cr = q.get('route'), cq = q.get('quarter');
   setChain(chainRouteOk(cr) ? cr : chainDefaultRoute(), chainQuarterOk(cq) ? cq : chainDefaultQ());
+  // drivers: #driver=<node id>; an unknown id is dropped. A newly linked driver is scrolled to (its card on a phone).
+  const dv = D.drivers.nodes.find((n) => n.id === slug(q.get('driver') ?? ''))?.id ?? null;
+  if (dv !== state.driver) selectDriver(dv, { scroll: true });
   hashLock = false;
   writeHash(); // drop anything unrecognised
 }
@@ -1401,7 +1407,7 @@ window.addEventListener('hashchange', () => { if (D) applyHash(); });
 
 // ------------------------------------------------------------------ search
 // One box over every hub, leg and chokepoint (ARIA combobox).
-const KIND_LABEL = { leg: 'shipping leg', hub: 'hub', choke: 'chokepoint', region: 'crop region' };
+const KIND_LABEL = { leg: 'shipping leg', hub: 'hub', choke: 'chokepoint', region: 'crop region', driver: 'price driver' };
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 let SEARCH = [];
 function buildSearch() {
@@ -1410,6 +1416,7 @@ function buildSearch() {
     ...D.legs.map((l) => ({ kind: 'leg', id: l.id, label: legTitle(l), sub: `${HUB.get(l.from).name} → ${HUB.get(l.to).name}`, more: '' })),
     ...D.chokepoints.map((c) => ({ kind: 'choke', id: c.id, label: c.name, sub: '', more: '' })),
     ...D.regions.map((r) => ({ kind: 'region', id: r.id, label: r.name, sub: r.country, more: r.crops.map((c) => COMMODITY[c].label).join(' ') })),
+    ...D.drivers.nodes.map((n) => ({ kind: 'driver', id: n.id, label: n.label, sub: 'what moves prices', more: '' })),
   ].map((it) => ({ ...it, hay: norm(`${it.label} ${it.sub} ${it.more} ${KIND_LABEL[it.kind]}`), lab: norm(it.label) }));
 }
 function searchMatches(text) {
@@ -1433,6 +1440,7 @@ function initSearch() {
   };
   const choose = (it) => {
     if (!it) return;
+    if (it.kind === 'driver') { selectDriver(it.id, { scroll: true }); input.property('value', ''); close(); return; }
     if (!isShown(it.kind, it.id)) setCommodity('all');
     select(it.kind, it.id, { force: true });
     input.property('value', '');
@@ -2557,6 +2565,220 @@ function chainHist(S, q) {
     rows: [...pts].reverse().map((d) => [qLabel(d.q), ...RS.map((r) => (val[r.id].has(d.q) ? val[r.id].get(d.q).toFixed(2) : null))]) }]);
 }
 
+// ------------------------------------------------------- section 2: what moves prices (price-drivers diagram)
+// Structure from data/agri.json `drivers` (nodes at fixed viewBox coordinates, signed edges, named loops); readings
+// from AgriDrivers.reading (agri-drivers.js) over the page's own data files. A reading is a description, never a
+// direction: values use the ink/soft text colours only, no arrows, no red/green (spec: Non-goals, Anti-goals).
+// On a phone (≤ 600 px) the SVG is hidden and the same content shows as cards grouped by loop.
+const DRV = { manifest: null, fx: null };
+const DRV_CROPS = [{ c: 'soy', label: 'Soybeans' }, { c: 'corn', label: 'Corn' }, { c: 'wheat', label: 'Wheat' }];
+const DRV_SPARK_FROM = '2015-01';
+const drvNode = (id) => D.drivers.nodes.find((n) => n.id === id);
+const drvPhone = () => window.matchMedia('(max-width: 600px)').matches;
+const drvData = () => ({ agri: D, prices: prices.data, psd: who.psd, fx: DRV.fx, freight: freight.data, rivers: rivers.data, vhi: VHI.data, usdm: USDM.data, chokepoints: traffic.data });
+const drvSign = (s) => (s === '+' ? '+' : '−');
+// a node's group on a phone: the first loop whose path or inputs list it (the validator puts every node on one)
+const drvGroupOf = (id) => D.drivers.loops.find((L) => L.path.includes(id) || (L.inputs || []).includes(id))?.id;
+// consecutive nodes of a loop's path, closing back to the first
+const drvLoopEdge = (L, e) => L.path.some((id, i) => id === e.from && L.path[(i + 1) % L.path.length] === e.to);
+
+function drvReading(n) {
+  const c = state.drvCommodity;
+  if (!n.reading) return { state: 'none', note: n.readingNote || 'Not measured on this page.' };
+  if (n.commodities && !n.commodities.includes(c)) {
+    const crops = n.commodities.map((x) => DRV_CROPS.find((k) => k.c === x)?.label.toLowerCase() ?? x).join(' and ');
+    return { state: 'none', note: `Not measured on this page for ${DRV_CROPS.find((k) => k.c === c).label.toLowerCase()}: the page's series covers ${crops} only.` };
+  }
+  const r = AgriDrivers.reading(n.reading, drvData(), c, DRV.manifest);
+  if (r.state === 'none') return { state: 'none', note: 'Not measured on this page: no figure for this reading in the page\'s data files (see Data and method).' };
+  return r;
+}
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function drvDate(n, d) {
+  if (/^\d{4}-\d\d-\d\d$/.test(d)) return `${['vhi', 'usdm', 'chokepoints'].includes(n.reading) ? 'week of ' : ''}${Number(d.slice(8))} ${MONTHS_SHORT[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}${n.reading === 'tariff' ? ' (latest entry in the series)' : ''}`;
+  if (/^\d{4}-\d\d$/.test(d)) return `${MONTHS_SHORT[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+  if (/^\d{4}\/\d\d$/.test(d)) return `marketing year ${d}`;
+  return d;
+}
+// the reading block: value and date always shown; the context goes with the rest of a phone card's body
+function drvReadingHtml(n, r) {
+  if (r.state === 'ok') {
+    return `<div class="reading"><span class="lab">Latest reading</span><span class="val">${esc(r.value)}</span><span class="date">as of ${esc(drvDate(n, r.date))}</span>${r.context ? `<span class="ctx more">${esc(r.context)}</span>` : ''}</div>` +
+      `<span class="src more">Source: ${linkify(r.source)} · Licence: ${linkify(r.licence)}</span>`;
+  }
+  if (r.state === 'flagged') return `<div class="reading"><span class="val">no reading (source flagged, see <a href="#method">method</a>)</span><span class="ctx">${esc(r.note)}</span></div>`;
+  return `<div class="reading"><span class="ctx">${esc(r.note)}</span></div>`;
+}
+const drvSection = (link) => document.querySelector(`${link} h2`)?.textContent.trim() ?? link.slice(1);
+function drvInfo(el, n, { heading }) {
+  const r = drvReading(n);
+  const out = D.drivers.edges.filter((e) => e.from === n.id), inn = D.drivers.edges.filter((e) => e.to === n.id);
+  const li = (e, id) => `<li><span class="g" aria-label="${e.sign === '+' ? 'plus' : 'minus'}">${drvSign(e.sign)}</span><b>${esc(drvNode(id).label)}</b>: ${esc(e.text)}</li>`;
+  el.html(`${heading ? `<h3>${esc(n.label)}</h3>` : ''}${drvReadingHtml(n, r)}<div class="more">` +
+    `${['energy', 'fx'].includes(n.id) && r.state === 'ok' ? '<div class="drv-spark"></div>' : ''}` +
+    `<p>${esc(n.text)}</p><h4>How it works on price</h4><p>${esc(n.how)}</p>` +
+    `${inn.length ? `<h4>Pushed by</h4><ul class="links">${inn.map((e) => li(e, e.from)).join('')}</ul>` : ''}` +
+    `${out.length ? `<h4>Pushes on</h4><ul class="links">${out.map((e) => li(e, e.to)).join('')}</ul>` : ''}` +
+    `<a class="go" href="${esc(n.link)}">See the evidence: ${esc(drvSection(n.link))} ›</a></div>`);
+  el.attr('class', 'drv-info');
+  if (n.id === 'energy' && r.state === 'ok') drvSpark(el.select('.drv-spark'), prices.data.series.brent, r.date, 'Brent', '$/bbl', 'World Bank Commodity Markets (Pink Sheet), monthly averages', (v) => `$${v.toFixed(1)}`);
+  if (n.id === 'fx' && r.state === 'ok') drvSpark(el.select('.drv-spark'), DRV.fx.series.brlPerUsd, r.date, 'BRL per USD', 'monthly mean', 'Board of Governors of the Federal Reserve System, H.10, via FRED (DEXBZUS)', (v) => v.toFixed(2));
+}
+// the series behind the energy and fx readings, since 2015, up to the month the reading shows; neutral ink only
+function drvSpark(box, S, until, name, unit, who, f) {
+  const pts = S.points.filter((p) => p[0] >= DRV_SPARK_FROM && p[0] <= until).map(([m, v]) => ({ m, date: parseMonth(m), v }));
+  if (pts.length < 2) return;
+  const w = 300, h = 64;
+  const x = d3.scaleUtc().domain([pts[0].date, pts.at(-1).date]).range([3, w - 3]);
+  const [lo, hi] = d3.extent(pts, (d) => d.v);
+  const y = d3.scaleLinear().domain([lo - (hi - lo) * 0.08, hi + (hi - lo) * 0.08]).range([h - 3, 4]);
+  const s = box.append('svg').attr('class', 'spark').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img')
+    .attr('aria-label', `${name}, ${unit}, ${fmtMonth(pts[0].date)} to ${fmtMonth(pts.at(-1).date)}: from ${f(pts[0].v)} to ${f(pts.at(-1).v)}, range ${f(lo)} to ${f(hi)}.`);
+  s.append('path').attr('data-points', pts.length).attr('fill', 'none').attr('stroke', C.soft).attr('stroke-width', 1.5).attr('stroke-linejoin', 'round')
+    .attr('d', d3.line().x((d) => x(d.date)).y((d) => y(d.v))(pts));
+  s.append('circle').attr('cx', x(pts.at(-1).date)).attr('cy', y(pts.at(-1).v)).attr('r', 2.6).attr('fill', C.ink);
+  s.append('rect').attr('x', 0).attr('y', 0).attr('width', w).attr('height', h).attr('fill', 'transparent')
+    .on('mousemove', (e) => { const d = pts[d3.bisector((q) => q.date).center(pts, x.invert(d3.pointer(e)[0]))]; showTip(e, `<b>${fmtMonth(d.date)}</b><br>${name}: ${f(d.v)} (${esc(unit)})`); })
+    .on('mouseleave', hideTip);
+  box.append('div').attr('class', 'spark-cap').html(`${esc(name)}, ${esc(unit)}, ${fmtMonth(pts[0].date)} to ${fmtMonth(pts.at(-1).date)}: low ${f(lo)}, high ${f(hi)}, latest ${f(pts.at(-1).v)}. ` +
+    `Source and licence as for the reading above (${esc(who)}).`);
+}
+
+// node box sizes from the label's text width (canvas measure: works while the SVG is hidden on a phone)
+const DRV_FONT = 14, DRV_BOX_H = 32;
+let drvMeasure = null;
+function drvBox(n) {
+  if (!drvMeasure) { drvMeasure = document.createElement('canvas').getContext('2d'); drvMeasure.font = `600 ${DRV_FONT}px ${getComputedStyle(document.body).fontFamily}`; }
+  return { w: Math.ceil(drvMeasure.measureText(n.label).width) + 26, h: DRV_BOX_H };
+}
+// where the segment from a box's centre towards p leaves the box (plus a margin)
+function drvExit(c, b, p, pad) {
+  const dx = p[0] - c[0], dy = p[1] - c[1], hw = b.w / 2 + pad, hh = b.h / 2 + pad;
+  const k = Math.min(dx ? hw / Math.abs(dx) : Infinity, dy ? hh / Math.abs(dy) : Infinity);
+  return [c[0] + dx * k, c[1] + dy * k];
+}
+// edge geometry: a gentle quadratic curve between the two boxes; DRV_BEND flips or scales the bend of one edge
+const DRV_BEND = { 'energy>freight': -0.4 };
+function drvEdgePath(e) {
+  const a = drvNode(e.from), b = drvNode(e.to), ba = drvBox(a), bb = drvBox(b);
+  const p0 = [a.x, a.y], p2 = [b.x, b.y], len = Math.hypot(p2[0] - p0[0], p2[1] - p0[1]);
+  const bend = (DRV_BEND[`${e.from}>${e.to}`] ?? 0.5) * Math.min(60, len * 0.14);
+  const c = [(p0[0] + p2[0]) / 2 - ((p2[1] - p0[1]) / len) * bend, (p0[1] + p2[1]) / 2 + ((p2[0] - p0[0]) / len) * bend];
+  const s = drvExit(p0, ba, c, 3), t = drvExit(p2, bb, c, 5);
+  const at = (u) => [0, 1].map((k) => (1 - u) * (1 - u) * s[k] + 2 * (1 - u) * u * c[k] + u * u * t[k]);
+  return { d: `M${s[0].toFixed(1)},${s[1].toFixed(1)} Q${c[0].toFixed(1)},${c[1].toFixed(1)} ${t[0].toFixed(1)},${t[1].toFixed(1)}`, at };
+}
+// where each edge's +/− mark sits: as near the middle of its curve as it can without touching a box, another mark
+// or another edge (several edges cross in the left half of the diagram)
+function drvPlaceSigns(geo) {
+  const boxes = D.drivers.nodes.map((n) => ({ n, b: drvBox(n) }));
+  const samples = geo.map((g) => d3.range(1, 40).map((i) => g.at(i / 40)));
+  const placed = [];
+  geo.forEach((g, i) => {
+    let best = null;
+    for (const u of [0.5, 0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.26, 0.74, 0.2, 0.8]) {
+      const [x, y] = g.at(u);
+      let cost = Math.abs(u - 0.5) * 10;
+      cost += 1000 * boxes.filter(({ n, b }) => Math.abs(x - n.x) < b.w / 2 + 12 && Math.abs(y - n.y) < b.h / 2 + 12).length;
+      cost += 500 * placed.filter((p) => Math.hypot(p[0] - x, p[1] - y) < 24).length;
+      cost += 40 * samples.reduce((k, ss, j) => k + (j !== i && ss.some((p) => Math.hypot(p[0] - x, p[1] - y) < 12) ? 1 : 0), 0);
+      if (!best || cost < best.cost) best = { cost, p: [x, y] };
+    }
+    placed.push(best.p);
+    g.mid = best.p;
+  });
+}
+
+function renderDrivers() {
+  const G = D.drivers, [vx, vy, vw, vh] = G.viewBox;
+  d3.select('#drv-commodity').selectAll('button').data(DRV_CROPS).join('button').attr('type', 'button').attr('data-c', (d) => d.c).text((d) => d.label)
+    .on('click', (e, d) => setDrvCommodity(d.c));
+  d3.select('#drv-loops').selectAll('button').data(G.loops).join('button').attr('type', 'button').attr('data-loop', (d) => d.id)
+    .html((d) => `${esc(d.label)}<span class="k">${d.kind === 'balancing' ? 'B' : 'R'}</span>`).attr('title', (d) => `${d.label}: ${d.kind} loop`)
+    .on('click', (e, d) => highlightLoop(state.drvLoop === d.id ? null : d.id));
+  d3.select('#drv-key').html('<span><span class="g">+</span>same direction</span><span><span class="g">−</span>opposite direction</span>' +
+    '<span><span class="box"></span>not measured on this page</span><span>B balancing loop · R reinforcing loop</span><span>hover an arrow for why</span>');
+  d3.selectAll('#drv-note, #drv-note-phone').text('Signs give the usual direction of each effect, other things equal; real markets mix many of them at once and with delays. The readings describe the latest data on this page; none of them, alone or together, says where prices will go.');
+
+  const s = d3.select('#drv-svg').attr('viewBox', `${vx} ${vy} ${vw} ${vh}`);
+  s.selectAll('*').remove();
+  const defs = s.append('defs');
+  [['drv-arrow', C.soft], ['drv-arrow-on', C.ink]].forEach(([id, c]) => defs.append('marker').attr('id', id).attr('viewBox', '0 0 10 10').attr('refX', 9).attr('refY', 5)
+    .attr('markerWidth', 8).attr('markerHeight', 8).attr('markerUnits', 'userSpaceOnUse').attr('orient', 'auto').append('path').attr('d', 'M0,0 L10,5 L0,10 z').attr('fill', c));
+  const geo = G.edges.map((e) => ({ e, ...drvEdgePath(e) }));
+  drvPlaceSigns(geo);
+  const gE = s.append('g').attr('class', 'edges');
+  gE.selectAll('path.edge').data(geo).join('path').attr('class', 'edge').attr('d', (d) => d.d).attr('fill', 'none').attr('stroke', C.soft).attr('stroke-width', 1.4).attr('marker-end', 'url(#drv-arrow)');
+  const tipFor = (d) => `<b>${esc(drvNode(d.e.from).label)} → ${esc(drvNode(d.e.to).label)}</b> (${drvSign(d.e.sign)})<br>${esc(d.e.text)}`;
+  gE.selectAll('path.edge-hit').data(geo).join('path').attr('class', 'edge-hit').attr('d', (d) => d.d).attr('fill', 'none').attr('stroke', 'transparent').attr('stroke-width', 14)
+    .on('mousemove', (e, d) => showTip(e, tipFor(d))).on('mouseleave', hideTip);
+  const gS = s.append('g').attr('class', 'signs').selectAll('g').data(geo).join('g').attr('class', 'sign-g').attr('transform', (d) => `translate(${d.mid[0].toFixed(1)},${d.mid[1].toFixed(1)})`)
+    .on('mousemove', (e, d) => showTip(e, tipFor(d))).on('mouseleave', hideTip);
+  gS.append('circle').attr('r', 9).attr('fill', '#121a24').attr('stroke', C.soft).attr('stroke-width', 1);
+  gS.append('text').attr('class', 'sign').attr('text-anchor', 'middle').attr('dy', '0.36em').attr('fill', C.ink).text((d) => drvSign(d.e.sign));
+  const gN = s.append('g').attr('class', 'nodes').selectAll('g.node').data(G.nodes).join('g').attr('class', 'node').attr('data-id', (n) => n.id)
+    .attr('transform', (n) => `translate(${n.x},${n.y})`).attr('tabindex', 0).attr('role', 'button').attr('aria-label', (n) => `${n.label}: show details`)
+    .on('click', (e, n) => selectDriver(n.id))
+    .on('keydown', (e, n) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectDriver(n.id); } });
+  gN.append('rect').attr('class', 'box').each(function (n) {
+    const b = drvBox(n);
+    d3.select(this).attr('x', -b.w / 2).attr('y', -b.h / 2).attr('width', b.w).attr('height', b.h).attr('rx', n.id === 'price' ? 16 : 7)
+      .attr('stroke-dasharray', n.reading ? null : '4 3');
+  });
+  gN.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('fill', C.ink).text((n) => n.label);
+
+  // phone: cards grouped by loop
+  const groups = G.loops.map((L) => ({ L, nodes: G.nodes.filter((n) => drvGroupOf(n.id) === L.id) }));
+  const cg = d3.select('#drv-cards').selectAll('div.drv-group').data(groups).join('div').attr('class', 'drv-group').attr('data-loop', (d) => d.L.id);
+  cg.html((d) => `<h3>${esc(d.L.label)} <span class="k">(${esc(d.L.kind)} loop)</span></h3><p>${esc(d.L.text)}</p>`);
+  cg.selectAll('div.card').data((d) => d.nodes).join('div').attr('class', 'card').attr('data-id', (n) => n.id).each(function (n) {
+    const c = d3.select(this);
+    c.append('button').attr('type', 'button').attr('class', 'drv-head').attr('aria-controls', `drv-card-${n.id}`).text(n.label)
+      .on('click', () => selectDriver(state.driver === n.id ? null : n.id));
+    c.append('div').attr('id', `drv-card-${n.id}`);
+  });
+  // evidence links scroll to their section without touching the hash (which carries the view state)
+  d3.select('#drivers').on('click.go', (e) => {
+    const a = e.target.closest('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1));
+    if (el) { e.preventDefault(); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+  drvUpdate();
+}
+
+// readings, selection and loop highlight (structure unchanged)
+function drvUpdate() {
+  const L = D.drivers.loops.find((x) => x.id === state.drvLoop) ?? null, sel = state.driver;
+  pressed('#drv-commodity button', 'c', state.drvCommodity);
+  pressed('#drv-loops button', 'loop', state.drvLoop ?? '');
+  d3.select('#drv-loop-text').html(L ? `<b>${esc(L.label)}</b> (${esc(L.kind)} loop): ${esc(L.text)}` : 'Pick a feedback loop above to light up its path; drivers that push into it from outside stay half-lit.');
+  d3.selectAll('#drv-svg g.node').classed('on', (n) => !!L && L.path.includes(n.id)).classed('dim', (n) => !!L && !L.path.includes(n.id))
+    .classed('in', (n) => !!L && (L.inputs || []).includes(n.id)).classed('sel', (n) => n.id === sel).attr('aria-pressed', (n) => n.id === sel)
+    .select('rect.box').attr('fill', (n) => (n.id === sel ? '#22344a' : n.id === 'price' ? '#182230' : '#121a24'))
+    .attr('stroke', (n) => (n.id === sel || (L && L.path.includes(n.id)) ? C.ink : C.soft)).attr('stroke-width', (n) => (n.id === sel ? 2.4 : L && L.path.includes(n.id) ? 2 : n.id === 'price' ? 1.8 : 1.1));
+  const onE = (e) => (L ? drvLoopEdge(L, e) : !!sel && (e.from === sel || e.to === sel));
+  d3.selectAll('#drv-svg path.edge').classed('on', (d) => onE(d.e)).classed('dim', (d) => !!L && !drvLoopEdge(L, d.e))
+    .attr('stroke', (d) => (onE(d.e) ? C.ink : C.soft)).attr('stroke-width', (d) => (onE(d.e) ? 2.2 : 1.4)).attr('marker-end', (d) => `url(#${onE(d.e) ? 'drv-arrow-on' : 'drv-arrow'})`);
+  d3.selectAll('#drv-svg g.sign-g').classed('dim', (d) => !!L && !drvLoopEdge(L, d.e));
+  const det = d3.select('#drv-detail');
+  if (sel) drvInfo(det, drvNode(sel), { heading: true });
+  else det.attr('class', null).html(`<h3>Select a driver</h3><p class="placeholder">Click a box in the diagram (or tab to it and press Enter) to see what it is, how it works on price, its latest reading with date and source, and where the evidence is on this page.</p><p class="placeholder">Start with <b>Price</b>: everything else on the map reaches it through stocks, delivered cost or the real.</p>`);
+  d3.selectAll('#drv-cards .card').classed('open', (n) => n.id === sel).each(function (n) {
+    d3.select(this).select('button.drv-head').attr('aria-expanded', n.id === sel);
+    drvInfo(d3.select(this).select(`#drv-card-${n.id}`), n, { heading: false });
+  });
+}
+function setDrvCommodity(c) { state.drvCommodity = c; drvUpdate(); }
+function highlightLoop(id) { state.drvLoop = id; drvUpdate(); }
+function selectDriver(id, { scroll = false } = {}) {
+  state.driver = id && drvNode(id) ? id : null;
+  drvUpdate();
+  writeHash();
+  if (scroll && state.driver) {
+    const el = drvPhone() ? document.querySelector(`#drv-cards .card[data-id="${state.driver}"]`) : document.getElementById('drivers');
+    el?.scrollIntoView({ block: 'start' });
+  }
+}
+
 // ------------------------------------------------- sections 1 and 11: chain, calendar, timeline, glossary, units, method
 // Everything here is read from data/agri.json (primer, timeline, sources) and data/agri/manifest.json: nothing is typed in twice.
 function renderPrimer() {
@@ -2609,9 +2831,11 @@ Promise.all([
   optionalJson('data/agri/anchorage.json'),
   optionalJson('data/agri/manifest.json'),
   optionalJson('data/agri/soycost.json'),
-]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData, eoLayers, anchors, manifest, soy]) => {
+  optionalJson('data/agri/fx.json'),
+]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData, eoLayers, anchors, manifest, soy, fxData]) => {
   D = data;
   CHAIN.data = soy;
+  DRV.fx = fxData; DRV.manifest = manifest;
   state.chainRoute = chainDefaultRoute(); state.chainQ = chainDefaultQ();
   prices.data = pinkSheet;
   freight.data = ocean;
@@ -2640,6 +2864,7 @@ Promise.all([
   d3.select('#sources').selectAll('li').data(D.sources).join('li').text((d) => d);
   renderPrimer();
   renderMethod(manifest);
+  renderDrivers(); // after the sections it links to exist (their headings name the evidence links)
   renderWho();
   renderPrices();
   renderFreight();

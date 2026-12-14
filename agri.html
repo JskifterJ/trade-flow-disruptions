@@ -238,6 +238,68 @@
   #chain .chart .hit { cursor: crosshair; }
   #chain .chart svg text.mark { font-size: 10.5px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
   #chain g.chain-row:focus-visible { outline: 1px solid var(--ink-soft); }
+  /* section 2: what moves prices (the price-drivers diagram; driver cards on a phone). Readings use the ink and soft
+     text colours only: no red/green, no arrows (spec anti-goals). */
+  .drv-bar { gap: 6px 10px; }
+  .drv-bar .gap { width: 10px; }
+  #drv-loops button .k { color: var(--ink-muted); font-weight: 400; margin-left: 4px; font-size: 11px; }
+  .drv-loop-text { font-size: 12.3px; line-height: 1.5; color: var(--ink-soft); min-height: 1.5em; margin: 4px 0 8px; max-width: 110ch; }
+  .drv-loop-text b { color: var(--ink); }
+  .drv-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  @media (max-width: 1100px) { .drv-wrap { grid-template-columns: minmax(0, 1fr); } }
+  .drv-fig { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 10px 8px; min-width: 0; }
+  #drv-svg { display: block; width: 100%; height: auto; }
+  #drv-svg g.node { cursor: pointer; }
+  #drv-svg g.node:focus { outline: none; }
+  #drv-svg g.node:focus-visible rect.box { stroke: var(--ink); stroke-width: 2.4; }
+  #drv-svg g.node text { font-size: 14px; font-weight: 600; pointer-events: none; }
+  #drv-svg g.node, #drv-svg path.edge, #drv-svg g.sign-g { transition: opacity .15s; }
+  #drv-svg .dim { opacity: .22; }
+  #drv-svg g.node.dim.in { opacity: .55; }
+  #drv-svg text.sign { font-size: 13px; font-weight: 700; pointer-events: none; }
+  #drv-svg path.edge-hit { cursor: help; }
+  .drv-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--ink-soft); margin-top: 6px; }
+  .drv-key .g { display: inline-block; min-width: 16px; height: 16px; line-height: 14px; text-align: center; border: 1px solid var(--ink-soft); border-radius: 50%; font-weight: 700; color: var(--ink); margin-right: 4px; font-size: 12px; }
+  .drv-key .box { display: inline-block; width: 18px; height: 11px; border: 1px dashed var(--ink-soft); border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  #drv-detail { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 14px 16px; font-size: 12.6px; line-height: 1.55; color: var(--ink-soft); min-width: 0; overflow-wrap: anywhere; }
+  #drv-detail h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+  #drv-detail .placeholder { color: var(--ink-soft); }
+  .drv-info .reading { margin: 8px 0 6px; padding: 8px 10px; background: var(--panel-2); border-radius: 6px; color: var(--ink-soft); }
+  .drv-info .reading .lab { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-soft); }
+  .drv-info .reading .val { display: block; color: var(--ink); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .drv-info .reading .date, .drv-info .reading .ctx { display: block; color: var(--ink-soft); font-size: 12px; }
+  .drv-info .reading .ctx { margin-top: 3px; }
+  .drv-info .reading a { color: #8fc1f0; }
+  .drv-info .src { display: block; font-size: 10.5px; font-family: Consolas, monospace; color: var(--ink-muted); line-height: 1.45; margin: 4px 0 8px; }
+  .drv-info .src a, .drv-info a { color: #8fc1f0; }
+  .drv-info p { margin: 6px 0; }
+  .drv-info h4 { margin: 10px 0 3px; font-size: 11.5px; font-weight: 600; color: var(--ink); }
+  .drv-info ul.links { list-style: none; margin: 0; padding: 0; }
+  .drv-info ul.links li { margin: 2px 0; }
+  .drv-info ul.links .g { display: inline-block; width: 15px; height: 15px; line-height: 13px; text-align: center; border: 1px solid var(--ink-soft); border-radius: 50%; font-weight: 700; color: var(--ink); font-size: 11px; margin-right: 5px; }
+  .drv-info a.go { display: inline-block; margin-top: 8px; font-weight: 600; }
+  .drv-info .drv-spark { margin: 6px 0 2px; }
+  .drv-info svg.spark { display: block; width: 100%; height: auto; }
+  .drv-info .spark-cap { font-size: 11px; color: var(--ink-soft); line-height: 1.4; }
+  .drv-note { font-size: 12px; color: var(--ink-soft); line-height: 1.5; max-width: 110ch; margin: 10px 0 6px; }
+  #drv-cards, #drv-note-phone { display: none; }
+  #drv-cards .drv-group { margin: 14px 0 0; }
+  #drv-cards .drv-group h3 { margin: 0 0 2px; font-size: 14px; color: var(--ink); }
+  #drv-cards .drv-group h3 .k { font-size: 11.5px; font-weight: 400; color: var(--ink-soft); }
+  #drv-cards .drv-group > p { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+  #drv-cards .card { padding: 0; margin: 0 0 8px; font-size: 12.6px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; scroll-margin-top: 8px; }
+  #drv-cards .card.open { border-color: var(--ink-soft); }
+  #drv-cards button.drv-head { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; padding: 10px 12px 0; cursor: pointer; }
+  #drv-cards button.drv-head::after { content: "+"; float: right; color: var(--ink-soft); font-weight: 400; }
+  #drv-cards .card.open button.drv-head::after { content: "–"; }
+  #drv-cards .card .drv-info { padding: 0 12px 10px; }
+  #drv-cards .card .drv-info .reading { margin-top: 6px; }
+  #drv-cards .card:not(.open) .more { display: none; }
+  @media (max-width: 600px) {
+    .drv-wrap, #drv-loops, #drv-loops-lab, .drv-loop-text { display: none; }
+    #drv-cards { display: block; }
+    #drv-note-phone { display: block; }
+  }
   table.sheet { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 1.5; }
   table.sheet th, table.sheet td { text-align: left; vertical-align: top; padding: 5px 12px 5px 0; border-bottom: 1px solid var(--panel-border); color: var(--ink-soft); overflow-wrap: anywhere; }
   table.sheet th { color: var(--ink); font-weight: 600; }
@@ -439,6 +501,26 @@
     <div class="cap">Partial: five rows. Only origins and crops that an official page states are listed, and each row names its source. USDA's IPAD crop-calendar tables could not be reached, so US corn, Argentina, the Black Sea, Australia and Canada are not shown.</div>
     <table class="sheet" id="calendar"><thead><tr><th>Crop</th><th>Origin</th><th>When</th><th>Source</th></tr></thead><tbody></tbody></table>
   </div>
+</section>
+
+<section id="drivers" aria-labelledby="drivers-h">
+  <h2 id="drivers-h">What moves prices</h2>
+  <p class="lead">The price of soybeans, corn or wheat settles where many forces meet. This map shows the main ones and how each pushes on the next: <b>+</b> means the two move the same way (more of one, more of the other), <b>−</b> means they move opposite ways. Some chains close into feedback loops, named below. Select any driver for what it is, how it works on price, its latest reading from this page's data (with date and source), and a link to the evidence further down. The map explains causes; it does not forecast prices, and no reading here is a buy or sell signal.</p>
+  <div class="toolbar drv-bar"><span class="who-lab" id="drv-c-lab">Crop</span>
+    <div class="seg" id="drv-commodity" role="group" aria-labelledby="drv-c-lab"></div>
+    <span class="gap"></span><span class="who-lab" id="drv-loops-lab">Feedback loops</span>
+    <div class="seg" id="drv-loops" role="group" aria-labelledby="drv-loops-lab"></div></div>
+  <div class="drv-loop-text" id="drv-loop-text" aria-live="polite"></div>
+  <div class="drv-wrap">
+    <div class="drv-fig">
+      <svg id="drv-svg" role="group" aria-label="Diagram of the drivers of crop prices: each driver is a button; arrows show which driver pushes on which, marked + (same direction) or − (opposite direction)"></svg>
+      <div class="drv-key" id="drv-key"></div>
+      <p class="drv-note" id="drv-note"></p>
+    </div>
+    <div id="drv-detail" aria-live="polite"></div>
+  </div>
+  <div id="drv-cards"></div>
+  <p class="drv-note" id="drv-note-phone"></p>
 </section>
 
 <section id="who" aria-labelledby="who-h">
