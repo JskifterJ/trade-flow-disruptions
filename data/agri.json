@@ -3150,27 +3150,55 @@
     "chain": [
       {
         "step": "Field",
-        "text": "Farmers plant and harvest the crop. Each origin has its own season (calendar below), which decides when its ships load."
+        "text": "Farmers plant and harvest the crop. Each origin has its own season (calendar below), which decides when its ships load. The cost line is USDA's farm value: what a tonne of soybeans is worth where it is grown.",
+        "link": "#crophealth",
+        "linkText": "Crop health"
       },
       {
-        "step": "Elevator",
-        "text": "A grain elevator is a silo that collects the harvest near the farm, dries and grades it and stores it until it is sold."
+        "step": "Truck and elevator",
+        "text": "A truck carries the beans to a grain elevator (a silo that dries, grades and stores the crop) and on to a river terminal, a rail terminal or the port. Mato Grosso lies far inland, so this step costs much more there than in Iowa: switch the route to compare.",
+        "link": "#origin",
+        "linkText": "US and Brazil compared"
       },
       {
         "step": "River or rail",
-        "text": "The crop travels to the port by truck, rail or barge. Two river routes are tracked in the Rivers section: the Mississippi to the US Gulf and the Paraná to the terminals around Rosario."
+        "text": "From Iowa, barges carry the beans down the Mississippi to the export terminals of the US Gulf. From Mato Grosso, USDA's routes go by rail or by road. The Rivers section tracks the water on the Mississippi and the Paraná.",
+        "link": "#rivers",
+        "linkText": "River levels"
       },
       {
         "step": "Port",
-        "text": "An export terminal loads the grain into the hold of a bulk carrier (a ship built to carry loose cargo such as grain). The anchorage section counts the ships waiting outside five such ports."
+        "text": "An export terminal loads the grain into the hold of a bulk carrier (a ship built to carry loose cargo such as grain). The anchorage section counts the ships waiting outside five such ports.",
+        "link": "#anchorage",
+        "linkText": "Ships at anchor"
       },
       {
         "step": "Ship",
-        "text": "The ship follows the sea lanes drawn on the globe, through the chokepoints (narrow straits and canals) that the Chokepoints section counts. Voyage length and freight rate depend on the route."
+        "text": "The ship follows the sea lanes drawn on the globe, through the chokepoints (narrow straits and canals) that the Chokepoints section counts. Voyage length and freight rate depend on the route.",
+        "link": "#freight",
+        "linkText": "Ocean freight",
+        "more": [
+          {
+            "link": "#traffic",
+            "linkText": "chokepoint traffic"
+          },
+          {
+            "link": "#voyage",
+            "linkText": "voyage calculator"
+          }
+        ]
       },
       {
         "step": "Crusher, feed mill, flour mill",
-        "text": "At the importing end, soybeans are crushed into meal (animal feed) and oil, corn goes mostly to feed mills and wheat to flour mills. Fertiliser runs the other way: made or mined in a few exporting countries and shipped to farms."
+        "text": "At the importing end, soybeans are crushed into meal (animal feed) and oil, corn goes mostly to feed mills and wheat to flour mills. Fertiliser runs the other way: made or mined in a few exporting countries and shipped to farms. Here the tonne arrives in Shanghai: the cost line is USDA's landed cost, with China's import tariff on top.",
+        "link": "#prices",
+        "linkText": "Prices: meal and oil",
+        "more": [
+          {
+            "link": "#origin",
+            "linkText": "China's tariff by origin"
+          }
+        ]
       }
     ],
     "calendar": [

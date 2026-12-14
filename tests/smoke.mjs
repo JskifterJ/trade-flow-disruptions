@@ -848,7 +848,7 @@ async function testAgriDocs(vp) {
   const P = agri.primer;
   check(P.chain.length >= 5 && P.calendar.length >= 4 && P.glossary.length >= 8 && P.units.length >= 3, `${tag}: primer needs chain (>=5), calendar (>=4), glossary (>=8) and units (>=3)`);
   check(P.calendar.every((c) => /https?:\/\//.test(c.source ?? '')) && P.chain.every((c) => c.text.length > 20), `${tag}: every calendar row needs a source URL`);
-  check(await page.locator('#chain .chain-step').count() === P.chain.length, `${tag}: chain section should show ${P.chain.length} steps`);
+  check(await page.locator('#chain-steps .step').count() === P.chain.length, `${tag}: chain section should show ${P.chain.length} steps`);
   check(await page.locator('#calendar tbody tr').count() === P.calendar.length && await page.locator('#calendar a[href^="http"]').count() >= P.calendar.length, `${tag}: calendar should list every row with its source link`);
   check(await page.locator('#timeline li').count() === agri.timeline.length, `${tag}: timeline should list every entry`);
   check(await page.locator('#timeline li a[href^="#event="]').count() >= agri.timeline.length, `${tag}: each timeline entry should link its event`);
@@ -924,6 +924,113 @@ async function agriReady(page) {
   await page.waitForFunction(() => { const t = document.querySelector('#meta-row')?.textContent || ''; return t.trim() && !/loading/i.test(t); }, null, { timeout: 15000 });
 }
 const agriSel = (page) => page.evaluate(() => state.selected && `${state.selected.kind}:${state.selected.id}`);
+
+// Section 1: the visual chain ("trace a tonne"): route switch, quarter, tariff, calculator link, deep links, phone layout.
+// SMOKE_ONLY=agri-chain limits a run to this test.
+async function testAgriChain(vp) {
+  const BAD = /\$0\.00|NaN|undefined|Infinity/;
+  const chainText = (page) => page.locator('#chain-steps').innerText();
+  const { page, ctx, errors, tag: t0 } = await openPage('agri.html', vp);
+  const tag = `${t0}-chain`;
+  await agriReady(page); await page.waitForTimeout(800);
+  const steps = page.locator('#chain-steps .step');
+  const stepText = (i) => steps.nth(i).innerText();
+  check(await steps.count() === 6, `${tag}: expected 6 chain steps, found ${await steps.count()}`);
+  check(await page.locator('#chain-steps .step svg.ico').count() === 6, `${tag}: every chain step needs an svg.ico icon`);
+  check(await page.evaluate(() => `${state.chainRoute}|${state.chainQ}`) === 'us-davenport|2025Q4', `${tag}: default view is ${await page.evaluate(() => `${state.chainRoute}|${state.chainQ}`)}, expected us-davenport|2025Q4`);
+  check((await stepText(0)).includes('$376.26'), `${tag}: farm step lacks the 2025Q4 farm value $376.26`);
+  {
+    const last = await stepText(5);
+    for (const s of ['$482.02', 'sum of USDA figures', '13%', '≈ $544.68']) check(last.includes(s), `${tag}: last step lacks "${s}" (${last.replace(/\s+/g, ' ').slice(0, 200)})`);
+  }
+  check(!BAD.test(await chainText(page)), `${tag}: default chain shows $0.00, NaN, undefined or Infinity`);
+  // every route, every common quarter offered: nothing reads $0.00 / NaN
+  for (const r of ['br-mt-santos-truck', 'br-mt-santos-rail', 'br-mt-santarem', 'us-davenport']) {
+    await page.click(`#chain-route button[data-r="${r}"]`); await page.waitForTimeout(150);
+    check(await page.evaluate(() => state.chainRoute) === r, `${tag}: route button ${r} did not select it`);
+    check(await page.locator(`#chain-route button[data-r="${r}"]`).getAttribute('aria-pressed') === 'true', `${tag}: route button ${r} not marked pressed`);
+    const t = await chainText(page);
+    check(!BAD.test(t), `${tag}: route ${r} shows $0.00, NaN, undefined or Infinity`);
+    if (r === 'br-mt-santos-truck') check((await stepText(2)).includes('not used on this route'), `${tag}: Santos-by-truck river/rail step should say "not used on this route"`);
+    if (r === 'br-mt-santos-truck') check((await hashOf(page)) === `#route=${r}`, `${tag}: route switch should write #route=${r} (hash is ${await hashOf(page)})`);
+  }
+  // keyboard: a bar of the stacked chart is a button
+  await page.locator('#bars-chain-stack g.chain-row[data-r="br-mt-santarem"]').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  check(await page.evaluate(() => state.chainRoute) === 'br-mt-santarem', `${tag}: Enter on the Santarém bar did not select that route`);
+  await page.click(`#chain-route button[data-r="us-davenport"]`); await page.waitForTimeout(150);
+  // quarter picker: the first quarter offered redraws the steps
+  {
+    const q0 = await page.locator('#chain-q option').last().getAttribute('value'); // options run latest first
+    await page.selectOption('#chain-q', q0); await page.waitForTimeout(150);
+    check(await page.evaluate(() => state.chainQ) === q0, `${tag}: quarter picker did not set ${q0}`);
+    check(!(await stepText(0)).includes('$376.26') && !BAD.test(await chainText(page)), `${tag}: quarter ${q0} did not redraw the farm step cleanly`);
+    await page.selectOption('#chain-q', '2025Q4'); await page.waitForTimeout(150);
+  }
+  // evidence links resolve
+  const hrefs = await page.locator('#chain-steps a[href^="#"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  check(hrefs.length >= 6, `${tag}: expected an evidence link per step, found ${hrefs.length}`);
+  const dead = await page.evaluate((hs) => hs.filter((h) => !document.getElementById(h.slice(1))), hrefs);
+  check(!dead.length, `${tag}: chain links without a target: ${dead.join(', ')}`);
+  // charts
+  check(await page.locator('#chain-charts .chart').count() === 2, `${tag}: expected 2 chain charts`);
+  for (const id of await page.locator('#chain-charts .chart').evaluateAll((els) => els.map((e) => e.id))) {
+    const asof = await page.locator(`#${id} .asof`).first().innerText().catch(() => '');
+    check(/\d{4}-\d\d-\d\d/.test(asof), `${tag}: chart ${id} lacks an ISO as-of date ("${asof}")`);
+    check(await page.locator(`#${id} svg`).count() >= 1, `${tag}: chart ${id} has no svg`);
+  }
+  // calculator: close Panama → the US ocean step shows the calculator estimate; close everything → no route
+  const box = (k) => page.locator(`#voy-in .toggles input[data-k="${k}"]`);
+  await box('panama').scrollIntoViewIfNeeded(); await box('panama').uncheck(); await page.waitForTimeout(300);
+  {
+    const t = await stepText(4);
+    check(t.includes('calculator estimate') && t.includes('Panama'), `${tag}: ocean step lacks the calculator estimate with Panama closed (${t.replace(/\s+/g, ' ').slice(0, 200)})`);
+    check(t.includes('$55.32'), `${tag}: the USDA ocean figure must stay $55.32 with Panama closed`);
+  }
+  for (const k of await page.locator('#voy-in .toggles input').evaluateAll((els) => els.map((e) => e.dataset.k))) await box(k).uncheck();
+  await page.waitForTimeout(300);
+  {
+    const t = await stepText(4);
+    check(t.includes('no open route in the calculator'), `${tag}: ocean step should say "no open route in the calculator" with every passage closed`);
+    check(!BAD.test(await chainText(page)), `${tag}: chain shows $0.00, NaN, undefined or Infinity with every passage closed`);
+  }
+  await page.click(`#chain-route button[data-r="br-mt-santos-rail"]`); await page.waitForTimeout(150);
+  check(await page.locator('#chain-calc').count() === 0 && !(await stepText(4)).includes('calculator estimate'), `${tag}: Brazil routes get no calculator line`);
+  await page.click(`#chain-route button[data-r="us-davenport"]`); await page.waitForTimeout(150);
+  await page.locator('#chain').scrollIntoViewIfNeeded();
+  await page.locator('#chain').screenshot({ path: `${SHOTS}/${tag}-steps.png` }); // ${tag}.png is the docs test's shot
+  // phone: steps stack vertically
+  if (vp[0] === 'phone') {
+    const boxes = await steps.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left }; }));
+    const stacked = boxes.every((b, i) => i === 0 || (b.top >= boxes[i - 1].bottom - 1 && Math.abs(b.left - boxes[0].left) < 2));
+    check(stacked, `${tag}: chain steps do not stack vertically on a phone`);
+  }
+  await noOverflow(page, tag, 'chain section');
+  for (const e of errors) failures.push(`${tag}: ${e}`);
+  await ctx.close();
+
+  // deep links
+  for (const [hash, want, extra] of [
+    ['#route=br-mt-santarem', 'br-mt-santarem|2025Q4', null],
+    ['#route=us-davenport&quarter=2026Q2', 'us-davenport|2026Q2', 'nofigure'],
+    ['#route=nope', 'us-davenport|2025Q4', null],
+  ]) {
+    const o = await openPage('agri.html', vp, hash);
+    await agriReady(o.page); await o.page.waitForTimeout(900);
+    const got = await o.page.evaluate(() => `${state.chainRoute}|${state.chainQ}`);
+    check(got === want, `${o.tag} ${hash}: chain state is ${got}, expected ${want}`);
+    const t = await chainText(o.page);
+    check(!BAD.test(t), `${o.tag} ${hash}: chain shows $0.00, NaN, undefined or Infinity`);
+    if (extra === 'nofigure') {
+      check(t.includes('no USDA figure for this quarter'), `${o.tag} ${hash}: steps should say "no USDA figure for this quarter"`);
+      check(await o.page.locator('#chain-charts .chart svg').count() >= 2, `${o.tag} ${hash}: charts should still draw`);
+      check((await hashOf(o.page)) === hash, `${o.tag} ${hash}: hash rewritten to ${await hashOf(o.page)}`);
+      if (vp[0] === 'desktop') await o.page.locator('#chain').screenshot({ path: `${SHOTS}/${o.tag}-chain-nofigure.png` });
+    }
+    if (hash === '#route=nope') check((await hashOf(o.page)) === '', `${o.tag} ${hash}: unknown route should be dropped (hash is ${await hashOf(o.page)})`);
+    for (const e of o.errors) failures.push(`${o.tag} ${hash}: ${e}`);
+    await o.ctx.close();
+  }
+}
 
 // Task 14: deep links, search, keyboard, table views, print, phone fixes
 async function testAgriUx(vp) {
@@ -1395,15 +1502,16 @@ async function testIndex(vp) {
 }
 
 try {
-  // SMOKE_ONLY=agri-ux limits a run to the agri UX test while iterating
+  // SMOKE_ONLY=agri-ux (or agri-docs, agri-chain) limits a run to that agri test while iterating
   const only = process.env.SMOKE_ONLY;
   for (const vp of VIEWPORTS) {
     if (only === 'agri-ux') { await testAgriUx(vp); continue; }
     if (only === 'agri-docs') { await testAgriDocs(vp); continue; }
+    if (only === 'agri-chain') { await testAgriChain(vp); continue; }
     console.log(`index.html @ ${vp[1]}×${vp[2]}`); await testIndex(vp);
     console.log(`lng.html @ ${vp[1]}×${vp[2]}`); await testLng(vp);
     console.log(`agri.html @ ${vp[1]}×${vp[2]}`); await testAgri(vp);
-    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp); await testAgriUx(vp); await testAgriDocs(vp);
+    console.log(`  links, search, keyboard, tables, print @ ${vp[1]}×${vp[2]}`); await testIndexUx(vp); await testLngUx(vp); await testAgriUx(vp); await testAgriDocs(vp); await testAgriChain(vp);
   }
 } catch (e) {
   failures.push(`test crashed: ${e.stack || e}`);

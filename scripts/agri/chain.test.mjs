@@ -43,6 +43,11 @@ test('tariffAt does not depend on series order', () => {
 test('withTariff', () => {
   assert.equal(withTariff(482.02, 13), 544.68);
 });
+test('withTariff is null without a landed cost or a rate (never $0)', () => {
+  for (const [landed, rate] of [[null, 13], [482.02, null], [undefined, 13], [482.02, undefined], [NaN, 13], [482.02, Infinity], ['482', 13]]) {
+    assert.equal(withTariff(landed, rate), null, `withTariff(${landed}, ${rate})`);
+  }
+});
 test('oceanDelta with no route', () => {
   assert.deepEqual(J(oceanDelta({ allOpenUsdT: 40, currentUsdT: null, closed: ['panama', 'cape'] })), { kind: 'noroute' });
   assert.deepEqual(J(oceanDelta({ allOpenUsdT: 40, currentUsdT: 40, closed: [] })), { kind: 'none' });

@@ -688,7 +688,15 @@ export function validateAgri(D) {
   });
 
   const P = D.primer || {};
-  (P.chain || []).forEach((c, i) => requireFields(`${F} primer.chain[${i}]`, c, ['step', 'text']));
+  // each chain step links to the section with its evidence: `link` (and any `more[].link`) is an element id in agri.html
+  const htmlIds = new Set([...read('agri.html').matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  (P.chain || []).forEach((c, i) => {
+    requireFields(`${F} primer.chain[${i}]`, c, ['step', 'text', 'link', 'linkText']);
+    for (const l of [c, ...(c.more || [])]) {
+      check(typeof l.link === 'string' && /^#[a-z0-9-]+$/.test(l.link) && htmlIds.has(l.link.slice(1)), `${F} primer.chain[${i}] ${c.step}: link "${l.link}" is not an element id in agri.html`);
+      check(typeof l.linkText === 'string' && l.linkText.trim().length > 0, `${F} primer.chain[${i}] ${c.step}: link "${l.link}" needs a linkText`);
+    }
+  });
   (P.calendar || []).forEach((c, i) => { requireFields(`${F} primer.calendar[${i}]`, c, ['commodity', 'origin', 'months']); inSet(`${F} primer.calendar[${i}]`, c.commodity, AGRI_COMMODITY, 'commodity'); });
   (P.glossary || []).forEach((g, i) => requireFields(`${F} primer.glossary[${i}]`, g, ['term', 'text']));
   (P.units || []).forEach((u, i) => { requireFields(`${F} primer.units[${i}]`, u, ['from', 'to', 'source']); check(isNum(u.factor) && u.factor > 0, `${F} primer.units[${i}]: factor must be > 0`); });

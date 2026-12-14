@@ -197,11 +197,47 @@
   .lc svg { display: block; width: 100%; height: auto; overflow: visible; }
 
   /* chain, calendar and method (sections 1 and 11) */
-  .chain { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: step; }
-  @media (max-width: 1000px) { .chain { grid-template-columns: 1fr; } }
-  .chain .chain-step { counter-increment: step; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 14px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
-  .chain .chain-step b { display: block; color: var(--ink); margin-bottom: 2px; }
-  .chain .chain-step b::before { content: counter(step) ". "; color: var(--ink-muted); }
+  /* the chain: six steps in a row with arrows (three per row below 1100 px, one column with down arrows on a phone) */
+  .chain-bar { gap: 6px 10px; }
+  #chain-q { background: var(--panel); color: var(--ink); border: 1px solid var(--panel-border); border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 12.5px; }
+  .chain-cap { font-size: 12px; color: var(--ink-soft); margin: 4px 0 10px; }
+  .chain { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; align-items: stretch; margin: 0 0 8px; }
+  .chain .step { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 12px; margin-right: 18px; font-size: 12.3px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .chain .step:last-child { margin-right: 0; }
+  .chain .step:not(:last-child)::after { content: "→"; position: absolute; right: -16px; top: 34px; color: var(--ink-muted); font-size: 16px; }
+  .chain .step .num { font-size: 10.5px; color: var(--ink-muted); font-family: Consolas, monospace; }
+  .chain .step h3 { margin: 2px 0 6px; font-size: 14px; color: var(--ink); }
+  .chain .step .ico { display: block; width: 100%; max-width: 132px; height: 46px; margin: 2px 0 8px; }
+  .chain .step .body { flex: 1; }
+  .chain .step .cost { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--panel-border); font-size: 11.8px; }
+  .chain .step .cost b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .chain .step .cost .na { font-style: italic; }
+  .chain .step .cost .line, .chain .step .cost .calc { display: block; margin-top: 4px; }
+  .chain .step .cost .calc { color: var(--ink-soft); }
+  .chain .step .muted { color: var(--ink-muted); }
+  .chain .step .ev { margin-top: 6px; font-size: 11.5px; color: var(--ink-muted); }
+  .chain .step a, .chain-foot a { color: #8fc1f0; }
+  .chain-foot { font-size: 10.5px; color: var(--ink-muted); font-family: Consolas, monospace; line-height: 1.45; margin: 0 0 14px; overflow-wrap: anywhere; }
+  @media (max-width: 1100px) { .chain { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; } .chain .step:nth-child(3n) { margin-right: 0; } .chain .step:nth-child(3n)::after { display: none; } }
+  @media (max-width: 600px) {
+    .chain { grid-template-columns: minmax(0, 1fr); row-gap: 22px; }
+    .chain .step { margin-right: 0; }
+    .chain .step:not(:last-child)::after { content: "↓"; display: block; right: auto; left: 50%; top: auto; bottom: -21px; transform: translateX(-50%); }
+    #chain-route { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    #chain-route button:nth-child(3) { border-left: 0; }
+    #chain-route button:nth-child(n+3) { border-top: 1px solid var(--panel-border); }
+  }
+  #chain .card { min-width: 0; }
+  #chain .card h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  #chain .nodata { color: var(--ink-soft); font-size: 12.5px; }
+  #chain .foot { overflow-wrap: anywhere; }
+  #chain .foot a { color: #8fc1f0; }
+  #chain .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 4px; justify-content: flex-start; }
+  #chain .legend svg { display: inline-block; vertical-align: middle; margin-right: 4px; }
+  #chain .chart > div > svg { display: block; max-width: 100%; }
+  #chain .chart .hit { cursor: crosshair; }
+  #chain .chart svg text.mark { font-size: 10.5px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+  #chain g.chain-row:focus-visible { outline: 1px solid var(--ink-soft); }
   table.sheet { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 1.5; }
   table.sheet th, table.sheet td { text-align: left; vertical-align: top; padding: 5px 12px 5px 0; border-bottom: 1px solid var(--panel-border); color: var(--ink-soft); overflow-wrap: anywhere; }
   table.sheet th { color: var(--ink); font-weight: 600; }
@@ -302,7 +338,7 @@
     section { padding: 12px 0 4px; margin-top: 8px; }
     section h2 { break-after: avoid; }
     .charts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .card, .timeline li, .scen-banner { break-inside: avoid; }
+    .card, .timeline li, .scen-banner, .chain .step { break-inside: avoid; }
     .card svg { max-width: 100%; height: auto; }
     .card svg text[fill="#e8edf2"] { fill: #111; }
     .card svg text[fill="#8fa0b0"] { fill: #3a4550; }
@@ -311,7 +347,7 @@
     .card svg [fill="#0b1016"], .card svg [fill="#16263a"], .card svg [fill="#2a1a14"], .card svg [fill="#2a1420"] { fill: #fff; }
     .card svg [stroke="#0b1016"] { stroke: #fff; }
     #detail .stat { background: var(--panel-2); }
-    .scen-banner, .bar, .hb .fill, .keyline i, .card svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .scen-banner, .bar, .hb .fill, .keyline i, .card svg, .chain .step .ico { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     footer { font-size: 9.5px; }
   }
 </style>
@@ -391,8 +427,14 @@
 
 <section id="chain" aria-labelledby="chain-h">
   <h2 id="chain-h">The chain: from field to mill</h2>
-  <p class="lead">Grain, oilseeds and fertiliser pass through the same links, and a delay at any one of them (a low river, a closed strait, a full port) shows up as a price or a freight rate further on. The calendar under the chain gives the harvest and planting months for the few origins where an official page states them.</p>
-  <ol class="chain" id="chain-steps"></ol>
+  <p class="lead">Follow one tonne of soybeans from a farm in Iowa or Mato Grosso to Shanghai, with what each step cost in a quarter: the US Department of Agriculture's figures, in US dollars per tonne. Pick a route and a quarter; each step links to the section with its evidence. Grain, oilseeds and fertiliser pass through the same links, and a delay at any one of them (a low river, a closed strait, a full port) shows up as a price or a freight rate further on. The calendar under the chain gives the harvest and planting months for the few origins where an official page states them.</p>
+  <div class="toolbar chain-bar"><span class="who-lab" id="chain-route-lab">Route</span>
+    <div class="seg" id="chain-route" role="group" aria-labelledby="chain-route-lab"></div>
+    <label class="who-lab" for="chain-q">Quarter</label><select id="chain-q"></select></div>
+  <div class="chain-cap" id="chain-cap"></div>
+  <div class="chain" id="chain-steps"></div>
+  <div class="chain-foot" id="chain-foot"></div>
+  <div class="charts" id="chain-charts"></div>
   <div class="card scroll-x"><h3>Crop calendar</h3>
     <div class="cap">Partial: five rows. Only origins and crops that an official page states are listed, and each row names its source. USDA's IPAD crop-calendar tables could not be reached, so US corn, Argentina, the Black Sea, Australia and Canada are not shown.</div>
     <table class="sheet" id="calendar"><thead><tr><th>Crop</th><th>Origin</th><th>When</th><th>Source</th></tr></thead><tbody></tbody></table>

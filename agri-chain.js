@@ -31,7 +31,9 @@
     return hit ? { ratePct: hit.ratePct, from: hit.from, source: hit.source } : null;
   }
 
+  // Landed cost incl. tariff (2 dp); null when either input is not a finite number, so a gap never shows as $0.
   function withTariff(landed, ratePct) {
+    if (!Number.isFinite(landed) || !Number.isFinite(ratePct)) return null;
     return Math.round(landed * (1 + ratePct / 100) * 100) / 100;
   }
 
