@@ -16,6 +16,8 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **FLAGs:** none.
 - **Task 2 (chain and drivers, energy prices and PSD balance sheets), branch `agri-next`:** `prices.mjs` gains `brent` ("Crude oil, Brent", $/bbl), `ng_europe` and `ng_us` ("Natural gas, Europe/US", $/mmbtu), group `energy`, each with the unit read from the sheet's unit row (existing series keep `US$/mt`). `psd.mjs` adds `crops.<crop>.balance` (production, ending stocks, area harvested, domestic consumption for the world, summed over country rows with the EU counted once, and the listed countries; million t / million ha, top-level `balanceUnits`). A listed country or attribute that vanishes throws (FLAG). Validators updated; existing keys unchanged. Verified: `npm run test:unit` 212 pass; `npm run validate` 12,693 checks passed; data refreshed (Pink Sheet as of 2 Dec 2026, PSD release 2026-12).
 - **FLAGs (Task 2):** none.
+- **Task 3 (chain and drivers, BRL per USD), branch `agri-next`:** `scripts/agri/fx.mjs` reads FRED `DEXBZUS` (Federal Reserve H.10 daily noon buying rates; CSV header `observation_date,DEXBZUS`, holidays blank) and writes `data/agri/fx.json`: monthly mean to 4 dp from 2015-01 (144 months to 2026-12, `asOf` = last published day, 2026-12-04). Blank or `.` days are skipped and a month with no valid day is omitted. A changed header or non-numeric value throws (FLAG). `validateFx` and unit tests on a saved extract. Licence: public domain (Board of Governors of the Federal Reserve System, H.10, via FRED).
+- **FLAGs (Task 3):** none.
 
 ## 2026-12-09 · agri page
 - **Task 1 (page scaffold, globe, nav and rename), branch `agri-page`:**

@@ -854,6 +854,16 @@ export function validateSoyCost(D) {
   }
   return { routes: Object.keys(D.routes || {}).length, asOf: D.asOf };
 }
+export function validateFx(D) {
+  const F = 'fx.json';
+  derivedMeta(F, D);
+  const s = D.series?.brlPerUsd, pts = s?.points || [];
+  check(!!s && isStr(s.label) && s.unit === 'BRL per USD' && isStr(s.basis), `${F}: series.brlPerUsd needs label, unit "BRL per USD" and basis`);
+  check(pts.length >= 100, `${F} brlPerUsd: only ${pts.length} points, the driver reading needs 100 or more`);
+  check(pts.every((p, i) => /^\d{4}-(0[1-9]|1[0-2])$/.test(p[0] ?? '') && isNum(p[1]) && p[1] > 0 && p[1] < 50 && (i === 0 || pts[i - 1][0] < p[0])), `${F} brlPerUsd: points must be [YYYY-MM, 0 < rate < 50], strictly ascending by month`);
+  check(isDate(D.latestDay) && D.asOf === D.latestDay, `${F}: latestDay must be YYYY-MM-DD and equal asOf`);
+  return { months: pts.length, latest: pts.at(-1)?.[0], asOf: D.asOf };
+}
 export function validateFreight(D) {
   const F = 'freight.json';
   derivedMeta(F, D);
@@ -1073,6 +1083,7 @@ function main() {
   run('agri/prices.json', validatePinkSheet);
   run('agri/freight.json', validateFreight);
   run('agri/soycost.json', validateSoyCost);
+  run('agri/fx.json', validateFx);
   run('agri/chokepoints.json', validateChokepoints);
   run('agri/bsgi.json', validateBsgi);
   run('agri/rivers.json', validateRivers);

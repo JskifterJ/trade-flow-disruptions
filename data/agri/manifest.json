@@ -125,6 +125,13 @@
       "rows": 193,
       "licence": "Public domain (US government work, USDA AMS Transportation Services Division)",
       "status": "ok"
+    },
+    "fred-dexbzus": {
+      "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXBZUS",
+      "fetchedAt": "2026-12-14T07:38:56.767Z",
+      "rows": 144,
+      "licence": "Public domain (Board of Governors of the Federal Reserve System, H.10, via FRED)",
+      "status": "ok"
     }
   }
 }
