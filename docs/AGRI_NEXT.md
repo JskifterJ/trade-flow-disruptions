@@ -1,6 +1,6 @@
 # Agriculture page: planned next work
 
-Status: brainstorm in progress (2026-12-10). Not designed or approved yet. Builds on PR #4
+Status: designed 2026-12-14, see docs/superpowers/specs/2026-12-14-agri-chain-drivers-design.md. Builds on PR #4
 (`agri-page`), so start from that branch or from `main` once J. has merged it.
 
 **Why:** the site is public. J. wants people to learn how agricultural trade works by
