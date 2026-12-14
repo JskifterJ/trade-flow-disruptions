@@ -600,6 +600,13 @@ function placeTexts() {
     const p = projection([d.lon, d.lat]);
     if (p) placed.push({ x: p[0] - 7 * MS, y: p[1] - 7 * MS, w: 14 * MS, h: 14 * MS });
   });
+  // ...and so do the anchorage count badges (Black Sea: Kerch Strait and Bosporus labels sat on top of them)
+  gAnchorages.selectAll('g').each(function (d) {
+    if (this.style.display === 'none') return;
+    const p = projection([d.lon, d.lat]);
+    const w = +d3.select(this).select('rect.m').attr('width') || 14;
+    if (p) placed.push({ x: p[0] - (w / 2) * MS, y: p[1] - 7 * MS, w: w * MS, h: 14 * MS });
+  });
   cand.forEach(({ n, d, rule, lon, lat }) => {
     const p = projection([lon, lat]);
     if (!p) return;
