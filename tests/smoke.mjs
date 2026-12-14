@@ -48,7 +48,7 @@ function check(ok, msg) { checks++; if (!ok) failures.push(msg); }
 // PW_CHROMIUM: use a preinstalled Chromium when it doesn't match the pinned Playwright build
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 
-async function openPage(file, vp, hash = '') {
+async function openPage(file, vp, hash = '', setup = null) {
   const [name, width, height] = vp;
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: name === 'phone' });
   const page = await ctx.newPage();
@@ -67,6 +67,7 @@ async function openPage(file, vp, hash = '') {
     errors.push(`unexpected external request: ${url}`);
     return route.abort();
   });
+  if (setup) await setup(page); // e.g. a route that serves altered data (registered last, so it wins)
   await page.goto(`${BASE}/${file}${hash}`);
   return { page, ctx, errors, tag: `${file.replace('.html', '')}-${name}` };
 }
@@ -944,6 +945,8 @@ async function testAgriChain(vp) {
     for (const s of ['$482.02', 'sum of USDA figures', '13%', '≈ $544.68']) check(last.includes(s), `${tag}: last step lacks "${s}" (${last.replace(/\s+/g, ' ').slice(0, 200)})`);
   }
   check(!BAD.test(await chainText(page)), `${tag}: default chain shows $0.00, NaN, undefined or Infinity`);
+  // the calculator calls back on load: the US ocean step invites closing Panama
+  check((await stepText(4)).includes('Close the Panama Canal'), `${tag}: default ocean step lacks the "Close the Panama Canal" prompt (calculator callback on load)`);
   // every route, every common quarter offered: nothing reads $0.00 / NaN
   for (const r of ['br-mt-santos-truck', 'br-mt-santos-rail', 'br-mt-santarem', 'us-davenport']) {
     await page.click(`#chain-route button[data-r="${r}"]`); await page.waitForTimeout(150);
@@ -964,6 +967,10 @@ async function testAgriChain(vp) {
     await page.selectOption('#chain-q', q0); await page.waitForTimeout(150);
     check(await page.evaluate(() => state.chainQ) === q0, `${tag}: quarter picker did not set ${q0}`);
     check(!(await stepText(0)).includes('$376.26') && !BAD.test(await chainText(page)), `${tag}: quarter ${q0} did not redraw the farm step cleanly`);
+    // a quarter before the tariff series starts (10 Mar 2025): no rate, no incl.-tariff figure
+    await page.selectOption('#chain-q', '2024Q4'); await page.waitForTimeout(150);
+    const last = await stepText(5);
+    check(last.includes('tariff not shown for this quarter') && !last.includes('incl. tariff'), `${tag}: 2024 Q4 should say "tariff not shown for this quarter" and show no incl.-tariff figure`);
     await page.selectOption('#chain-q', '2025Q4'); await page.waitForTimeout(150);
   }
   // evidence links resolve
@@ -986,6 +993,8 @@ async function testAgriChain(vp) {
     check(t.includes('calculator estimate') && t.includes('Panama'), `${tag}: ocean step lacks the calculator estimate with Panama closed (${t.replace(/\s+/g, ' ').slice(0, 200)})`);
     check(t.includes('$55.32'), `${tag}: the USDA ocean figure must stay $55.32 with Panama closed`);
   }
+  await page.locator('#chain').scrollIntoViewIfNeeded();
+  await page.locator('#chain').screenshot({ path: `${SHOTS}/${tag}-steps.png` }); // only Panama closed; ${tag}.png is the docs test's shot
   for (const k of await page.locator('#voy-in .toggles input').evaluateAll((els) => els.map((e) => e.dataset.k))) await box(k).uncheck();
   await page.waitForTimeout(300);
   {
@@ -996,8 +1005,6 @@ async function testAgriChain(vp) {
   await page.click(`#chain-route button[data-r="br-mt-santos-rail"]`); await page.waitForTimeout(150);
   check(await page.locator('#chain-calc').count() === 0 && !(await stepText(4)).includes('calculator estimate'), `${tag}: Brazil routes get no calculator line`);
   await page.click(`#chain-route button[data-r="us-davenport"]`); await page.waitForTimeout(150);
-  await page.locator('#chain').scrollIntoViewIfNeeded();
-  await page.locator('#chain').screenshot({ path: `${SHOTS}/${tag}-steps.png` }); // ${tag}.png is the docs test's shot
   // phone: steps stack vertically
   if (vp[0] === 'phone') {
     const boxes = await steps.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left }; }));
@@ -1028,6 +1035,19 @@ async function testAgriChain(vp) {
     }
     if (hash === '#route=nope') check((await hashOf(o.page)) === '', `${o.tag} ${hash}: unknown route should be dropped (hash is ${await hashOf(o.page)})`);
     for (const e of o.errors) failures.push(`${o.tag} ${hash}: ${e}`);
+    await o.ctx.close();
+  }
+  // a route missing from soycost.json (here the default one) is left out; the chain and the rest of section 1 still render
+  {
+    const soy = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/agri/soycost.json'), 'utf8'));
+    delete soy.routes['us-davenport'];
+    const o = await openPage('agri.html', vp, '', (p) => p.route('**/data/agri/soycost.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(soy) })));
+    await agriReady(o.page); await o.page.waitForTimeout(900);
+    check(await o.page.locator('#chain-steps .step').count() === 6 && await o.page.locator('#chain-route button').count() === 3, `${o.tag} missing route: expected 6 steps and 3 route buttons`);
+    check(await o.page.evaluate(() => state.chainRoute) === 'br-mt-santos-truck', `${o.tag} missing route: should fall back to the first route in the data`);
+    check(!BAD.test(await chainText(o.page)) && await o.page.locator('#chain-charts .chart svg').count() >= 2, `${o.tag} missing route: chain shows bad text or charts did not draw`);
+    check(await o.page.locator('#calendar tbody tr').count() >= 4 && await o.page.locator('#timeline li').count() > 0, `${o.tag} missing route: calendar or timeline blank`);
+    for (const e of o.errors) failures.push(`${o.tag} missing route: ${e}`);
     await o.ctx.close();
   }
 }

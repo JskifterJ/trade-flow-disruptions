@@ -1344,7 +1344,7 @@ const LINK = {
   to: { get: () => (VOY.touched ? VOY.to : null) },
   open: { get: () => (VOY.touched ? VOY_PASSAGES.filter((k) => VOY.open[k]).join(',') || 'none' : null) },
   // the chain: the route is written whenever the view is not the default, so #route=…&quarter=… round-trips
-  route: { get: () => (state.chainQ !== chainDefaultQ() || state.chainRoute !== CHAIN_DEFAULT_ROUTE ? state.chainRoute : null) },
+  route: { get: () => (state.chainQ !== chainDefaultQ() || state.chainRoute !== chainDefaultRoute() ? state.chainRoute : null) },
   quarter: { get: () => (state.chainQ !== chainDefaultQ() ? state.chainQ : null) },
 };
 let hashLock = true; // until boot has read the incoming hash
@@ -1393,7 +1393,7 @@ function applyHash() {
   }
   // chain: #route=<route id>&quarter=<YYYYQn>; an unknown route or a quarter no route has falls back to the default
   const cr = q.get('route'), cq = q.get('quarter');
-  setChain(chainRouteOk(cr) ? cr : CHAIN_DEFAULT_ROUTE, chainQuarterOk(cq) ? cq : chainDefaultQ());
+  setChain(chainRouteOk(cr) ? cr : chainDefaultRoute(), chainQuarterOk(cq) ? cq : chainDefaultQ());
   hashLock = false;
   writeHash(); // drop anything unrecognised
 }
@@ -2366,9 +2366,12 @@ const CHAIN_MODES = [{ k: 'truck', label: 'Truck', color: '#b8c4d0' }, { k: 'bar
 const qLabel = (q) => q.replace('Q', ' Q');
 const fmtDayLong = d3.utcFormat('%-d %b %Y');
 const chainRoute = () => CHAIN_ROUTES.find((r) => r.id === state.chainRoute);
+// the routes present in soycost.json: a route that vanished from the data is left out rather than throwing
+const chainRoutesIn = () => (CHAIN.data ? CHAIN_ROUTES.filter((r) => Object.hasOwn(CHAIN.data.routes, r.id)) : CHAIN_ROUTES);
+const chainDefaultRoute = () => { const rs = chainRoutesIn(); return rs.some((r) => r.id === CHAIN_DEFAULT_ROUTE) ? CHAIN_DEFAULT_ROUTE : rs[0]?.id ?? CHAIN_DEFAULT_ROUTE; };
 const chainSource = (S) => `USDA AMS Grain Transportation, soybean transportation cost indicators, datasets g9w7-d2kh (US) and j7xv-dz9h (Brazil): ${S.source}`;
 // default quarter: the latest one with figures for every route
-const chainDefaultQ = () => (CHAIN.data ? AgriChain.commonQuarters(CHAIN.data, CHAIN_ROUTES.map((r) => r.id)).at(-1) ?? null : null);
+const chainDefaultQ = () => (CHAIN.data ? AgriChain.commonQuarters(CHAIN.data, chainRoutesIn().map((r) => r.id)).at(-1) ?? null : null);
 const chainRouteOk = (id) => id != null && CHAIN_ROUTES.some((r) => r.id === id) && !!CHAIN.data && Object.hasOwn(CHAIN.data.routes, id);
 // a linked quarter is kept if any route has a figure for it (the steps then say which routes lack one)
 const chainQuarterOk = (q) => /^\d{4}Q[1-4]$/.test(q ?? '') && !!CHAIN.data && Object.values(CHAIN.data.routes).some((r) => r.quarters.some((e) => e.q === q));
@@ -2403,6 +2406,7 @@ function chainIcons() {
 function chainCosts(r, c, q) {
   const S = CHAIN.data;
   if (!S) return Array(6).fill('<span class="na">no data: data/agri/soycost.json is missing or unreadable (see data/agri/manifest.json)</span>');
+  if (!Object.hasOwn(S.routes, r.id)) return Array(6).fill('<span class="na">no figures: this route is missing from data/agri/soycost.json (see data/agri/manifest.json)</span>');
   if (!c) return Array(6).fill(`<span class="na">${esc(S.routes[r.id].label.split(' → ')[0])}: no USDA figure for this quarter</span>`);
   const fig = (label, v) => `${label} <b>${usd(v)}</b>/t`;
   const unused = (label) => `<span class="na">${label}: not used on this route</span>`;
@@ -2429,16 +2433,16 @@ function chainCosts(r, c, q) {
 }
 
 function renderChain() {
-  const S = CHAIN.data, r = chainRoute(), q = state.chainQ, P = D.primer.chain;
-  d3.select('#chain-route').selectAll('button').data(CHAIN_ROUTES).join('button').attr('type', 'button').attr('data-r', (d) => d.id).text((d) => d.short)
+  const S = CHAIN.data, r = chainRoute(), q = state.chainQ, P = D.primer.chain, R = S?.routes[r.id];
+  d3.select('#chain-route').selectAll('button').data(chainRoutesIn()).join('button').attr('type', 'button').attr('data-r', (d) => d.id).text((d) => d.short)
     .attr('disabled', S ? null : true).on('click', (e, d) => setChain(d.id, state.chainQ));
   pressed('#chain-route button', 'r', state.chainRoute);
-  const common = S ? [...AgriChain.commonQuarters(S, CHAIN_ROUTES.map((x) => x.id))].reverse() : [];
+  const common = S ? [...AgriChain.commonQuarters(S, chainRoutesIn().map((x) => x.id))].reverse() : [];
   const opts = q && !common.includes(q) ? [q, ...common] : common;
   d3.select('#chain-q').attr('disabled', S ? null : true).on('change', function () { setChain(state.chainRoute, this.value); })
     .selectAll('option').data(opts).join('option').attr('value', (d) => d).text((d) => (common.includes(d) ? qLabel(d) : `${qLabel(d)} (not every route)`)).property('selected', (d) => d === q);
-  d3.select('#chain-cap').html(S ? `${esc(S.routes[r.id].label)} · ${q ? esc(qLabel(q)) : ''} · US$ per tonne, as published by USDA` : '');
-  const c = S && q ? AgriChain.stepCosts(S.routes[r.id], q) : null;
+  d3.select('#chain-cap').html(R ? `${esc(R.label)} · ${q ? esc(qLabel(q)) : ''} · US$ per tonne, as published by USDA` : '');
+  const c = R && q ? AgriChain.stepCosts(R, q) : null;
   const costs = chainCosts(r, c, q), icons = chainIcons();
   const links = (s) => [s, ...(s.more || [])].map((l) => `<a href="${esc(l.link)}">${esc(l.linkText)}</a>`).join(', ');
   d3.select('#chain-steps').selectAll('div.step').data(P).join('div').attr('class', 'step')
@@ -2448,7 +2452,7 @@ function renderChain() {
     const a = e.target.closest('a[href^="#"]'), el = a && document.getElementById(a.getAttribute('href').slice(1));
     if (el) { e.preventDefault(); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
-  d3.select('#chain-foot').html(S ? `<span class="asof">as of ${esc(q ? AgriChain.quarterEnd(q) : S.asOf)}</span> (end of the quarter shown) · ${linkify(chainSource(S))} · ${esc(S.licence)} · tariff levels: China's tariff view in the origin section` : 'no data yet');
+  d3.select('#chain-foot').html(S ? `<span class="asof">as of ${esc(q ? AgriChain.quarterEnd(q) : S.asOf)}</span> (end of the quarter shown) · ${linkify(chainSource(S))} · ${esc(S.licence)} · tariff levels: cited facts, each linked to its source (official rates as reported there; the full list is in China's tariff view of the origin section)` : 'no data yet');
   chainOceanNote();
   chainCharts();
 }
@@ -2482,7 +2486,7 @@ function chainCharts() {
   }
   const S = CHAIN.data, q = state.chainQ;
   d3.select('#chain-stack-h').text(`Transport cost per route${q ? `, ${qLabel(q)}` : ''}`);
-  if (!S || !q) {
+  if (!S || !q || !chainRoutesIn().length) {
     ['chain-stack', 'chain-hist'].forEach((id) => { noData(id, 'No data: data/agri/soycost.json is missing or unreadable (see data/agri/manifest.json for the last fetch).'); chartFoot(id, null, 'USDA AMS Grain Transportation', ''); });
     return;
   }
@@ -2491,10 +2495,11 @@ function chainCharts() {
 }
 
 function chainStack(S, q) {
+  const RS = chainRoutesIn();
   const id = 'chain-stack', box = d3.select(`#bars-${id}`).html('');
   const w = Math.max(280, box.node().clientWidth || 560), narrow = w < 460;
-  const lw = narrow ? 112 : 150, vw = 58, rowH = 30, top = 4, h = top + CHAIN_ROUTES.length * rowH + 4;
-  const rows = CHAIN_ROUTES.map((r) => ({ r, c: AgriChain.stepCosts(S.routes[r.id], q), tr: S.routes[r.id].quarters.find((e) => e.q === q)?.transport ?? null }));
+  const lw = narrow ? 112 : 150, vw = 58, rowH = 30, top = 4, h = top + RS.length * rowH + 4;
+  const rows = RS.map((r) => ({ r, c: AgriChain.stepCosts(S.routes[r.id], q), tr: S.routes[r.id].quarters.find((e) => e.q === q)?.transport ?? null }));
   const x = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.tr) || 1]).range([lw, w - vw]);
   const s = box.append('svg').attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img')
     .attr('aria-label', `Transport cost per tonne by step for each route, ${qLabel(q)}. The same numbers are in the table below.`);
@@ -2519,7 +2524,7 @@ function chainStack(S, q) {
   // keyboard: each row is a button (SVG <g> has no .click(), so Enter/Space call the route switch directly)
   d3.selectAll(`#bars-${id} g.chain-row`).attr('tabindex', 0).attr('role', 'button')
     .on('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setChain(this.dataset.r, q); } })
-    .attr('aria-label', function () { return CHAIN_ROUTES.find((r) => r.id === this.dataset.r).short; }).attr('aria-pressed', function () { return this.dataset.r === state.chainRoute; });
+    .attr('aria-label', function () { return RS.find((r) => r.id === this.dataset.r).short; }).attr('aria-pressed', function () { return this.dataset.r === state.chainRoute; });
   legend(id, CHAIN_MODES.map((m) => ({ label: m.label, color: m.color, box: true })));
   chartFoot(id, AgriChain.quarterEnd(q), chainSource(S), S.licence);
   tableView(`#ch-${id}`, [{ caption: `Transport cost by step, ${qLabel(q)}, US$ per tonne (– = not used on this route or no figure)`, cols: ['Route', ...CHAIN_MODES.map((m) => m.label), 'Transport'],
@@ -2527,33 +2532,35 @@ function chainStack(S, q) {
 }
 
 function chainHist(S, q) {
+  const RS = chainRoutesIn();
   const id = 'chain-hist';
-  const qs = [...new Set(CHAIN_ROUTES.flatMap((r) => S.routes[r.id].quarters.map((e) => e.q)))].sort();
+  const qs = [...new Set(RS.flatMap((r) => S.routes[r.id].quarters.map((e) => e.q)))].sort();
   const pts = qs.map((qq) => ({ q: qq, date: parseDay(AgriChain.quarterEnd(qq)) }));
-  const val = Object.fromEntries(CHAIN_ROUTES.map((r) => [r.id, new Map(S.routes[r.id].quarters.filter((e) => e.transport != null).map((e) => [e.q, e.transport]))]));
-  const yMax = d3.max(CHAIN_ROUTES, (r) => d3.max([...val[r.id].values()]));
-  const lastOf = (rid) => S.routes[rid].quarters.at(-1).q;
-  d3.select('#cap-chain-hist').text(`USDA's total transport cost (truck + barge or rail + ocean) to Shanghai, US$ per tonne, each quarter published. The US series runs ${qLabel(S.routes['us-davenport'].quarters[0].q)} to ${qLabel(lastOf('us-davenport'))}, Brazil's to ${qLabel(lastOf('br-mt-santos-truck'))}; gaps are quarters without a figure. Dashed vertical line: the quarter shown above.`);
+  const val = Object.fromEntries(RS.map((r) => [r.id, new Map(S.routes[r.id].quarters.filter((e) => e.transport != null).map((e) => [e.q, e.transport]))]));
+  const yMax = d3.max(RS, (r) => d3.max([...val[r.id].values()]));
+  // each series' span, from the data (US and Brazil end in different quarters)
+  const span = (label, ids) => { const qq = ids.filter((rid) => RS.some((r) => r.id === rid)).flatMap((rid) => S.routes[rid].quarters.map((e) => e.q)).sort(); return qq.length ? `${label} ${qLabel(qq[0])} to ${qLabel(qq.at(-1))}` : null; };
+  const spans = [span('US', ['us-davenport']), span('Brazil', ['br-mt-santos-truck', 'br-mt-santos-rail', 'br-mt-santarem'])].filter(Boolean).join(', ');
+  d3.select('#cap-chain-hist').text(`USDA's total transport cost (truck + barge or rail + ocean) to Shanghai, US$ per tonne, each quarter published (${spans}); gaps are quarters without a figure. Dashed vertical line: the quarter shown above.`);
   const { s, x, y, w, h, m } = timeFrame(`#bars-${id}`, [pts[0].date, pts.at(-1).date], [0, yMax * 1.05], 'US$/t', fmtUsd, { top: 40, left: 42 });
   s.attr('role', 'img').attr('aria-label', `Total transport cost per tonne for each route by quarter, ${qs[0]} to ${qs.at(-1)}. The same numbers are in the table below.`);
   addMarks(s, x, m, h, [{ date: parseDay(AgriChain.quarterEnd(q)), label: qLabel(q), row: 0 }]);
-  CHAIN_ROUTES.forEach((r) => {
+  RS.forEach((r) => {
     const mp = val[r.id], on = r.id === state.chainRoute;
     s.append('path').attr('class', `line line-${r.id}`).attr('data-points', mp.size).attr('fill', 'none').attr('stroke', r.color).attr('stroke-width', on ? 2.8 : 1.6).attr('stroke-opacity', on ? 1 : 0.75).attr('stroke-linejoin', 'round').attr('stroke-dasharray', r.dash)
       .attr('d', d3.line().defined((d) => mp.has(d.q)).x((d) => x(d.date)).y((d) => y(mp.get(d.q)))(pts));
   });
-  hoverLayer(s, x, m, w, h, pts, (d) => CHAIN_ROUTES.map((r) => `<span style="color:${r.color}">●</span> ${esc(r.short)}: <b>${val[r.id].has(d.q) ? `${usd(val[r.id].get(d.q))}` : 'no figure'}</b>`).concat('<span class="muted">USDA AMS, public domain</span>'), (d) => qLabel(d.q));
-  legend(id, CHAIN_ROUTES.map((r) => ({ label: r.short, color: r.color, dash: r.dash })));
+  hoverLayer(s, x, m, w, h, pts, (d) => RS.map((r) => `<span style="color:${r.color}">●</span> ${esc(r.short)}: <b>${val[r.id].has(d.q) ? `${usd(val[r.id].get(d.q))}` : 'no figure'}</b>`).concat('<span class="muted">USDA AMS, public domain</span>'), (d) => qLabel(d.q));
+  legend(id, RS.map((r) => ({ label: r.short, color: r.color, dash: r.dash })));
   chartFoot(id, S.asOf, chainSource(S), S.licence);
-  tableView(`#ch-${id}`, [{ caption: 'Total transport cost to Shanghai, US$ per tonne (latest quarter first)', cols: ['Quarter', ...CHAIN_ROUTES.map((r) => r.short)],
-    rows: [...pts].reverse().map((d) => [qLabel(d.q), ...CHAIN_ROUTES.map((r) => (val[r.id].has(d.q) ? val[r.id].get(d.q).toFixed(2) : null))]) }]);
+  tableView(`#ch-${id}`, [{ caption: 'Total transport cost to Shanghai, US$ per tonne (latest quarter first)', cols: ['Quarter', ...RS.map((r) => r.short)],
+    rows: [...pts].reverse().map((d) => [qLabel(d.q), ...RS.map((r) => (val[r.id].has(d.q) ? val[r.id].get(d.q).toFixed(2) : null))]) }]);
 }
 
 // ------------------------------------------------- sections 1 and 11: chain, calendar, timeline, glossary, units, method
 // Everything here is read from data/agri.json (primer, timeline, sources) and data/agri/manifest.json: nothing is typed in twice.
 function renderPrimer() {
   const P = D.primer;
-  renderChain();
   d3.select('#calendar tbody').selectAll('tr').data(P.calendar).join('tr').html((c) =>
     `<td><span style="color:${COMMODITY[c.commodity].c}">●</span> ${esc(COMMODITY[c.commodity].label)}</td><td>${esc(c.origin)}</td><td>${esc(c.months)}</td><td>${linkify(c.source)}</td>`);
   // timeline: oldest first; each date opens the event with the same date (events carry the sources)
@@ -2568,6 +2575,7 @@ function renderPrimer() {
   for (const g of P.glossary) { d3.select('#gloss').append('dt').text(g.term); d3.select('#gloss').append('dd').text(g.text); }
   d3.select('#units tbody').selectAll('tr').data(P.units).join('tr').html((u) =>
     `<td>${esc(u.from)}</td><td>${esc(u.factor.toLocaleString('en-US', { maximumFractionDigits: 7 }))} ${esc(u.to)}</td><td>${linkify(u.source)}</td>`);
+  renderChain(); // last, so a problem in the chain data cannot blank the calendar, timeline, glossary or units
 }
 // Data and method: one row per manifest source id (the fetchers write it), with licence, last fetch and status.
 function renderMethod(manifest) {
@@ -2604,7 +2612,7 @@ Promise.all([
 ]).then(([world, data, psd, fert, pinkSheet, ocean, ports, grain, rivs, vhiData, usdmData, eoLayers, anchors, manifest, soy]) => {
   D = data;
   CHAIN.data = soy;
-  state.chainRoute = CHAIN_DEFAULT_ROUTE; state.chainQ = chainDefaultQ();
+  state.chainRoute = chainDefaultRoute(); state.chainQ = chainDefaultQ();
   prices.data = pinkSheet;
   freight.data = ocean;
   traffic.data = ports; traffic.bsgi = grain;
