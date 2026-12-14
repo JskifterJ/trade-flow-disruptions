@@ -13024,9 +13024,13 @@
     },
     "ng_europe": {
       "label": "Natural gas, Europe",
-      "spec": "Europe (TTF), monthly average",
+      "spec": "Europe, Netherlands TTF (from Apr 2015), monthly average",
       "group": "energy",
       "unit": "$/mmbtu",
+      "break": {
+        "month": "2015-04",
+        "text": "From Apr 2015 the World Bank's Europe gas price is the Netherlands TTF hub price; Apr 2010 to Mar 2015 it was an average import border price with a spot component, including the UK; Jun 2000 to Mar 2010 the price excluded the UK (World Bank Pink Sheet, Description sheet). Compare across the breaks with care."
+      },
       "points": [
         [
           "2000-01",

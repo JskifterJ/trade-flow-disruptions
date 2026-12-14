@@ -53,6 +53,16 @@ const cases = [
   ['event source without a URL', (D) => { D.events[0].source = 'Reuters'; }, 'URL'],
   ['events out of date order', (D) => { D.events.push({ ...D.events[0] }); }, 'date order'],
   ['zone with an unknown kind', (D) => { D.zones[0].kind = 'fog'; }, 'zone kind'],
+  // price-drivers diagram (drivers): structure only, every edge between known nodes with a polarity
+  ['driver edge to an unknown node', (D) => { D.drivers.edges[0].to = 'moon'; }, 'unknown node'],
+  ['driver edge sign "x"', (D) => { D.drivers.edges[0].sign = 'x'; }, 'sign'],
+  ['driver loop through two nodes without an edge', (D) => { D.drivers.loops[0].path = ['biofuel', 'tariffs']; }, 'loop'],
+  ['driver loop kind contradicts its edge signs', (D) => { const l = D.drivers.loops.find((x) => x.id === 'supply-response'); l.kind = 'reinforcing'; }, 'loop'],
+  ['driver node link not an id in agri.html', (D) => { D.drivers.nodes[0].link = '#nowhere'; }, 'link'],
+  ['driver node with an unknown reading id', (D) => { D.drivers.nodes.find((n) => n.reading).reading = 'tea-leaves'; }, 'reading'],
+  ['driver node without a reading and without a readingNote', (D) => { delete D.drivers.nodes.find((n) => n.reading == null).readingNote; }, 'readingNote'],
+  ['driver text with a number but no source', (D) => { const n = D.drivers.nodes.find((x) => !x.source); n.how += ' About 40% of it.'; }, 'source'],
+  ['driver node outside the viewBox', (D) => { D.drivers.nodes[0].x = 1200; }, 'viewBox'],
 ];
 for (const [name, mutate, expected] of cases) {
   test(name, () => {

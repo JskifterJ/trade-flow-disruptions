@@ -28,7 +28,10 @@ export const SERIES = {
     break: { month: '2020-01', text: 'From Jan 2020 the potassium chloride price is CFR Brazil (granular); before that it was FOB Vancouver.' } },
   // Energy: the sheet's own units, kept per series (the chain page shows them as inputs to fertiliser and freight cost).
   brent: { header: 'Crude oil, Brent', label: 'Crude oil, Brent', spec: 'dated Brent', group: 'energy', unit: '$/bbl' },
-  ng_europe: { header: 'Natural gas, Europe', label: 'Natural gas, Europe', spec: 'Europe (TTF), monthly average', group: 'energy', unit: '$/mmbtu' },
+  // The Bank's "Description" sheet: Netherlands TTF from April 2015; April 2010 to March 2015 an average import
+  // border price with a spot component, including the UK; June 2000 to March 2010 excluding the UK.
+  ng_europe: { header: 'Natural gas, Europe', label: 'Natural gas, Europe', spec: 'Europe, Netherlands TTF (from Apr 2015), monthly average', group: 'energy', unit: '$/mmbtu',
+    break: { month: '2015-04', text: 'From Apr 2015 the World Bank\'s Europe gas price is the Netherlands TTF hub price; Apr 2010 to Mar 2015 it was an average import border price with a spot component, including the UK; Jun 2000 to Mar 2010 the price excluded the UK (World Bank Pink Sheet, Description sheet). Compare across the breaks with care.' } },
   ng_us: { header: 'Natural gas, US', label: 'Natural gas, US', spec: 'US (Henry Hub), monthly average', group: 'energy', unit: '$/mmbtu' },
 };
 
