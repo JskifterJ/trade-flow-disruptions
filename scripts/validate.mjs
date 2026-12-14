@@ -825,6 +825,23 @@ export function validatePinkSheet(D) {
   check(both > 300, `${F}: urea and maize overlap in only ${both} months, the affordability chart needs more than 300`);
   return { series: ids.length, latest: D.latest, asOf: D.asOf };
 }
+export function validateSoyCost(D) {
+  const F = 'soycost.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['destination', 'routes']);
+  const ids = ['us-davenport', 'br-mt-santos-truck', 'br-mt-santos-rail', 'br-mt-santarem'];
+  for (const id of ids) check(id in (D.routes || {}), `${F}: routes.${id} missing`);
+  const STEPS = ['truck', 'barge', 'rail', 'ocean', 'farm', 'transport', 'landed'];
+  for (const [id, r] of Object.entries(D.routes || {})) {
+    const w = `${F} routes.${id}`, qs = r.quarters || [];
+    check(isStr(r.label) && isStr(r.origin) && isStr(r.port) && ['barge', 'truck', 'rail', 'arco-norte'].includes(r.mode) && ['g9w7-d2kh', 'j7xv-dz9h'].includes(r.dataset), `${w}: needs label, origin, port, mode and dataset`);
+    check(qs.length > 0, `${w}: no quarters`);
+    check(qs.every((x, i) => /^\d{4}Q[1-4]$/.test(x.q ?? '') && (i === 0 || qs[i - 1].q < x.q)), `${w}: quarters must be YYYYQn, strictly ascending`);
+    check(qs.every((x) => STEPS.every((k) => x[k] === null || (isNum(x[k]) && x[k] >= 0)) && typeof x.landedIsSum === 'boolean'), `${w}: step costs must be numbers >= 0 or null (never 0 for an unused step) and landedIsSum a boolean`);
+    check(qs.every((x) => !x.landedIsSum || x.landed === null || (isNum(x.farm) && isNum(x.transport) && Math.abs(x.landed - (x.farm + x.transport)) <= 0.05)), `${w}: landed must equal farm + transport within 0.05 when landedIsSum`);
+  }
+  return { routes: Object.keys(D.routes || {}).length, asOf: D.asOf };
+}
 export function validateFreight(D) {
   const F = 'freight.json';
   derivedMeta(F, D);
@@ -1043,6 +1060,7 @@ function main() {
   run('agri/fert.json', validateFert);
   run('agri/prices.json', validatePinkSheet);
   run('agri/freight.json', validateFreight);
+  run('agri/soycost.json', validateSoyCost);
   run('agri/chokepoints.json', validateChokepoints);
   run('agri/bsgi.json', validateBsgi);
   run('agri/rivers.json', validateRivers);

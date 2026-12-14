@@ -118,6 +118,13 @@
       "rows": 254,
       "licence": "Copernicus Sentinel data: free, full and open access (Delegated Regulation (EU) No 1159/2013; legal notice https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice); credit \"Contains modified Copernicus Sentinel data 2026\"; land mask Natural Earth 10 m land, public domain",
       "status": "ok"
+    },
+    "usda-ams-soycost": {
+      "url": "https://agtransport.usda.gov/resource/g9w7-d2kh.json?$limit=5000&$order=year%2Cquarter ; https://agtransport.usda.gov/resource/j7xv-dz9h.json?$limit=5000&$order=year%2Cquarter",
+      "fetchedAt": "2026-12-14T07:23:30.552Z",
+      "rows": 193,
+      "licence": "Public domain (US government work, USDA AMS Transportation Services Division)",
+      "status": "ok"
     }
   }
 }

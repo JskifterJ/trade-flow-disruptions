@@ -11,6 +11,10 @@ Newest first. Each nightly run adds: date, task, what changed, what was verified
 - **Verified:** `npm run validate` 7,162 checks passed; `npm run smoke` 584 checks, 0 failures.
 - **Open issues for the owner:** unchanged from 30 Nov (Oct prices, Stade commercial start, 1 Nov storage vs AGSI+, Qatar-Cheniere policy tag, Hormuz label crowding, Reuters/UKMTO source for 6 Nov item, allow news hosts).
 
+## 2026-12-14 · agri page
+- **Task 1 (chain and drivers, USDA AMS soybean cost fetcher), branch `agri-next`:** `scripts/agri/soycost.mjs` reads two Socrata datasets on agtransport.usda.gov (no key): `g9w7-d2kh` for the US route (origin Davenport, Iowa) and `j7xv-dz9h` for the three Brazil routes (North MT via Santos by truck, Santos by rail, Santarem), destination Shanghai, per quarter, into `data/agri/soycost.json` (US 2005Q3 to 2025Q4, Brazil to 2026Q2) with `validateSoyCost` and unit tests on real-row fixtures. Source spellings: the Shanghai rows use `North MT - Santarem` and `North MT - Santos by truck/rail`; `North MT- Santarem` (no space) occurs only on Hamburg rows today but is accepted for Shanghai too; the older `North MT - Santos` series (ended 2018Q4) is not mapped. US landed is farm value + total transportation rounded to 2 dp (the dataset has no landed column); Brazil landed is the published `landed_cost`. Steps a route does not use are `null`. Licence: public domain (US government work, USDA AMS Transportation Services Division).
+- **FLAGs:** none.
+
 ## 2026-12-09 · agri page
 - **Task 1 (page scaffold, globe, nav and rename), branch `agri-page`:**
   - New `agri.html` + `agri.js`, started from `lng.html`/`lng.js` with the LNG-only parts removed

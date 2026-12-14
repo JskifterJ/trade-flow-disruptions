@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateVhi, validateUsdm, validateManifest, validateEoLayers, validateAnchorage, collect } from '../validate.mjs';
+import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateVhi, validateUsdm, validateSoyCost, validateManifest, validateEoLayers, validateAnchorage, collect } from '../validate.mjs';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
 const errorsOf = (fn, D) => collect(() => fn(D)).errors;
@@ -21,6 +21,7 @@ test('committed psd.json, fert.json and manifest.json validate', () => {
   assert.deepEqual(errorsOf(validateRivers, load('agri/rivers.json')), []);
   assert.deepEqual(errorsOf(validateVhi, load('agri/vhi.json')), []);
   assert.deepEqual(errorsOf(validateUsdm, load('agri/usdm.json')), []);
+  assert.deepEqual(errorsOf(validateSoyCost, load('agri/soycost.json')), []);
   assert.deepEqual(errorsOf(validateManifest, load('agri/manifest.json')), []);
 });
 
@@ -65,6 +66,11 @@ const cases = [
   ['usdm: a state missing', validateUsdm, 'agri/usdm.json', (D) => { delete D.states['19']; }, 'states.19 missing'],
   ['usdm: share above 100', validateUsdm, 'agri/usdm.json', (D) => { D.states['19'].weeks[3][1] = 101; }, '% 0..100'],
   ['usdm: asOf is not the newest week', validateUsdm, 'agri/usdm.json', (D) => { D.asOf = '2020-01-01'; }, 'newest week'],
+  ['soycost: a route missing', validateSoyCost, 'agri/soycost.json', (D) => { delete D.routes['br-mt-santarem']; }, 'routes.br-mt-santarem missing'],
+  ['soycost: quarter out of order', validateSoyCost, 'agri/soycost.json', (D) => { D.routes['us-davenport'].quarters.reverse(); }, 'strictly ascending'],
+  ['soycost: landed mismatch', validateSoyCost, 'agri/soycost.json', (D) => { D.routes['us-davenport'].quarters.at(-1).landed += 1; }, 'landed must equal farm + transport'],
+  ['soycost: a negative step cost', validateSoyCost, 'agri/soycost.json', (D) => { D.routes['br-mt-santarem'].quarters.at(-1).truck = -1; }, 'numbers >= 0 or null'],
+  ['soycost: missing licence', validateSoyCost, 'agri/soycost.json', (D) => { delete D.licence; }, 'missing "licence"'],
   ['manifest: flag without reason', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'flag'; delete D.sources.psd.note; }, 'needs its reason'],
   ['manifest: bad status', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'maybe'; }, 'must be "ok" or "flag"'],
 ];
