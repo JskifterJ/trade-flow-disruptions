@@ -1,7 +1,8 @@
 # Agriculture page: planned next work
 
-Status: designed 2026-12-14, see docs/superpowers/specs/2026-12-14-agri-chain-drivers-design.md. Builds on PR #4
-(`agri-page`), so start from that branch or from `main` once J. has merged it.
+Status: built 2026-12-14 on branch `agri-next` (stacked on PR #4, `agri-page`), pending J.'s review. Design:
+docs/superpowers/specs/2026-12-14-agri-chain-drivers-design.md. The sections below are the original notes; the
+open question below was settled in the design: current readings are shown, with no overall call.
 
 **Why:** the site is public. J. wants people to learn how agricultural trade works by
 interacting with the page.

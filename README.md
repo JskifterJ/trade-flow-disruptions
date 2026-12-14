@@ -63,7 +63,13 @@ A zoomable globe of seaborne soy, corn, wheat and fertiliser: 39 shipping legs b
 
 The sections below the globe, each with its own "as of" date, source and licence under the chart, and a table view behind it:
 
-1. **The chain** from field to mill, and a sourced crop calendar.
+1. **The chain**: trace a tonne of soybeans from the farm to Shanghai on four routes (US Davenport by barge, Mato Grosso to Santos by truck or by rail, and to Santarem), with a quarter picker. Each step shows USDA AMS's published cost; US landed cost is the sum of two USDA figures, and an "incl. tariff" figure (≈, estimate) applies China's tariff on US soy. The US ocean step links to the voyage calculator. A sourced crop calendar follows.
+
+   ![Chain section](docs/img/agri-chain.jpg)
+
+   **What moves prices** (next section): a map of 18 drivers (weather, stocks, area, demand, energy, fertiliser, freight, tariffs, the Brazilian real and more) with +/- arrows, three feedback loops, and each driver's latest reading from the page's data. It teaches the structure; it makes no price call and no forecast.
+
+   ![Drivers section](docs/img/agri-drivers.jpg)
 2. **Who exports, who imports**: USDA PSD balance sheets per crop and FAOSTAT fertiliser exporters.
 3. **Prices** (World Bank Pink Sheet, monthly since 2020) and a fertiliser affordability ratio (urea price divided by maize price, back to 2000).
 
@@ -136,7 +142,9 @@ Every file under `data/agri/` is written by a fetcher in `scripts/agri/` (or `sc
 | Eurostat Comext (DS-045409) | EU imports by partner | reuse with acknowledgement of Eurostat |
 | FAOSTAT Detailed Trade Matrix; Fertilizers by Product | other bilateral flows (2024); fertiliser trade | CC BY 4.0 |
 | USGS Mineral Commodity Summaries 2026; FAO Information Note, 15 Mar 2026 | fertiliser shares | public domain; CC BY 4.0 |
-| World Bank Commodity Markets (Pink Sheet) | monthly prices | CC BY 4.0 |
+| World Bank Commodity Markets (Pink Sheet) | monthly prices, Brent crude and natural gas (the Europe series breaks in Apr 2015) | CC BY 4.0 |
+| USDA AMS soybean transportation costs (agtransport.usda.gov, datasets g9w7-d2kh and j7xv-dz9h) | the chain's cost per step, quarterly | US public domain |
+| FRED DEXBZUS (Federal Reserve H.10) | Brazilian real per US dollar | public domain |
 | USDA AMS Grain Transportation Report (agtransport.usda.gov) | ocean freight rates and fixtures | US public domain; the rates are third-party data (O'Neil Commodity Consulting / World Perspectives, Maritime Research) republished by USDA |
 | IMF PortWatch | chokepoint transits | non-commercial use with attribution "IMF PortWatch" |
 | Black Sea Grain Initiative vessel movements (JCC, via HDX) | 2022-23 shipments | CC BY |

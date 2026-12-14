@@ -3509,7 +3509,7 @@
         "how": "Yield is the main reason one year’s crop differs from the next: area changes slowly, weather does not.",
         "reading": null,
         "link": "#crophealth",
-        "readingNote": "Not measured on this page. Crop health and drought (the nodes to the left) are the in-season evidence; production and area are below."
+        "readingNote": "Not measured on this page. Crop health and drought (the drivers that push on it) are the in-season evidence; production and area are below."
       },
       {
         "id": "weather",

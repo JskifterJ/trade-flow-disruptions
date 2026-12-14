@@ -882,6 +882,11 @@ async function testAgriDocs(vp) {
     const bad = [...new Set(hrefs.filter((h) => !known.has(h)))];
     check(bad.length === 0, `${tag}: rendered links that are not a URL in the data: ${bad.slice(0, 5).join(' | ')}`);
   }
+  for (const t of ['agtransport.usda.gov', 'DEXBZUS', 'Public domain', 'estimate']) check(mtxt.includes(t), `${tag}: method section lacks the new-source text "${t}"`);
+  {
+    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    for (const img of ['agri-chain', 'agri-drivers']) check(readme.includes(`docs/img/${img}.jpg`) && fs.existsSync(path.join(ROOT, 'docs/img', `${img}.jpg`)), `README must show docs/img/${img}.jpg and the file must exist`);
+  }
   check(/AI coding agent/i.test(await page.locator('#method .agent-note').count() ? await page.locator('#method .agent-note').innerText() : ''), `${tag}: agent-built disclosure missing`);
   for (const id of ['chain', 'primer', 'method']) await page.locator(`#${id}`).screenshot({ path: `${SHOTS}/${tag}-${id}.png` });
   await noOverflow(page, tag, 'chain, primer and method sections');
@@ -910,7 +915,7 @@ async function testAgriDocs(vp) {
   await agriReady(b.page); await b.page.waitForTimeout(1800);
   await readmeShot(b.page, vp[0] === 'desktop' ? 'agri-desktop' : 'agri-phone');
   if (vp[0] === 'desktop') {
-    for (const [id, name] of [['crophealth', 'agri-crop-health'], ['voyage', 'agri-voyage'], ['prices', 'agri-prices']]) {
+    for (const [id, name] of [['chain', 'agri-chain'], ['drivers', 'agri-drivers'], ['crophealth', 'agri-crop-health'], ['voyage', 'agri-voyage'], ['prices', 'agri-prices']]) {
       await b.page.locator(`#${id}`).scrollIntoViewIfNeeded(); await b.page.waitForTimeout(300);
       await readmeShot(b.page.locator(`#${id}`), name);
     }
