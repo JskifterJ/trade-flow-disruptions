@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-07",
+  "lastUpdated": "2026-12-14",
   "globalTrade2025Mt": 427.9,
   "notes": "2025 volumes come from GIIGNL's Annual Report 2026 (exporter-by-importer matrix, with Kpler). Each leg groups the reported flows from one exporter to the destinations named. Where a country's exports are split across several of its plants (Australia's WA / Queensland / NT legs), the split is an estimate (marked ≈). Paths are illustrative routing through real ports and straits, not AIS tracks. 2026 run-rates are rough indications of current flow, not forecasts.",
   "points": {
@@ -2600,6 +2600,10 @@
       "text": "Iran denies talks with the US and says Hormuz stays closed until its conditions are met; Qatar LNG outage continues."
     },
     {
+      "date": "7 Dec 2026",
+      "text": "Qatari LNG carrier Umm Slal struck near Khasab, Hormuz; second Q-Max hit of the war."
+    },
+    {
       "date": "1 Jan 2027",
       "text": "EU ban on all Russian LNG imports and on maritime services to Russian LNG carriers takes effect."
     },
@@ -3266,6 +3270,23 @@
       "lon": 56.4,
       "approx": true,
       "source": "gCaptain (2 Dec 2026); Al Jazeera (4 Dec 2026)"
+    },
+    {
+      "date": "7 Dec 2026",
+      "type": "attack",
+      "title": "Qatari Q-Max Umm Slal struck",
+      "text": "UKMTO reported Nakilat's outbound LNG carrier Umm Slal was hit near Khasab and caught fire; no injuries. Qatar blamed Iran.",
+      "lat": 26.3,
+      "lon": 56.4,
+      "approx": true,
+      "source": "UKMTO via Baird Maritime / Seatrade Maritime (7-8 Dec 2026)"
+    },
+    {
+      "date": "Mid Nov 2026",
+      "type": "policy",
+      "title": "Orlen cuts Qatar LNG contract",
+      "text": "Orlen terminated one of two long-term QatarEnergy supply deals after prolonged force majeure.",
+      "source": "Trade press (Nov 2026)"
     }
   ],
   "zones": [

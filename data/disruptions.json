@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-07",
+  "lastUpdated": "2026-12-14",
   "updateCadence": "weekly",
   "focus": "Energy and commodity trade flows: what has broken in 2026 and where the barrels and cargoes went instead",
   "chokepoints": [
@@ -40,7 +40,7 @@
       "title": "Strait of Hormuz effectively closed",
       "category": "transport",
       "severity": "critical",
-      "dateRange": "Since late Feb / early Mar 2026, still live early Dec 2026; tanker and LNG-carrier attacks continue (2-3 Dec)",
+      "dateRange": "Since late Feb / early Mar 2026, still live mid-Dec 2026; tanker and LNG-carrier attacks continue (2-7 Dec)",
       "waypoints": [
         {
           "name": "Ras Tanura, Saudi Arabia",
@@ -234,6 +234,16 @@
           "lon": 56.4,
           "approx": true,
           "source": "gCaptain (2 Dec 2026); Al Jazeera (4 Dec 2026); Lloyd's List Intelligence Hormuz Brief (3 Dec 2026)"
+        },
+        {
+          "date": "7 Dec 2026",
+          "type": "attack",
+          "title": "Qatari LNG carrier Umm Slal hit",
+          "text": "UKMTO said Nakilat's outbound LNG carrier Umm Slal was struck by an unidentified object about 9 nm NE of Khasab and caught fire; no crew injured. Qatar called it a dangerous escalation and blamed Iran, which had not commented in the sources found.",
+          "lat": 26.3,
+          "lon": 56.4,
+          "approx": true,
+          "source": "UKMTO via Baird Maritime / Seatrade Maritime / Ship & Bunker (7-8 Dec 2026)"
         }
       ],
       "zones": [
@@ -469,7 +479,7 @@
           "lon": 72.55
         }
       ],
-      "summary": "About 93% of Qatar's and 96% of the UAE's LNG exports pass through Hormuz, roughly 19% of global LNG trade, and none of it has a pipeline bypass. Qatar declared force majeure in March after Iranian strikes damaged the Ras Laffan complex, and the disruption is proving far more durable than oil's: Kpler now estimates Qatari LNG exports will total just 0.6 Mt in October, against a normal cadence of roughly 6-7 Mt/month, even as Gulf crude shipments have recovered to ~80% of pre-war levels. QatarEnergy has pushed back its own repair estimate for the ~17% of capacity knocked out to three to five years, far beyond the 'weeks' timeline floated after June's ceasefire, and force majeure notices to several Asian and European buyers have been renewed month by month and now run into November (Pakistan, Bangladesh) and early December (Italy's Edison, 35 cargoes undelivered), with no public lift confirmed. The one bright spot is additive, not restorative: the first train of the North Field East expansion is due to begin commissioning in November 2026, targeting initial output in early 2027 — new supply arriving on top of an already-disrupted market rather than replacing the lost trains. European gas (TTF) more than doubled to roughly €70-77/MWh in late August-early September, a three-year high, and US Gulf Coast LNG remains the marginal supplier bidding against both Europe and Asia, which is why Panama Canal slots and Atlantic freight keep mattering so much.",
+      "summary": "About 93% of Qatar's and 96% of the UAE's LNG exports pass through Hormuz, roughly 19% of global LNG trade, and none of it has a pipeline bypass. Qatar declared force majeure in March after Iranian strikes damaged the Ras Laffan complex, and the disruption is proving far more durable than oil's: Kpler now estimates Qatari LNG exports will total just 0.6 Mt in October, against a normal cadence of roughly 6-7 Mt/month, even as Gulf crude shipments have recovered to ~80% of pre-war levels. QatarEnergy has pushed back its own repair estimate for the ~17% of capacity knocked out to three to five years, far beyond the 'weeks' timeline floated after June's ceasefire, and force majeure notices to several Asian and European buyers have been renewed month by month and now run into November (Pakistan, Bangladesh) and early December (Italy's Edison, 35 cargoes undelivered), with no public lift confirmed. The one bright spot is additive, not restorative: the first train of the North Field East expansion is due to begin commissioning in November 2026, targeting initial output in early 2027 — new supply arriving on top of an already-disrupted market rather than replacing the lost trains. European gas (TTF) more than doubled to roughly €70-77/MWh in late August-early September, a three-year high, and US Gulf Coast LNG remains the marginal supplier bidding against both Europe and Asia, which is why Panama Canal slots and Atlantic freight keep mattering so much. Update 14 Dec: QatarEnergy extended force majeure on Edison cargoes to end-December; Trains 4 and 6 stay under force majeure until repaired; first North Field East train now expected mid-2027.",
       "source": "Cyprus Mail (12 Oct 2026); meobserver.news (12-13 Oct 2026); Zawya/Reuters Bousso column (Oct 2026); EIA Today in Energy; GIIGNL Annual Report 2026; Bloomberg (28 Sep 2026); The National (28 Sep 2026); LNG Prime (Edison); Semafor (27 Oct 2026)",
       "focus": {
         "lat": 25.8,
@@ -541,6 +551,13 @@
           "lon": -95.37,
           "approx": true,
           "source": "Semafor / Reuters (27-28 Oct 2026)"
+        },
+        {
+          "date": "Mid Nov 2026",
+          "type": "policy",
+          "title": "Orlen ends one Qatar contract",
+          "text": "Poland's Orlen terminated one of its two long-term LNG supply agreements with QatarEnergy after the extended force majeure left deliveries unfulfilled.",
+          "source": "Trade press reports (Nov 2026)"
         }
       ],
       "zones": [
@@ -792,6 +809,16 @@
           "lat": 30.0,
           "lon": 32.55,
           "source": "Lloyd's List Intelligence Red Sea Brief (12 Nov 2026); gCaptain (16 Nov 2026)"
+        },
+        {
+          "date": "5-9 Dec 2026",
+          "type": "info",
+          "title": "Red Sea traffic at multi-year high, threat widens",
+          "text": "Bab al-Mandeb and Suez transits hit campaign-period highs in November, partly from crude rerouted to Yanbu; the Houthis have widened threats to Saudi Red Sea ports and told shipping firms to withdraw vessels. No ship damage reported.",
+          "lat": 12.6,
+          "lon": 43.3,
+          "approx": true,
+          "source": "Al Jazeera (5 Dec 2026); FDD policy brief (9 Dec 2026); Lloyd's List Intelligence"
         }
       ],
       "zones": [
@@ -966,7 +993,7 @@
       "title": "Panama Canal: El Niño drought caps transits",
       "category": "transport",
       "severity": "moderate",
-      "dateRange": "Restrictions Aug–Sep 2026; eased 15 Oct and again 12 Nov as lake levels recovered",
+      "dateRange": "Restrictions Aug–Sep 2026; eased 15 Oct and 12 Nov; re-tightened with a draft cut from 27 Dec after record-dry November",
       "waypoints": [
         {
           "name": "Sabine Pass, USA",
@@ -994,7 +1021,7 @@
           "lon": 139.9
         }
       ],
-      "summary": "A severe El Niño cut rainfall in the canal watershed roughly 34% below average from May to August, prompting the canal authority's first daily transit cap since the 2023–24 crisis: 34 ships a day from 3 September, then 32 from 15 September (versus a normal ~36). September rainfall came in close to average, so the expected 1 October draught cut to 47.5 ft was postponed, and as of 15 October the canal eased instead of tightening: Neopanamax daily transits rose from 9 to 10 (33 total) and the Neopanamax maximum draught rose to 49.0 ft (14.94 m), both now in effect. The watershed deficit hasn't fully closed, and the canal administrator has warned this El Niño could run longer than past cycles, so September–November rainfall will still decide whether slots get cut again in the January–March 2027 dry season. Demand stayed unusually high through the squeeze: laden LNG transits hit a two-year high in June as US cargoes chased Asian prices after the loss of Qatari supply, and an LPG carrier slot sold at auction for a record $5.3 million on 1 September. Update 16 Nov: the canal authority's 9 Nov advisory lifted daily transits to 34 and raised the Neopanamax maximum draught again, from 12 Nov, citing improving lake levels and water-saving measures. Rainfall is still ~30% below average since April, and the dry season may start in the second half of November, so a weak wet season could leave the canal short in early 2027.",
+      "summary": "A severe El Niño cut rainfall in the canal watershed roughly 34% below average from May to August, prompting the canal authority's first daily transit cap since the 2023–24 crisis: 34 ships a day from 3 September, then 32 from 15 September (versus a normal ~36). September rainfall came in close to average, so the expected 1 October draught cut to 47.5 ft was postponed, and as of 15 October the canal eased instead of tightening: Neopanamax daily transits rose from 9 to 10 (33 total) and the Neopanamax maximum draught rose to 49.0 ft (14.94 m), both now in effect. The watershed deficit hasn't fully closed, and the canal administrator has warned this El Niño could run longer than past cycles, so September–November rainfall will still decide whether slots get cut again in the January–March 2027 dry season. Demand stayed unusually high through the squeeze: laden LNG transits hit a two-year high in June as US cargoes chased Asian prices after the loss of Qatari supply, and an LPG carrier slot sold at auction for a record $5.3 million on 1 September. Update 16 Nov: the canal authority's 9 Nov advisory lifted daily transits to 34 and raised the Neopanamax maximum draught again, from 12 Nov, citing improving lake levels and water-saving measures. Rainfall is still ~30% below average since April, and the dry season may start in the second half of November, so a weak wet season could leave the canal short in early 2027. Update 14 Dec: after November became the driest on the canal's hydrological record, the canal authority's advisory A-44-2026 (2 Dec) cuts the Neopanamax maximum draught to 49.0 ft (14.94 m) from 27 Dec, reversing November's easing to 50 ft; further limits are possible in early 2027.",
       "source": "Ship & Bunker (30 Sep 2026); Seatrade Maritime (2026); S&P Global Commodity Insights (Jul 2026); Hellenic Shipping News (Sep 2026); Hellenic Shipping News / Maritime Executive (9-12 Nov 2026)",
       "focus": {
         "lat": 9.15,
@@ -1058,6 +1085,16 @@
           "lon": -79.6,
           "approx": true,
           "source": "Panama Canal Authority advisory via Hellenic Shipping News (9 Nov 2026)"
+        },
+        {
+          "date": "2 Dec 2026",
+          "type": "restriction",
+          "title": "Neopanamax draft cut to 49 ft from 27 Dec",
+          "text": "Canal authority advisory A-44-2026 cuts the maximum Neopanamax draught to 49.0 ft TFW after the driest November on record.",
+          "lat": 9.0,
+          "lon": -79.6,
+          "approx": true,
+          "source": "Panama Canal Authority advisory A-44-2026 (2 Dec 2026); Maritime Executive"
         }
       ],
       "zones": [

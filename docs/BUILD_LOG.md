@@ -2,6 +2,15 @@
 
 Newest first. Each nightly run adds: date, task, what changed, what was verified, open issues.
 
+## 2026-12-14 · Weekly refresh
+- **Changed:**
+  - `disruptions.json`: Hormuz event for the 7 Dec Umm Slal (Nakilat Q-Max) strike and updated dateRange. Qatar: Orlen contract termination (mid-Nov) and force-majeure/NFE note. Panama: re-tightened, with the 2 Dec advisory A-44-2026 cutting Neopanamax draught to 49 ft from 27 Dec after the driest November on record (severity stays moderate). Red Sea: info event (record Bab al-Mandeb/Suez transits in Nov, Houthi threat widened to Saudi ports).
+  - `lng.json`: events for Umm Slal and Orlen, one timeline line.
+- **Not changed:** `prices.json` (Pink Sheet host blocked by the proxy; only aggregator Nov averages found), `fleet.json` (a Spark Dec print of Atlantic $11,500/day and Pacific $40,750/day appeared only in a secondary snippet with no clear date, so not added), `flows.json`. Russia/EU: no new December package found. Stade: formal commissioning 16 Nov only; no commercial-start release.
+- **Sources:** UKMTO via Baird Maritime, Seatrade, Ship & Bunker; Panama Canal Authority advisory A-44-2026; Al Jazeera (5 Dec); FDD (9 Dec); gasworld, The National (Qatar FM). Search snippets only.
+- **Verified:** `npm run validate` 7,216 checks passed; `npm run smoke` 584 checks, 0 failures.
+- **Open issues for the owner:** unchanged (Oct/Nov prices when the Pink Sheet is fetchable, Stade commercial start, 1 Nov storage vs AGSI+, Qatar-Cheniere policy tag, Hormuz label crowding, Reuters/UKMTO source for 6 Nov item, allow news hosts and thedocs.worldbank.org); new: confirm Spark Dec charter print (11.5k/40.75k) from Spark directly.
+
 ## 2026-12-07 · Weekly refresh
 - **Changed:**
   - `disruptions.json`: Hormuz gets one event (2-3 Dec: LNG carrier hit by projectile, oil tanker mined; JMIC counts 17 tankers struck since 1 Nov) and an updated dateRange. Severities unchanged.
