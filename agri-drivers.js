@@ -124,17 +124,17 @@
     production: (data, c) => psdFigure(data, c, 'world', 'production', 'mt', 'World production'),
     area: (data, c) => psdFigure(data, c, 'world', 'areaHarvested', 'area', 'World area harvested'),
     chinaUse: (data, c) => psdFigure(data, c, 'China', 'domesticConsumption', 'mt', `China's domestic consumption (${USE_WHAT[c] ?? 'all uses'})`),
-    // Fertiliser affordability: urea ÷ maize, as the prices section computes it (median since the first month).
+    // Fertiliser price: urea, latest month; the affordability ratio (urea ÷ maize, median since the first month,
+    // as the prices section computes it) goes in the context.
     urea(data) {
-      const P = data?.prices, maize = priceMap(P, 'maize'), urea = P?.series?.urea?.points;
-      if (!urea || !maize.size) return null;
-      const rows = urea.filter((p) => maize.has(p[0])).map((p) => ({ m: p[0], u: p[1], z: maize.get(p[0]), r: p[1] / maize.get(p[0]) }));
-      const l = last(rows);
-      if (!l) return null;
-      const med = median(rows.map((x) => x.r));
-      const brk = P.series.urea.break;
-      return out(`${fix(l.r, 2)} t maize per t urea (${fmtMonth(l.m)})`, l.m, P, 'World Bank Commodity Markets (Pink Sheet), monthly prices',
-        `Urea US$${thousands(l.u)}/t, maize US$${thousands(l.z)}/t. ${fix(l.r, 2)} vs median ${fix(med, 2)} since ${fmtMonth(rows[0].m)}.${brk ? ` The urea quote changed basis in ${fmtMonth(brk.month)}.` : ''}`);
+      const P = data?.prices, S = P?.series?.urea, u = last(S?.points);
+      if (!u) return null;
+      const maize = priceMap(P, 'maize');
+      const rows = S.points.filter((p) => maize.has(p[0])).map((p) => ({ m: p[0], r: p[1] / maize.get(p[0]) }));
+      const l = last(rows), med = median(rows.map((x) => x.r));
+      const afford = l && l.m === u[0] && med != null ? ` Affordability: ${fix(l.r, 2)} t maize per t urea vs median ${fix(med, 2)} since ${fmtMonth(rows[0].m)}.` : '';
+      return out(`Urea US$${thousands(u[1])}/t (${fmtMonth(u[0])})`, u[0], P, 'World Bank Commodity Markets (Pink Sheet), monthly prices',
+        `${S.spec ? `Urea ${S.spec}, ` : ''}monthly average.${afford}${S.break ? ` The urea quote changed basis in ${fmtMonth(S.break.month)}.` : ''}`);
     },
     // Brent and the two natural-gas benchmarks, latest month.
     energy(data) {

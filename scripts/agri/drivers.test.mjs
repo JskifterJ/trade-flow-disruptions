@@ -94,3 +94,10 @@ test('readings carry no direction words', () => {
     }
   }
 });
+
+test('fert node is the fertiliser price: urea reading value is US$/t, affordability only in context', () => {
+  assert.match(AGRI.drivers.nodes.find((n) => n.id === 'fert').label, /price/i);
+  const r = reading('urea', DATA, 'soy', MANIFEST);
+  assert.match(r.value, /^Urea US\$[\d,]+\/t \(/);
+  assert.match(r.context, /t maize per t urea vs median/);
+});

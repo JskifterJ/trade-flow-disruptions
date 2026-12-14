@@ -809,9 +809,15 @@ function validateDrivers(R, htmlIds) {
     if (!check(!missing.length, `${w}: loop path has no edge ${missing.map(([a, b]) => `${a} → ${b}`).join(', ')} (a loop closes back on its first node)`)) return;
     const neg = hops.filter(([a, b]) => edgeSign.get(`${a}>${b}`) === '-').length;
     check(l.kind === (neg % 2 ? 'balancing' : 'reinforcing'), `${w}: loop kind "${l.kind}" contradicts its edge signs (${neg} negative)`);
-    (l.inputs ?? []).forEach((id) => check(ids.has(id) && !p.includes(id) && p.some((t) => edgeSign.has(`${id}>${t}`)), `${w}: loop input "${id}" must be a node outside the loop with an edge into it`));
+    // an input sits outside the loop and feeds it directly or through one intermediate node (weather → yields → production)
+    const into = (x) => edges.filter((e) => e.from === x).map((e) => e.to);
+    const reaches = (id) => into(id).some((t) => p.includes(t) || into(t).some((u) => p.includes(u)));
+    (l.inputs ?? []).forEach((id) => check(ids.has(id) && !p.includes(id) && reaches(id), `${w}: loop input "${id}" must be a node outside the loop with an edge into it, directly or through one node`));
     sourced(w, l, ['label', 'text']);
   });
+  // every node belongs to a loop, on its path or as an input (the phone view groups the cards by loop)
+  const homed = new Set(loops.flatMap((l) => [...(Array.isArray(l.path) ? l.path : []), ...(Array.isArray(l.inputs) ? l.inputs : [])]));
+  nodes.forEach((n) => check(homed.has(n.id), `${F} node ${n.id}: not on any loop path or in any loop's inputs`));
   return { nodes: nodes.length, edges: edges.length, loops: loops.length };
 }
 

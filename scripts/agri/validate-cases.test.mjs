@@ -63,6 +63,8 @@ const cases = [
   ['driver node without a reading and without a readingNote', (D) => { delete D.drivers.nodes.find((n) => n.reading == null).readingNote; }, 'readingNote'],
   ['driver text with a number but no source', (D) => { const n = D.drivers.nodes.find((x) => !x.source); n.how += ' About 40% of it.'; }, 'source'],
   ['driver node outside the viewBox', (D) => { D.drivers.nodes[0].x = 1200; }, 'viewBox'],
+  ['driver node on no loop path and in no loop inputs', (D) => { D.drivers.loops.forEach((l) => { if (l.inputs) l.inputs = l.inputs.filter((x) => x !== 'fx'); }); }, 'not on any loop'],
+  ['driver loop input that does not reach the loop', (D) => { D.drivers.loops.find((l) => l.id === 'logistics').inputs.push('biofuel'); }, 'loop input'],
 ];
 for (const [name, mutate, expected] of cases) {
   test(name, () => {

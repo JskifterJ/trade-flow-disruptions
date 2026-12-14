@@ -3564,11 +3564,11 @@
       },
       {
         "id": "fert",
-        "label": "Fertiliser cost",
+        "label": "Fertiliser price",
         "x": 300,
         "y": 150,
-        "text": "Fertiliser affordability: the urea price divided by the maize price, so how many tonnes of maize buy one tonne of urea.",
-        "how": "Dearer fertiliser leads farmers to apply less, which can cost yield, mainly in maize and wheat (soybeans fix their own nitrogen).",
+        "text": "The price of fertiliser, shown by urea, the most traded nitrogen fertiliser (World Bank monthly average). The prices section also sets it against the maize price (affordability).",
+        "how": "Dearer fertiliser leads farmers to apply less, which can cost yield, mainly in maize and wheat (soybeans fix their own nitrogen). Fertiliser demand in turn follows crop prices, so the two feed each other.",
         "reading": "urea",
         "link": "#prices"
       },
@@ -3675,13 +3675,13 @@
         "from": "fert",
         "to": "yields",
         "sign": "-",
-        "text": "Dearer fertiliser, less applied, lower yields (mainly maize and wheat)."
+        "text": "A higher fertiliser price, less applied, lower yields (mainly maize and wheat)."
       },
       {
         "from": "energy",
         "to": "fert",
         "sign": "+",
-        "text": "Natural gas is the main input to nitrogen fertiliser."
+        "text": "Natural gas is the main input to nitrogen fertiliser, so dearer gas raises its price."
       },
       {
         "from": "energy",
@@ -3741,7 +3741,7 @@
         "from": "price",
         "to": "fert",
         "sign": "+",
-        "text": "Dearer crops raise farmers’ demand for fertiliser, and its price."
+        "text": "Dearer crops raise farmers’ demand for fertiliser, and so the fertiliser price."
       },
       {
         "from": "fx",
@@ -3803,7 +3803,14 @@
           "production",
           "stocks"
         ],
-        "text": "A good price brings more planted area next season, more production and bigger stocks, which ease the price again. Weather and demand push into this loop from outside."
+        "inputs": [
+          "weather",
+          "drought",
+          "demand",
+          "biofuel",
+          "fx"
+        ],
+        "text": "A good price brings more planted area next season, more production and bigger stocks, which ease the price again. Crop health and drought (through yields), demand and biofuels (through stocks) and the real (through price) push into this loop from outside."
       },
       {
         "id": "input-costs",
@@ -3819,7 +3826,7 @@
         "inputs": [
           "energy"
         ],
-        "text": "Dear fertiliser means less is applied and yields can suffer; tighter stocks lift crop prices, and dearer crops raise demand for fertiliser. Energy pushes into this loop through the cost of making nitrogen fertiliser."
+        "text": "A higher fertiliser price means less is applied and yields can suffer; tighter stocks lift crop prices, and dearer crops raise demand for fertiliser and so its price. Energy pushes into this loop through the cost of making nitrogen fertiliser."
       },
       {
         "id": "logistics",
