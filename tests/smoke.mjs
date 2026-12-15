@@ -1134,8 +1134,23 @@ async function testAgriDrivers(vp) {
       }
     }
     // edge hover shows its explanation
-    await page.locator('#drv-svg path.edge-hit').first().hover({ force: true }); await page.waitForTimeout(80);
-    check((await page.locator('#tip').innerText()).includes(DRV.edges[0].text), `${tag}: hovering an edge should show its text`);
+    // hover a point that lies on an edge (a curved path's bounding-box centre may not), then expect the text of whichever edge is under the cursor
+    const onEdge = await page.evaluate(() => {
+      for (const p of document.querySelectorAll('#drv-svg path.edge-hit')) {
+        const L = p.getTotalLength();
+        for (const f of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+          const pt = p.getPointAtLength(L * f).matrixTransform(p.getScreenCTM());
+          const hit = document.elementFromPoint(pt.x, pt.y);
+          if (hit && hit.matches('#drv-svg path.edge-hit')) return { x: pt.x, y: pt.y, text: hit.__data__.e.text };
+        }
+      }
+      return null;
+    });
+    check(!!onEdge, `${tag}: no point on any edge is reachable by the cursor`);
+    if (onEdge) {
+      await page.mouse.move(onEdge.x - 3, onEdge.y); await page.mouse.move(onEdge.x, onEdge.y); await page.waitForTimeout(80);
+      check((await page.locator('#tip').innerText()).includes(onEdge.text), `${tag}: hovering an edge should show its text`);
+    }
     // loops: exactly the path's nodes are on, the rest dimmed
     for (const L of DRV.loops) {
       await page.click(`#drv-loops button[data-loop="${L.id}"]`); await page.waitForTimeout(60);
@@ -1225,7 +1240,7 @@ async function testAgriDrivers(vp) {
     await o.ctx.close();
   }
   {
-    const o = await openPage('agri.html', vp, '#driver=fx', (p) => p.route('**/data/agri/fx.json', (r) => r.fulfill({ status: 404, body: '' })));
+    const o = await openPage('agri.html', vp, '#driver=fx', (p) => p.route('**/data/agri/fx.json', (r) => r.fulfill({ status: 404, contentType: 'text/plain', body: 'Not found' })));
     await agriReady(o.page); await o.page.waitForTimeout(900);
     const t = await o.page.locator(phone ? '#drv-cards .card[data-id="fx"]' : '#drv-detail').innerText();
     check(/not measured on this page/i.test(t) && !/NaN|undefined/.test(t), `${o.tag} fx.json missing: fx should say "not measured on this page" (${t.slice(0, 80)})`);
