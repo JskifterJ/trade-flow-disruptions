@@ -197,11 +197,111 @@
   .lc svg { display: block; width: 100%; height: auto; overflow: visible; }
 
   /* chain, calendar and method (sections 1 and 11) */
-  .chain { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: step; }
-  @media (max-width: 1000px) { .chain { grid-template-columns: 1fr; } }
-  .chain .chain-step { counter-increment: step; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 14px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
-  .chain .chain-step b { display: block; color: var(--ink); margin-bottom: 2px; }
-  .chain .chain-step b::before { content: counter(step) ". "; color: var(--ink-muted); }
+  /* the chain: six steps in a row with arrows (three per row below 1100 px, one column with down arrows on a phone) */
+  .chain-bar { gap: 6px 10px; }
+  #chain-q { background: var(--panel); color: var(--ink); border: 1px solid var(--panel-border); border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 12.5px; }
+  .chain-cap { font-size: 12px; color: var(--ink-soft); margin: 4px 0 10px; }
+  .chain { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; align-items: stretch; margin: 0 0 8px; }
+  .chain .step { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 12px; margin-right: 18px; font-size: 12.3px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .chain .step:last-child { margin-right: 0; }
+  .chain .step:not(:last-child)::after { content: "→"; position: absolute; right: -16px; top: 34px; color: var(--ink-muted); font-size: 16px; }
+  .chain .step .num { font-size: 10.5px; color: var(--ink-muted); font-family: Consolas, monospace; }
+  .chain .step h3 { margin: 2px 0 6px; font-size: 14px; color: var(--ink); }
+  .chain .step .ico { display: block; width: 100%; max-width: 132px; height: 46px; margin: 2px 0 8px; }
+  .chain .step .body { flex: 1; }
+  .chain .step .cost { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--panel-border); font-size: 11.8px; }
+  .chain .step .cost b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .chain .step .cost .na { font-style: italic; }
+  .chain .step .cost .line, .chain .step .cost .calc { display: block; margin-top: 4px; }
+  .chain .step .cost .calc { color: var(--ink-soft); }
+  .chain .step .muted { color: var(--ink-muted); }
+  .chain .step .ev { margin-top: 6px; font-size: 11.5px; color: var(--ink-muted); }
+  .chain .step a, .chain-foot a { color: #8fc1f0; }
+  .chain-foot { font-size: 10.5px; color: var(--ink-muted); font-family: Consolas, monospace; line-height: 1.45; margin: 0 0 14px; overflow-wrap: anywhere; }
+  @media (max-width: 1100px) { .chain { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; } .chain .step:nth-child(3n) { margin-right: 0; } .chain .step:nth-child(3n)::after { display: none; } }
+  @media (max-width: 600px) {
+    .chain { grid-template-columns: minmax(0, 1fr); row-gap: 22px; }
+    .chain .step { margin-right: 0; }
+    .chain .step:not(:last-child)::after { content: "↓"; display: block; right: auto; left: 50%; top: auto; bottom: -21px; transform: translateX(-50%); }
+    #chain-route { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    #chain-route button:nth-child(3) { border-left: 0; }
+    #chain-route button:nth-child(n+3) { border-top: 1px solid var(--panel-border); }
+  }
+  #chain .card { min-width: 0; }
+  #chain .card h4 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  #chain .nodata { color: var(--ink-soft); font-size: 12.5px; }
+  #chain .foot { overflow-wrap: anywhere; }
+  #chain .foot a { color: #8fc1f0; }
+  #chain .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 4px; justify-content: flex-start; }
+  #chain .legend svg { display: inline-block; vertical-align: middle; margin-right: 4px; }
+  #chain .chart > div > svg { display: block; max-width: 100%; }
+  #chain .chart .hit { cursor: crosshair; }
+  #chain .chart svg text.mark { font-size: 10.5px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+  #chain g.chain-row:focus-visible { outline: 1px solid var(--ink-soft); }
+  /* section 2: what moves prices (the price-drivers diagram; driver cards on a phone). Readings use the ink and soft
+     text colours only: no red/green, no arrows (spec anti-goals). */
+  .drv-bar { gap: 6px 10px; }
+  .drv-bar .gap { width: 10px; }
+  #drv-loops button .k { color: var(--ink-muted); font-weight: 400; margin-left: 4px; font-size: 11px; }
+  .drv-loop-text { font-size: 12.3px; line-height: 1.5; color: var(--ink-soft); min-height: 1.5em; margin: 4px 0 8px; max-width: 110ch; }
+  .drv-loop-text b { color: var(--ink); }
+  .drv-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  /* labels are 14 viewBox units on a 1000-wide diagram: they stay ≥ 11 px only while the diagram is ≥ ~786 px wide,
+     so the detail panel moves below it up to 1240 px and the cards replace it up to 860 px (drvPhone in agri.js) */
+  @media (max-width: 1240px) { .drv-wrap { grid-template-columns: minmax(0, 1fr); } }
+  .drv-fig { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 10px 8px; min-width: 0; }
+  #drv-svg { display: block; width: 100%; height: auto; }
+  #drv-svg g.node { cursor: pointer; }
+  #drv-svg g.node:focus { outline: none; }
+  #drv-svg g.node:focus-visible rect.box { stroke: var(--ink); stroke-width: 2.4; }
+  #drv-svg g.node text { font-size: 14px; font-weight: 600; pointer-events: none; }
+  #drv-svg g.node, #drv-svg path.edge, #drv-svg g.sign-g { transition: opacity .15s; }
+  #drv-svg .dim { opacity: .22; }
+  #drv-svg g.node.dim.in { opacity: .55; }
+  #drv-svg text.sign { font-size: 13px; font-weight: 700; pointer-events: none; }
+  #drv-svg path.edge-hit { cursor: help; }
+  .drv-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; color: var(--ink-soft); margin-top: 6px; }
+  .drv-key .g { display: inline-block; min-width: 16px; height: 16px; line-height: 14px; text-align: center; border: 1px solid var(--ink-soft); border-radius: 50%; font-weight: 700; color: var(--ink); margin-right: 4px; font-size: 12px; }
+  .drv-key .box { display: inline-block; width: 18px; height: 11px; border: 1px dashed var(--ink-soft); border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  #drv-detail { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 14px 16px; font-size: 12.6px; line-height: 1.55; color: var(--ink-soft); min-width: 0; overflow-wrap: anywhere; }
+  #drv-detail h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+  #drv-detail .placeholder { color: var(--ink-soft); }
+  .drv-info .reading { margin: 8px 0 6px; padding: 8px 10px; background: var(--panel-2); border-radius: 6px; color: var(--ink-soft); }
+  .drv-info .reading .lab { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-soft); }
+  .drv-info .reading .val { display: block; color: var(--ink); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .drv-info .reading .date, .drv-info .reading .ctx { display: block; color: var(--ink-soft); font-size: 12px; }
+  .drv-info .reading .ctx { margin-top: 3px; }
+  .drv-info .reading a { color: #8fc1f0; }
+  .drv-info .src { display: block; font-size: 10.5px; font-family: Consolas, monospace; color: var(--ink-muted); line-height: 1.45; margin: 4px 0 8px; }
+  .drv-info .src a, .drv-info a { color: #8fc1f0; }
+  .drv-info p { margin: 6px 0; }
+  .drv-info h4 { margin: 10px 0 3px; font-size: 11.5px; font-weight: 600; color: var(--ink); }
+  .drv-info ul.links { list-style: none; margin: 0; padding: 0; }
+  .drv-info ul.links li { margin: 2px 0; }
+  .drv-info ul.links .g { display: inline-block; width: 15px; height: 15px; line-height: 13px; text-align: center; border: 1px solid var(--ink-soft); border-radius: 50%; font-weight: 700; color: var(--ink); font-size: 11px; margin-right: 5px; }
+  .drv-info a.go { display: inline-block; margin-top: 8px; font-weight: 600; }
+  .drv-info .drv-spark { margin: 6px 0 2px; }
+  .drv-info svg.spark { display: block; width: 100%; height: auto; }
+  .drv-info .spark-cap { font-size: 11px; color: var(--ink-soft); line-height: 1.4; }
+  .drv-note { font-size: 12px; color: var(--ink-soft); line-height: 1.5; max-width: 110ch; margin: 10px 0 6px; }
+  #drv-cards, #drv-note-phone { display: none; }
+  #drv-cards .drv-group { margin: 14px 0 0; }
+  #drv-cards .drv-group h3 { margin: 0 0 2px; font-size: 14px; color: var(--ink); }
+  #drv-cards .drv-group h3 .k { font-size: 11.5px; font-weight: 400; color: var(--ink-soft); }
+  #drv-cards .drv-group > p { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+  #drv-cards .card { padding: 0; margin: 0 0 8px; font-size: 12.6px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; scroll-margin-top: 8px; }
+  #drv-cards .card.open { border-color: var(--ink-soft); }
+  #drv-cards button.drv-head { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; padding: 10px 12px 0; cursor: pointer; }
+  #drv-cards button.drv-head::after { content: "+"; float: right; color: var(--ink-soft); font-weight: 400; }
+  #drv-cards .card.open button.drv-head::after { content: "–"; }
+  #drv-cards .card .drv-info { padding: 0 12px 10px; }
+  #drv-cards .card .drv-info .reading { margin-top: 6px; }
+  #drv-cards .card:not(.open) .more { display: none; }
+  @media (max-width: 860px) {
+    .drv-wrap, #drv-loops, #drv-loops-lab, .drv-loop-text { display: none; }
+    #drv-cards { display: block; }
+    #drv-note-phone { display: block; }
+  }
   table.sheet { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 1.5; }
   table.sheet th, table.sheet td { text-align: left; vertical-align: top; padding: 5px 12px 5px 0; border-bottom: 1px solid var(--panel-border); color: var(--ink-soft); overflow-wrap: anywhere; }
   table.sheet th { color: var(--ink); font-weight: 600; }
@@ -281,7 +381,7 @@
   #origin ol.tsrc { margin: 8px 0 0; padding-left: 22px; font-size: 11px; color: var(--ink-muted); line-height: 1.45; overflow-wrap: anywhere; }
   #origin ol.tsrc li { margin-bottom: 4px; }
   #origin ol.tsrc b { color: var(--ink-soft); font-weight: 600; }
-  @media (max-width: 600px) { table.tv th { white-space: normal; } table.tv th, table.tv td { padding-left: 4px; padding-right: 4px; } }
+  @media (max-width: 600px) { table.tv th, table.tv th.num { white-space: normal; } table.tv th, table.tv td { padding-left: 4px; padding-right: 4px; } }
   .print-only { display: none; }
 
   /* print briefing: light page, one column, controls hidden; the globe keeps its dark ocean */
@@ -302,7 +402,7 @@
     section { padding: 12px 0 4px; margin-top: 8px; }
     section h2 { break-after: avoid; }
     .charts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .card, .timeline li, .scen-banner { break-inside: avoid; }
+    .card, .timeline li, .scen-banner, .chain .step { break-inside: avoid; }
     .card svg { max-width: 100%; height: auto; }
     .card svg text[fill="#e8edf2"] { fill: #111; }
     .card svg text[fill="#8fa0b0"] { fill: #3a4550; }
@@ -311,7 +411,7 @@
     .card svg [fill="#0b1016"], .card svg [fill="#16263a"], .card svg [fill="#2a1a14"], .card svg [fill="#2a1420"] { fill: #fff; }
     .card svg [stroke="#0b1016"] { stroke: #fff; }
     #detail .stat { background: var(--panel-2); }
-    .scen-banner, .bar, .hb .fill, .keyline i, .card svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .scen-banner, .bar, .hb .fill, .keyline i, .card svg, .chain .step .ico { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     footer { font-size: 9.5px; }
   }
 </style>
@@ -391,12 +491,38 @@
 
 <section id="chain" aria-labelledby="chain-h">
   <h2 id="chain-h">The chain: from field to mill</h2>
-  <p class="lead">Grain, oilseeds and fertiliser pass through the same links, and a delay at any one of them (a low river, a closed strait, a full port) shows up as a price or a freight rate further on. The calendar under the chain gives the harvest and planting months for the few origins where an official page states them.</p>
-  <ol class="chain" id="chain-steps"></ol>
+  <p class="lead">Follow one tonne of soybeans from a farm in Iowa or Mato Grosso to Shanghai, with what each step cost in a quarter: the US Department of Agriculture's figures, in US dollars per tonne. Pick a route and a quarter; each step links to the section with its evidence. Grain, oilseeds and fertiliser pass through the same links, and a delay at any one of them (a low river, a closed strait, a full port) shows up as a price or a freight rate further on. The calendar under the chain gives the harvest and planting months for the few origins where an official page states them.</p>
+  <div class="toolbar chain-bar"><span class="who-lab" id="chain-route-lab">Route</span>
+    <div class="seg" id="chain-route" role="group" aria-labelledby="chain-route-lab"></div>
+    <label class="who-lab" for="chain-q">Quarter</label><select id="chain-q"></select></div>
+  <div class="chain-cap" id="chain-cap"></div>
+  <div class="chain" id="chain-steps"></div>
+  <div class="chain-foot" id="chain-foot"></div>
+  <div class="charts" id="chain-charts"></div>
   <div class="card scroll-x"><h3>Crop calendar</h3>
     <div class="cap">Partial: five rows. Only origins and crops that an official page states are listed, and each row names its source. USDA's IPAD crop-calendar tables could not be reached, so US corn, Argentina, the Black Sea, Australia and Canada are not shown.</div>
     <table class="sheet" id="calendar"><thead><tr><th>Crop</th><th>Origin</th><th>When</th><th>Source</th></tr></thead><tbody></tbody></table>
   </div>
+</section>
+
+<section id="drivers" aria-labelledby="drivers-h">
+  <h2 id="drivers-h">What moves prices</h2>
+  <p class="lead">The price of soybeans, corn or wheat settles where many forces meet. This map shows the main ones and how each pushes on the next: <b>+</b> means the two move the same way (more of one, more of the other), <b>−</b> means they move opposite ways. Some chains close into feedback loops, named below. Select any driver for what it is, how it works on price, its latest reading from this page's data (with date and source), and a link to the evidence further down. The map explains causes; it does not forecast prices, and no reading here is a buy or sell signal.</p>
+  <div class="toolbar drv-bar"><span class="who-lab" id="drv-c-lab">Crop</span>
+    <div class="seg" id="drv-commodity" role="group" aria-labelledby="drv-c-lab"></div>
+    <span class="gap"></span><span class="who-lab" id="drv-loops-lab">Feedback loops</span>
+    <div class="seg" id="drv-loops" role="group" aria-labelledby="drv-loops-lab"></div></div>
+  <div class="drv-loop-text" id="drv-loop-text" aria-live="polite"></div>
+  <div class="drv-wrap">
+    <div class="drv-fig">
+      <svg id="drv-svg" role="group" aria-label="Diagram of the drivers of crop prices: each driver is a button; arrows show which driver pushes on which, marked + (same direction) or − (opposite direction)"></svg>
+      <div class="drv-key" id="drv-key"></div>
+      <p class="drv-note" id="drv-note"></p>
+    </div>
+    <div id="drv-detail" aria-live="polite"></div>
+  </div>
+  <div id="drv-cards"></div>
+  <p class="drv-note" id="drv-note-phone"></p>
 </section>
 
 <section id="who" aria-labelledby="who-h">
@@ -482,6 +608,9 @@
     <li>Chokepoint traffic: <b>IMF PortWatch</b> (International Monetary Fund and Oxford University), non-commercial use with attribution; weekly means are computed here from the daily series.</li>
     <li>Crop health: NOAA STAR Vegetation Health Index. NOAA labels these products <b>experimental</b>, not official operational products.</li>
     <li>Drought: the <b>U.S. Drought Monitor</b> is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture, the National Oceanic and Atmospheric Administration and NASA. Data courtesy of NDMC, via https://droughtmonitor.unl.edu.</li>
+    <li>Soybean transport costs: <b>USDA AMS Transportation Services Division</b>, quarterly soybean transportation cost breakdowns (datasets g9w7-d2kh and j7xv-dz9h on agtransport.usda.gov), public domain (US government work). Shown exactly as published; the only sum is US landed cost (farm value plus total transportation), labelled as a sum of USDA figures. The "incl. tariff" figure is an estimate: landed cost × (1 + China's tariff rate), with the rate from the page's own tariff series; Brazil routes use the inferred 3% base rate.</li>
+    <li>Exchange rate: Brazilian real per US dollar, series <b>DEXBZUS</b> (Board of Governors of the Federal Reserve System, H.10, via FRED), public domain. The page shows the monthly mean of the daily noon buying rates.</li>
+    <li>Energy and balance sheets in the drivers map: Brent crude and natural gas from the World Bank Pink Sheet (CC BY 4.0; the Europe gas series is the Netherlands TTF from April 2015 and an import border price before that, so it breaks there); production, ending stocks, area and consumption from USDA FAS PSD (CC BY 4.0). The readings are shown as published, with no score and no price call.</li>
     <li>Anomaly maps: Copernicus Emergency Management Service, Global Drought Observatory (JRC), CC BY 4.0.</li>
   </ul>
   <h3>Sources of the hand-curated data</h3>
@@ -500,6 +629,8 @@
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="agri-links.js"></script>
 <script src="agri-voyage.js"></script>
+<script src="agri-chain.js"></script>
+<script src="agri-drivers.js"></script>
 <script src="agri.js"></script>
 </body>
 </html>

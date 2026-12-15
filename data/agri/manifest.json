@@ -30,7 +30,7 @@
     },
     "psd": {
       "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_oilseeds_csv.zip ; https://apps.fas.usda.gov/psdonline/downloads/psd_grains_pulses_csv.zip",
-      "fetchedAt": "2026-12-09T19:14:05.353Z",
+      "fetchedAt": "2026-12-14T07:26:34.066Z",
       "rows": 66,
       "licence": "CC BY 4.0 (USDA FAS, PSD Online; data.gov catalog record \"Production, Supply, and Distribution Database\")",
       "status": "ok"
@@ -44,8 +44,8 @@
     },
     "worldbank-pinksheet": {
       "url": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx",
-      "fetchedAt": "2026-12-09T19:33:20.354Z",
-      "rows": 2907,
+      "fetchedAt": "2026-12-14T07:26:32.858Z",
+      "rows": 3876,
       "licence": "CC BY 4.0 (World Bank, Commodity Markets / Pink Sheet)",
       "status": "ok"
     },
@@ -117,6 +117,20 @@
       "fetchedAt": "2026-12-10T08:35:54.745Z",
       "rows": 254,
       "licence": "Copernicus Sentinel data: free, full and open access (Delegated Regulation (EU) No 1159/2013; legal notice https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice); credit \"Contains modified Copernicus Sentinel data 2026\"; land mask Natural Earth 10 m land, public domain",
+      "status": "ok"
+    },
+    "usda-ams-soycost": {
+      "url": "https://agtransport.usda.gov/resource/g9w7-d2kh.json?$limit=5000&$order=year%2Cquarter ; https://agtransport.usda.gov/resource/j7xv-dz9h.json?$limit=5000&$order=year%2Cquarter",
+      "fetchedAt": "2026-12-14T07:23:30.552Z",
+      "rows": 193,
+      "licence": "Public domain (US government work, USDA AMS Transportation Services Division)",
+      "status": "ok"
+    },
+    "fred-dexbzus": {
+      "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXBZUS",
+      "fetchedAt": "2026-12-14T07:38:56.767Z",
+      "rows": 144,
+      "licence": "Public domain (Board of Governors of the Federal Reserve System, H.10, via FRED)",
       "status": "ok"
     }
   }

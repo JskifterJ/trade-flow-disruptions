@@ -3150,27 +3150,55 @@
     "chain": [
       {
         "step": "Field",
-        "text": "Farmers plant and harvest the crop. Each origin has its own season (calendar below), which decides when its ships load."
+        "text": "Farmers plant and harvest the crop. Each origin has its own season (calendar below), which decides when its ships load. The cost line is USDA's farm value: what a tonne of soybeans is worth where it is grown.",
+        "link": "#crophealth",
+        "linkText": "Crop health"
       },
       {
-        "step": "Elevator",
-        "text": "A grain elevator is a silo that collects the harvest near the farm, dries and grades it and stores it until it is sold."
+        "step": "Truck and elevator",
+        "text": "A truck carries the beans to a grain elevator (a silo that dries, grades and stores the crop) and on to a river terminal, a rail terminal or the port. Mato Grosso lies far inland, so this step costs much more there than in Iowa: switch the route to compare.",
+        "link": "#origin",
+        "linkText": "US and Brazil compared"
       },
       {
         "step": "River or rail",
-        "text": "The crop travels to the port by truck, rail or barge. Two river routes are tracked in the Rivers section: the Mississippi to the US Gulf and the Paraná to the terminals around Rosario."
+        "text": "From Iowa, barges carry the beans down the Mississippi to the export terminals of the US Gulf. From Mato Grosso, USDA's routes go by rail or by road. The Rivers section tracks the water on the Mississippi and the Paraná.",
+        "link": "#rivers",
+        "linkText": "River levels"
       },
       {
         "step": "Port",
-        "text": "An export terminal loads the grain into the hold of a bulk carrier (a ship built to carry loose cargo such as grain). The anchorage section counts the ships waiting outside five such ports."
+        "text": "An export terminal loads the grain into the hold of a bulk carrier (a ship built to carry loose cargo such as grain). The anchorage section counts the ships waiting outside five such ports.",
+        "link": "#anchorage",
+        "linkText": "Ships at anchor"
       },
       {
         "step": "Ship",
-        "text": "The ship follows the sea lanes drawn on the globe, through the chokepoints (narrow straits and canals) that the Chokepoints section counts. Voyage length and freight rate depend on the route."
+        "text": "The ship follows the sea lanes drawn on the globe, through the chokepoints (narrow straits and canals) that the Chokepoints section counts. Voyage length and freight rate depend on the route.",
+        "link": "#freight",
+        "linkText": "Ocean freight",
+        "more": [
+          {
+            "link": "#traffic",
+            "linkText": "chokepoint traffic"
+          },
+          {
+            "link": "#voyage",
+            "linkText": "voyage calculator"
+          }
+        ]
       },
       {
         "step": "Crusher, feed mill, flour mill",
-        "text": "At the importing end, soybeans are crushed into meal (animal feed) and oil, corn goes mostly to feed mills and wheat to flour mills. Fertiliser runs the other way: made or mined in a few exporting countries and shipped to farms."
+        "text": "At the importing end, soybeans are crushed into meal (animal feed) and oil, corn goes mostly to feed mills and wheat to flour mills. Fertiliser runs the other way: made or mined in a few exporting countries and shipped to farms. Here the tonne arrives in Shanghai: the cost line is USDA's landed cost, with China's import tariff on top.",
+        "link": "#prices",
+        "linkText": "Prices: meal and oil",
+        "more": [
+          {
+            "link": "#origin",
+            "linkText": "China's tariff by origin"
+          }
+        ]
       }
     ],
     "calendar": [
@@ -3431,6 +3459,394 @@
         "additionalPct": 0,
         "inferred": true,
         "source": "3% MFN base rate on soybeans (code 12019090, other soya beans not for seed, under HS heading 1201.90): htshub.com China tariff database page dated 2026-01-18 lists MFN 3%, https://www.htshub.com/cn-hs/detail/1201909000 (third-party aggregator, not the official schedule). Consistent with 13% total minus the retained 10% for US soybeans (Free Malaysia Today / Reuters, 5 Nov 2025, https://www.freemalaysiatoday.com/category/business/2025/11/05/beijing-lifts-some-tariffs-on-us-farm-goods-soybeans-remain-costly: \"Imports of US soybeans will still face a 13% tariff\"). The additional tariffs apply to US-origin goods only, so Brazil is shown at the base rate (our inference: no page found states Brazil's rate outright). Series start, not a change date."
+      }
+    ]
+  },
+  "drivers": {
+    "viewBox": [
+      0,
+      0,
+      1000,
+      620
+    ],
+    "nodes": [
+      {
+        "id": "price",
+        "label": "Price",
+        "x": 560,
+        "y": 360,
+        "text": "The export price of the crop: World Bank monthly averages for US soybeans, US maize and US wheat.",
+        "how": "Price settles where buyers and sellers clear the stocks on hand. Crop health, drought, planted area, fertiliser and demand reach it through stocks; the real acts on it directly. In turn it steers what farmers plant next season and how much fertiliser they buy. Freight, rivers, chokepoints and tariffs act on the delivered cost at the buyer’s port and on which origin sells, not on this export price.",
+        "reading": "price",
+        "link": "#prices"
+      },
+      {
+        "id": "stocks",
+        "label": "Stocks-to-use",
+        "x": 680,
+        "y": 190,
+        "text": "World ending stocks divided by a year of domestic consumption: how many weeks or months of use are left over when the marketing year ends.",
+        "how": "A thin cushion of stocks leaves the market exposed to any supply shock, so prices react more; a thick one absorbs shocks. The relation is curved: the same change in stocks moves price far more when stocks are already tight.",
+        "reading": "stocksToUse",
+        "link": "#who"
+      },
+      {
+        "id": "production",
+        "label": "Production",
+        "x": 480,
+        "y": 190,
+        "text": "World output for the marketing year: area harvested times yield.",
+        "how": "More production adds to stocks for the same demand; less draws them down.",
+        "reading": "production",
+        "link": "#who"
+      },
+      {
+        "id": "yields",
+        "label": "Yields",
+        "x": 300,
+        "y": 250,
+        "text": "Tonnes harvested per hectare. Set by weather and crop health over the season, by seed and by how much fertiliser is applied.",
+        "how": "Yield is the main reason one year’s crop differs from the next: area changes slowly, weather does not.",
+        "reading": null,
+        "link": "#crophealth",
+        "readingNote": "Not measured on this page. Crop health and drought (the drivers that push on it) are the in-season evidence; production and area are below."
+      },
+      {
+        "id": "weather",
+        "label": "Crop health",
+        "x": 60,
+        "y": 150,
+        "text": "Vegetation health seen from satellites in the main growing regions, against the normal for the same week.",
+        "how": "Healthier crops during the season point to better yields at harvest; stress during flowering and grain fill costs the most.",
+        "reading": "vhi",
+        "link": "#crophealth"
+      },
+      {
+        "id": "drought",
+        "label": "US drought",
+        "x": 60,
+        "y": 260,
+        "text": "The US Drought Monitor’s share of each Corn Belt or Plains state in drought.",
+        "how": "Drought during the growing season cuts yields; outside it, it matters mostly for soil moisture at planting and for river levels.",
+        "reading": "usdm",
+        "link": "#crophealth"
+      },
+      {
+        "id": "area",
+        "label": "Planted area",
+        "x": 380,
+        "y": 360,
+        "text": "Hectares harvested worldwide. Farmers choose what to plant from expected prices and input costs.",
+        "how": "A good price this season tends to bring more area next season, which adds to production and stocks and eases the price again: the supply-response loop.",
+        "reading": "area",
+        "link": "#who"
+      },
+      {
+        "id": "demand",
+        "label": "Demand: China feed, biofuels",
+        "x": 880,
+        "y": 270,
+        "text": "Use of the crop: animal feed (China is the largest buyer of soybeans; USDA PSD, see Who exports, who imports), food, crushing and industrial use, including biofuels.",
+        "how": "More use draws stocks down for the same production. China’s use is shown because its imports are the largest single source of demand in world soy trade (USDA PSD; see Who exports, who imports).",
+        "reading": "chinaUse",
+        "link": "#who"
+      },
+      {
+        "id": "biofuel",
+        "label": "Biofuels",
+        "x": 890,
+        "y": 50,
+        "text": "Ethanol from maize and biodiesel from vegetable oils, driven by blending mandates and by oil prices.",
+        "how": "Biofuel use ties crop demand to energy markets: when oil is dear, blending pays better and more crops go into fuel.",
+        "reading": null,
+        "link": "#method",
+        "readingNote": "Not measured on this page (the US EIA data need an API key, out of scope)."
+      },
+      {
+        "id": "fert",
+        "label": "Fertiliser price",
+        "x": 300,
+        "y": 150,
+        "text": "The price of fertiliser, shown by urea, a widely traded nitrogen fertiliser (World Bank monthly average). The prices section also sets it against the maize price (affordability).",
+        "how": "Dearer fertiliser leads farmers to apply less, which can cost yield, mainly in maize and wheat (soybeans fix their own nitrogen). Fertiliser demand in turn follows crop prices, so the two feed each other.",
+        "reading": "urea",
+        "link": "#prices"
+      },
+      {
+        "id": "energy",
+        "label": "Energy prices",
+        "x": 110,
+        "y": 50,
+        "text": "Crude oil and natural gas prices.",
+        "how": "Natural gas is the main feedstock and fuel for nitrogen fertiliser, fuel oil is a large part of a ship’s voyage cost, and oil prices set how attractive biofuels are.",
+        "reading": "energy",
+        "link": "#prices"
+      },
+      {
+        "id": "freight",
+        "label": "Freight",
+        "x": 300,
+        "y": 520,
+        "text": "The cost of moving grain: barges on the rivers and bulk ships across the oceans.",
+        "how": "Freight is part of the delivered cost; when it is dear for one origin, that origin’s grain is harder to sell abroad.",
+        "reading": "freight",
+        "link": "#freight"
+      },
+      {
+        "id": "chokepoints",
+        "label": "Chokepoint transits",
+        "x": 110,
+        "y": 580,
+        "text": "Dry-bulk ship transits through the narrow sea passages grain ships use: the Panama Canal, the Red Sea and the Turkish Straits among them.",
+        "how": "When a passage is restricted, ships take longer routes or wait, which takes ships out of service and raises freight.",
+        "reading": "chokepoints",
+        "link": "#traffic"
+      },
+      {
+        "id": "rivers",
+        "label": "River levels",
+        "x": 110,
+        "y": 470,
+        "text": "Water on the Mississippi, which carries much of the US export crop of soybeans and maize to the Gulf by barge.",
+        "how": "Low water means lighter barge loads and restrictions, so barge freight costs more; high water can stop traffic.",
+        "reading": "rivers",
+        "link": "#rivers"
+      },
+      {
+        "id": "delivered",
+        "label": "Delivered cost",
+        "x": 520,
+        "y": 470,
+        "text": "What a tonne costs at the buyer’s port: the export price plus inland and ocean freight plus any tariff.",
+        "how": "Importers compare delivered costs, not export prices, so freight and tariffs decide which origin wins the sale.",
+        "reading": null,
+        "link": "#chain",
+        "readingNote": "Traced step by step in the chain section: USDA landed costs by route and quarter."
+      },
+      {
+        "id": "origin",
+        "label": "Origin switch",
+        "x": 640,
+        "y": 590,
+        "text": "Buyers moving purchases from one exporter to another, US or Brazil soybeans for China above all.",
+        "how": "When one origin gets dearer delivered, buyers turn to the other; less cargo from the dearer origin then eases its barge and Gulf freight, which pulls the gap back in.",
+        "reading": null,
+        "link": "#origin",
+        "readingNote": "Shown in the origin switch section: freight, route and tariff for US and Brazil soybeans to China."
+      },
+      {
+        "id": "tariffs",
+        "label": "Tariffs",
+        "x": 840,
+        "y": 470,
+        "text": "Import tariffs and other trade policy, such as China’s tariffs on US soybeans.",
+        "how": "A tariff raises the delivered cost from one origin only, so it moves trade to other origins; on this map it acts on the delivered cost, not on the export price.",
+        "reading": "tariff",
+        "link": "#origin",
+        "commodities": [
+          "soy"
+        ]
+      },
+      {
+        "id": "fx",
+        "label": "BRL per USD",
+        "x": 840,
+        "y": 360,
+        "text": "The Brazilian real against the US dollar. Brazil is the largest soybean exporter (USDA PSD; see Who exports, who imports).",
+        "how": "More reais per dollar means each dollar of export price is worth more to a Brazilian farmer, who then tends to sell and plant more, which weighs on the dollar price.",
+        "reading": "fx",
+        "link": "#origin",
+        "commodities": [
+          "soy",
+          "corn"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "weather",
+        "to": "yields",
+        "sign": "+",
+        "text": "Healthier crops during the season, better yields at harvest."
+      },
+      {
+        "from": "drought",
+        "to": "yields",
+        "sign": "-",
+        "text": "Drought in the growing season cuts yields."
+      },
+      {
+        "from": "fert",
+        "to": "yields",
+        "sign": "-",
+        "text": "A higher fertiliser price, less applied, lower yields (mainly maize and wheat)."
+      },
+      {
+        "from": "energy",
+        "to": "fert",
+        "sign": "+",
+        "text": "Natural gas is the main input to nitrogen fertiliser, so dearer gas raises its price."
+      },
+      {
+        "from": "energy",
+        "to": "freight",
+        "sign": "+",
+        "text": "Fuel is a large part of a ship’s voyage cost."
+      },
+      {
+        "from": "energy",
+        "to": "biofuel",
+        "sign": "+",
+        "text": "Dear oil makes blending crops into fuel pay better."
+      },
+      {
+        "from": "yields",
+        "to": "production",
+        "sign": "+",
+        "text": "Higher yields, more production from the same area."
+      },
+      {
+        "from": "area",
+        "to": "production",
+        "sign": "+",
+        "text": "More area, more production."
+      },
+      {
+        "from": "production",
+        "to": "stocks",
+        "sign": "+",
+        "text": "More production, more left over at the end of the year."
+      },
+      {
+        "from": "demand",
+        "to": "stocks",
+        "sign": "-",
+        "text": "More use draws stocks down."
+      },
+      {
+        "from": "biofuel",
+        "to": "demand",
+        "sign": "+",
+        "text": "Biofuels are part of demand for maize and vegetable oils."
+      },
+      {
+        "from": "stocks",
+        "to": "price",
+        "sign": "-",
+        "text": "Ample stocks, lower prices; tight stocks, higher prices."
+      },
+      {
+        "from": "price",
+        "to": "area",
+        "sign": "+",
+        "text": "A good price brings more planted area next season."
+      },
+      {
+        "from": "price",
+        "to": "fert",
+        "sign": "+",
+        "text": "Dearer crops raise farmers’ demand for fertiliser, and so the fertiliser price."
+      },
+      {
+        "from": "fx",
+        "to": "price",
+        "sign": "-",
+        "text": "A weaker real makes Brazilian farmers sell more at a given dollar price."
+      },
+      {
+        "from": "rivers",
+        "to": "freight",
+        "sign": "-",
+        "text": "Low water, lighter barge loads, dearer barge freight."
+      },
+      {
+        "from": "chokepoints",
+        "to": "freight",
+        "sign": "-",
+        "text": "Fewer transits (a passage restricted), longer voyages, dearer freight."
+      },
+      {
+        "from": "freight",
+        "to": "delivered",
+        "sign": "+",
+        "text": "Freight adds to the delivered cost."
+      },
+      {
+        "from": "tariffs",
+        "to": "delivered",
+        "sign": "+",
+        "text": "A tariff adds to the delivered cost from that origin."
+      },
+      {
+        "from": "price",
+        "to": "delivered",
+        "sign": "+",
+        "text": "The export price is the base of the delivered cost."
+      },
+      {
+        "from": "delivered",
+        "to": "origin",
+        "sign": "+",
+        "text": "A dearer origin loses buyers to the other one."
+      },
+      {
+        "from": "origin",
+        "to": "freight",
+        "sign": "-",
+        "text": "Less cargo from the dearer origin eases its barge and Gulf freight."
+      }
+    ],
+    "loops": [
+      {
+        "id": "supply-response",
+        "label": "Supply response",
+        "kind": "balancing",
+        "path": [
+          "price",
+          "area",
+          "production",
+          "stocks"
+        ],
+        "inputs": [
+          "weather",
+          "drought",
+          "demand",
+          "biofuel",
+          "fx"
+        ],
+        "text": "A good price brings more planted area next season, more production and bigger stocks, which ease the price again. Crop health and drought (through yields), demand and biofuels (through stocks) and the real (through price) push into this loop from outside."
+      },
+      {
+        "id": "input-costs",
+        "label": "Input costs",
+        "kind": "reinforcing",
+        "path": [
+          "fert",
+          "yields",
+          "production",
+          "stocks",
+          "price"
+        ],
+        "inputs": [
+          "energy"
+        ],
+        "text": "A higher fertiliser price means less is applied and yields can suffer; tighter stocks lift crop prices, and dearer crops raise demand for fertiliser and so its price. Energy pushes into this loop through the cost of making nitrogen fertiliser."
+      },
+      {
+        "id": "logistics",
+        "label": "Logistics and origin switch",
+        "kind": "balancing",
+        "path": [
+          "freight",
+          "delivered",
+          "origin"
+        ],
+        "inputs": [
+          "rivers",
+          "chokepoints",
+          "tariffs"
+        ],
+        "text": "Dear freight or a tariff raises the delivered cost from one origin; buyers switch to the other, and less cargo from the dearer origin eases its barge and Gulf freight. Low rivers and restricted chokepoints push into this loop through freight."
       }
     ]
   }

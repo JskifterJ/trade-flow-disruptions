@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateVhi, validateUsdm, validateManifest, validateEoLayers, validateAnchorage, collect } from '../validate.mjs';
+import { validatePsd, validateFert, validatePinkSheet, validateFreight, validateChokepoints, validateBsgi, validateRivers, validateVhi, validateUsdm, validateSoyCost, validateFx, validateManifest, validateEoLayers, validateAnchorage, collect } from '../validate.mjs';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
 const errorsOf = (fn, D) => collect(() => fn(D)).errors;
@@ -21,6 +21,8 @@ test('committed psd.json, fert.json and manifest.json validate', () => {
   assert.deepEqual(errorsOf(validateRivers, load('agri/rivers.json')), []);
   assert.deepEqual(errorsOf(validateVhi, load('agri/vhi.json')), []);
   assert.deepEqual(errorsOf(validateUsdm, load('agri/usdm.json')), []);
+  assert.deepEqual(errorsOf(validateSoyCost, load('agri/soycost.json')), []);
+  assert.deepEqual(errorsOf(validateFx, load('agri/fx.json')), []);
   assert.deepEqual(errorsOf(validateManifest, load('agri/manifest.json')), []);
 });
 
@@ -28,6 +30,10 @@ const cases = [
   ['psd: missing asOf', validatePsd, 'agri/psd.json', (D) => { delete D.asOf; }, 'missing "asOf"'],
   ['psd: rows out of order', validatePsd, 'agri/psd.json', (D) => { D.crops.soy.exporters.reverse(); }, 'must be ordered by 2025/26'],
   ['psd: rows exceed the world total', validatePsd, 'agri/psd.json', (D) => { D.crops.corn.world.exports['2025/26'] = 1; }, 'more than the world total'],
+  ['psd: balance sheet missing', validatePsd, 'agri/psd.json', (D) => { delete D.crops.soy.balance; }, 'balance needs world and China'],
+  ['psd: balance year missing', validatePsd, 'agri/psd.json', (D) => { delete D.crops.corn.balance.Brazil.endingStocks['2025/26']; }, 'balance.Brazil.endingStocks: no number for 2025/26'],
+  ['psd: China above the world', validatePsd, 'agri/psd.json', (D) => { D.crops.wheat.balance.China.production['2025/26'] = 1e6; }, 'balance.China.production 2025/26: more than the world total'],
+  ['prices: energy unit wrong', validatePinkSheet, 'agri/prices.json', (D) => { D.series.brent.unit = 'US$/mt'; }, 'unit "$/bbl" or "$/mmbtu"'],
   ['psd: a crop missing', validatePsd, 'agri/psd.json', (D) => { delete D.crops.wheat; }, 'crops.wheat missing'],
   ['fert: flag dropped', validateFert, 'agri/fert.json', (D) => { delete D.products.urea.exporters[0].flag; }, 'one-letter FAOSTAT flag'],
   ['fert: share without a source URL', validateFert, 'agri/fert.json', (D) => { D.shares[0].source = 'FAO'; }, 'source URL'],
@@ -65,6 +71,15 @@ const cases = [
   ['usdm: a state missing', validateUsdm, 'agri/usdm.json', (D) => { delete D.states['19']; }, 'states.19 missing'],
   ['usdm: share above 100', validateUsdm, 'agri/usdm.json', (D) => { D.states['19'].weeks[3][1] = 101; }, '% 0..100'],
   ['usdm: asOf is not the newest week', validateUsdm, 'agri/usdm.json', (D) => { D.asOf = '2020-01-01'; }, 'newest week'],
+  ['soycost: a route missing', validateSoyCost, 'agri/soycost.json', (D) => { delete D.routes['br-mt-santarem']; }, 'routes.br-mt-santarem missing'],
+  ['soycost: quarter out of order', validateSoyCost, 'agri/soycost.json', (D) => { D.routes['us-davenport'].quarters.reverse(); }, 'strictly ascending'],
+  ['soycost: landed mismatch', validateSoyCost, 'agri/soycost.json', (D) => { D.routes['us-davenport'].quarters.at(-1).landed += 1; }, 'landed must equal farm + transport'],
+  ['soycost: a negative step cost', validateSoyCost, 'agri/soycost.json', (D) => { D.routes['br-mt-santarem'].quarters.at(-1).truck = -1; }, 'numbers >= 0 or null'],
+  ['fx: a non-positive rate', validateFx, 'agri/fx.json', (D) => { D.series.brlPerUsd.points.at(-1)[1] = 0; }, '0 < rate < 50'],
+  ['fx: months out of order', validateFx, 'agri/fx.json', (D) => { D.series.brlPerUsd.points.reverse(); }, 'strictly ascending'],
+  ['fx: too few months', validateFx, 'agri/fx.json', (D) => { D.series.brlPerUsd.points.length = 10; }, 'only 10 points'],
+  ['fx: missing licence', validateFx, 'agri/fx.json', (D) => { delete D.licence; }, 'missing "licence"'],
+  ['soycost: missing licence', validateSoyCost, 'agri/soycost.json', (D) => { delete D.licence; }, 'missing "licence"'],
   ['manifest: flag without reason', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'flag'; delete D.sources.psd.note; }, 'needs its reason'],
   ['manifest: bad status', validateManifest, 'agri/manifest.json', (D) => { D.sources.psd.status = 'maybe'; }, 'must be "ok" or "flag"'],
 ];

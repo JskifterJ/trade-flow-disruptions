@@ -8,6 +8,7 @@
 // Usage: node scripts/validate.mjs   (exit code 1 on any error)
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,6 +46,8 @@ const AGRI_STATUS = new Set(Object.keys(constObject('agri.js', 'STATUS')));
 const AGRI_EVENT = new Set(Object.keys(constObject('agri.js', 'EVENT')));
 const AGRI_CHOKE_NODES = constObject('agri.js', 'CHOKE_NODES');
 const AGRI_ZONE = new Set(Object.keys(constObject('agri.js', 'ZONE_STYLE')));
+// reading ids the price-drivers diagram can show: the keys of READINGS in agri-drivers.js
+const AGRI_READINGS = (() => { const c = {}; vm.runInNewContext(read('agri-drivers.js'), c); return new Set(Object.keys(c.AgriDrivers.READINGS)); })();
 // chokepoint ids the voyage calculator and the chokepoint charts rely on
 const AGRI_CHOKE_IDS = ['hormuz', 'redsea', 'suez', 'panama', 'cape', 'malacca', 'turkish', 'kerch', 'gibraltar'];
 const AGRI_REPORTED = new Set(['exporter', 'importer']);
@@ -562,7 +565,7 @@ const AGRI_CUTOFFS = [
 export function validateAgri(D) {
   const F = 'agri.json';
   requireFields(F, D, ['lastUpdated', 'notes', 'sources', 'points', 'chokepoints', 'hubs', 'legs', 'regions', 'anchorages',
-    'events', 'timeline', 'zones', 'seas', 'extraLanes', 'primer', 'voyage', 'tariffs']);
+    'events', 'timeline', 'zones', 'seas', 'extraLanes', 'primer', 'voyage', 'tariffs', 'drivers']);
   check(isDate(D.lastUpdated), `${F}: lastUpdated must be YYYY-MM-DD`);
   check(Array.isArray(D.sources) && D.sources.length > 0 && D.sources.every(isStr), `${F}: sources must be a non-empty list of strings`);
 
@@ -688,7 +691,16 @@ export function validateAgri(D) {
   });
 
   const P = D.primer || {};
-  (P.chain || []).forEach((c, i) => requireFields(`${F} primer.chain[${i}]`, c, ['step', 'text']));
+  // each chain step links to the section with its evidence: `link` (and any `more[].link`) is an element id in agri.html
+  const htmlIds = new Set([...read('agri.html').matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  validateDrivers(D.drivers || {}, htmlIds);
+  (P.chain || []).forEach((c, i) => {
+    requireFields(`${F} primer.chain[${i}]`, c, ['step', 'text', 'link', 'linkText']);
+    for (const l of [c, ...(c.more || [])]) {
+      check(typeof l.link === 'string' && /^#[a-z0-9-]+$/.test(l.link) && htmlIds.has(l.link.slice(1)), `${F} primer.chain[${i}] ${c.step}: link "${l.link}" is not an element id in agri.html`);
+      check(typeof l.linkText === 'string' && l.linkText.trim().length > 0, `${F} primer.chain[${i}] ${c.step}: link "${l.link}" needs a linkText`);
+    }
+  });
   (P.calendar || []).forEach((c, i) => { requireFields(`${F} primer.calendar[${i}]`, c, ['commodity', 'origin', 'months']); inSet(`${F} primer.calendar[${i}]`, c.commodity, AGRI_COMMODITY, 'commodity'); });
   (P.glossary || []).forEach((g, i) => requireFields(`${F} primer.glossary[${i}]`, g, ['term', 'text']));
   (P.units || []).forEach((u, i) => { requireFields(`${F} primer.units[${i}]`, u, ['from', 'to', 'source']); check(isNum(u.factor) && u.factor > 0, `${F} primer.units[${i}]: factor must be > 0`); });
@@ -745,6 +757,70 @@ export function validateAgri(D) {
   return { hubs: (D.hubs || []).length, legs: (D.legs || []).length, flowLegs, directionLegs, events: events.length, routable };
 }
 
+// Price-drivers diagram (agri.json `drivers`): structure only. Nodes sit inside the viewBox and link to a section
+// of agri.html; a node shows a reading from agri-drivers.js or says why it has none (readingNote). Edges join
+// known nodes with a polarity. A loop is a closed path (last node back to the first) along edges, and its kind
+// must match the signs: an odd number of "-" edges is balancing, an even number reinforcing. Text that states a
+// number needs a source with a URL on the same node or edge.
+function validateDrivers(R, htmlIds) {
+  const F = 'agri.json drivers';
+  const vb = R.viewBox;
+  if (!check(Array.isArray(vb) && vb.length === 4 && vb.every(isNum) && vb[2] > 0 && vb[3] > 0, `${F}: viewBox must be [x, y, width, height]`)) return;
+  const nodes = Array.isArray(R.nodes) ? R.nodes : [], edges = Array.isArray(R.edges) ? R.edges : [], loops = Array.isArray(R.loops) ? R.loops : [];
+  check(nodes.length >= 10 && edges.length >= nodes.length - 1, `${F}: needs >= 10 nodes and enough edges to connect them`);
+  const ids = new Set(nodes.map((n) => n.id));
+  const sourced = (w, o, keys) => { if (keys.some((k) => /\d/.test(o[k] ?? ''))) check(/https?:\/\//.test(o.source ?? ''), `${w}: text states a number, so it needs a source with a URL`); };
+  unique(`${F} nodes`, nodes, 'id');
+  nodes.forEach((n, i) => {
+    const w = `${F} nodes[${i}] ${n.id}`;
+    requireFields(w, n, ['id', 'label', 'text', 'how', 'link']);
+    check(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(n.id ?? ''), `${w}: id must be a slug (deep link #driver=<id>)`);
+    check(isNum(n.x) && isNum(n.y) && n.x >= vb[0] && n.x <= vb[0] + vb[2] && n.y >= vb[1] && n.y <= vb[1] + vb[3], `${w}: x, y must lie inside the viewBox`);
+    check(typeof n.link === 'string' && /^#[a-z0-9-]+$/.test(n.link) && htmlIds.has(n.link.slice(1)), `${w}: link "${n.link}" is not an element id in agri.html`);
+    check(n.reading === null || AGRI_READINGS.has(n.reading), `${w}: reading "${n.reading}" must be null or one of {${[...AGRI_READINGS].join(', ')}}`);
+    if (n.reading === null) check(isStr(n.readingNote), `${w}: a node without a reading needs a readingNote saying why`);
+    if (n.commodities != null) check(Array.isArray(n.commodities) && n.commodities.length > 0 && n.commodities.every((c) => AGRI_COMMODITY.has(c)), `${w}: commodities must be a non-empty list of commodity keys`);
+    sourced(w, n, ['label', 'text', 'how', 'readingNote']);
+  });
+  const SIGNS = new Set(['+', '-']);
+  const edgeSign = new Map();
+  edges.forEach((e, i) => {
+    const w = `${F} edges[${i}] ${e.from} → ${e.to}`;
+    check(ids.has(e.from), `${w}: from "${e.from}" is an unknown node`);
+    check(ids.has(e.to), `${w}: to "${e.to}" is an unknown node`);
+    check(e.from !== e.to, `${w}: an edge must join two different nodes`);
+    check(SIGNS.has(e.sign), `${w}: sign must be "+" or "-", got ${JSON.stringify(e.sign)}`);
+    check(isStr(e.text), `${w}: needs a one-line text`);
+    check(!edgeSign.has(`${e.from}>${e.to}`), `${w}: duplicate edge`);
+    edgeSign.set(`${e.from}>${e.to}`, e.sign);
+    sourced(w, e, ['text']);
+  });
+  check(nodes.every((n) => edges.some((e) => e.from === n.id || e.to === n.id)), `${F}: every node needs at least one edge`);
+  check(ids.has('price'), `${F}: the diagram needs a "price" node`);
+  unique(`${F} loops`, loops, 'id');
+  loops.forEach((l, i) => {
+    const w = `${F} loops[${i}] ${l.id}`;
+    requireFields(w, l, ['id', 'label', 'kind', 'path', 'text']);
+    check(['balancing', 'reinforcing'].includes(l.kind), `${w}: loop kind must be balancing or reinforcing`);
+    const p = Array.isArray(l.path) ? l.path : [];
+    if (!check(p.length >= 2 && p.every((id) => ids.has(id)) && new Set(p).size === p.length, `${w}: loop path needs >= 2 distinct known nodes`)) return;
+    const hops = p.map((id, k) => [id, p[(k + 1) % p.length]]);
+    const missing = hops.filter(([a, b]) => !edgeSign.has(`${a}>${b}`));
+    if (!check(!missing.length, `${w}: loop path has no edge ${missing.map(([a, b]) => `${a} → ${b}`).join(', ')} (a loop closes back on its first node)`)) return;
+    const neg = hops.filter(([a, b]) => edgeSign.get(`${a}>${b}`) === '-').length;
+    check(l.kind === (neg % 2 ? 'balancing' : 'reinforcing'), `${w}: loop kind "${l.kind}" contradicts its edge signs (${neg} negative)`);
+    // an input sits outside the loop and feeds it directly or through one intermediate node (weather → yields → production)
+    const into = (x) => edges.filter((e) => e.from === x).map((e) => e.to);
+    const reaches = (id) => into(id).some((t) => p.includes(t) || into(t).some((u) => p.includes(u)));
+    (l.inputs ?? []).forEach((id) => check(ids.has(id) && !p.includes(id) && reaches(id), `${w}: loop input "${id}" must be a node outside the loop with an edge into it, directly or through one node`));
+    sourced(w, l, ['label', 'text']);
+  });
+  // every node belongs to a loop, on its path or as an input (the phone view groups the cards by loop)
+  const homed = new Set(loops.flatMap((l) => [...(Array.isArray(l.path) ? l.path : []), ...(Array.isArray(l.inputs) ? l.inputs : [])]));
+  nodes.forEach((n) => check(homed.has(n.id), `${F} node ${n.id}: not on any loop path or in any loop's inputs`));
+  return { nodes: nodes.length, edges: edges.length, loops: loops.length };
+}
+
 // ------------------------------------------------------------ derived agri files (written by scripts/agri/)
 const isISO = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) && !Number.isNaN(Date.parse(v));
 function derivedMeta(F, D) {
@@ -769,6 +845,7 @@ export function validatePsd(D) {
   const years = D.years || [];
   check(Array.isArray(years) && years.length >= 1 && years.every((y) => /^\d{4}\/\d{2}$/.test(y)), `${F}: years must look like "2025/26"`);
   const last = years.at(-1);
+  check(D.balanceUnits?.mt === 'million tonnes' && D.balanceUnits?.area === 'million hectares', `${F}: balanceUnits must be {mt: "million tonnes", area: "million hectares"}`);
   for (const crop of ['soy', 'corn', 'wheat']) {
     check(AGRI_COMMODITY.has(crop), `${F}: ${crop} is not a COMMODITY in agri.js`);
     const c = D.crops?.[crop];
@@ -780,6 +857,15 @@ export function validatePsd(D) {
         rankedRows(`${F} crops.${crop}.${side} ${y}`, [...(c[side] || [])].sort((a, b) => (b.mt?.[y] ?? 0) - (a.mt?.[y] ?? 0)), (r) => r.mt?.[y], w?.[y]);
       }
       check((c[side] || []).every((r, i, a) => i === 0 || a[i - 1].mt?.[last] >= r.mt?.[last]), `${F} crops.${crop}.${side}: list must be ordered by ${last}`);
+    }
+    // balance sheet: world plus the listed countries, four attributes, every year, positive numbers (million t / million ha)
+    const bal = c.balance;
+    if (!check(bal && bal.world && bal.China, `${F}: crops.${crop}.balance needs world and China`)) continue;
+    for (const [who, b] of Object.entries(bal)) for (const k of ['production', 'endingStocks', 'areaHarvested', 'domesticConsumption']) {
+      for (const y of years) check(isNum(b?.[k]?.[y]) && b[k][y] >= 0, `${F} crops.${crop}.balance.${who}.${k}: no number for ${y}`);
+    }
+    for (const y of years) for (const k of ['production', 'domesticConsumption']) {
+      check(bal.China[k][y] <= bal.world[k][y], `${F} crops.${crop}.balance.China.${k} ${y}: more than the world total`);
     }
   }
   return { years: years.join(', '), asOf: D.asOf };
@@ -805,13 +891,15 @@ export function validatePinkSheet(D) {
   requireFields(F, D, ['latest', 'series']);
   const isMonth = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m ?? '');
   check(isMonth(D.latest), `${F}: latest must be YYYY-MM`);
-  const GROUPS = ['grains', 'oilseeds', 'fertiliser'];
+  const GROUPS = ['grains', 'oilseeds', 'fertiliser', 'energy'];
+  const UNITS = { energy: ['$/bbl', '$/mmbtu'] }; // every other group is US$/mt
   const ids = Object.keys(D.series || {});
   for (const g of GROUPS) check(ids.some((id) => D.series[id].group === g), `${F}: no series in group ${g}`);
   let newest = '';
   for (const id of ids) {
     const s = D.series[id], w = `${F} series.${id}`;
-    check(GROUPS.includes(s.group) && isStr(s.label) && s.unit === 'US$/mt', `${w}: needs group (${GROUPS.join('/')}), label and unit "US$/mt"`);
+    const units = UNITS[s.group] ?? ['US$/mt'];
+    check(GROUPS.includes(s.group) && isStr(s.label) && units.includes(s.unit), `${w}: needs group (${GROUPS.join('/')}), label and unit ${units.map((u) => `"${u}"`).join(' or ')}`);
     const pts = s.points || [];
     check(pts.length >= 12, `${w}: only ${pts.length} points`);
     check(pts.every((p, i) => isMonth(p[0]) && isNum(p[1]) && p[1] > 0 && (i === 0 || pts[i - 1][0] < p[0])), `${w}: points must be [YYYY-MM, value > 0], strictly ascending by month`);
@@ -824,6 +912,33 @@ export function validatePinkSheet(D) {
   const both = (D.series?.urea?.points || []).filter((p) => months.has(p[0])).length;
   check(both > 300, `${F}: urea and maize overlap in only ${both} months, the affordability chart needs more than 300`);
   return { series: ids.length, latest: D.latest, asOf: D.asOf };
+}
+export function validateSoyCost(D) {
+  const F = 'soycost.json';
+  derivedMeta(F, D);
+  requireFields(F, D, ['destination', 'routes']);
+  const ids = ['us-davenport', 'br-mt-santos-truck', 'br-mt-santos-rail', 'br-mt-santarem'];
+  for (const id of ids) check(id in (D.routes || {}), `${F}: routes.${id} missing`);
+  const STEPS = ['truck', 'barge', 'rail', 'ocean', 'farm', 'transport', 'landed'];
+  for (const [id, r] of Object.entries(D.routes || {})) {
+    const w = `${F} routes.${id}`, qs = r.quarters || [];
+    check(isStr(r.label) && isStr(r.origin) && isStr(r.port) && ['barge', 'truck', 'rail', 'arco-norte'].includes(r.mode) && ['g9w7-d2kh', 'j7xv-dz9h'].includes(r.dataset), `${w}: needs label, origin, port, mode and dataset`);
+    check(qs.length > 0, `${w}: no quarters`);
+    check(qs.every((x, i) => /^\d{4}Q[1-4]$/.test(x.q ?? '') && (i === 0 || qs[i - 1].q < x.q)), `${w}: quarters must be YYYYQn, strictly ascending`);
+    check(qs.every((x) => STEPS.every((k) => x[k] === null || (isNum(x[k]) && x[k] >= 0)) && typeof x.landedIsSum === 'boolean'), `${w}: step costs must be numbers >= 0 or null (never 0 for an unused step) and landedIsSum a boolean`);
+    check(qs.every((x) => !x.landedIsSum || x.landed === null || (isNum(x.farm) && isNum(x.transport) && Math.abs(x.landed - (x.farm + x.transport)) <= 0.05)), `${w}: landed must equal farm + transport within 0.05 when landedIsSum`);
+  }
+  return { routes: Object.keys(D.routes || {}).length, asOf: D.asOf };
+}
+export function validateFx(D) {
+  const F = 'fx.json';
+  derivedMeta(F, D);
+  const s = D.series?.brlPerUsd, pts = s?.points || [];
+  check(!!s && isStr(s.label) && s.unit === 'BRL per USD' && isStr(s.basis), `${F}: series.brlPerUsd needs label, unit "BRL per USD" and basis`);
+  check(pts.length >= 100, `${F} brlPerUsd: only ${pts.length} points, the driver reading needs 100 or more`);
+  check(pts.every((p, i) => /^\d{4}-(0[1-9]|1[0-2])$/.test(p[0] ?? '') && isNum(p[1]) && p[1] > 0 && p[1] < 50 && (i === 0 || pts[i - 1][0] < p[0])), `${F} brlPerUsd: points must be [YYYY-MM, 0 < rate < 50], strictly ascending by month`);
+  check(isDate(D.latestDay) && D.asOf === D.latestDay, `${F}: latestDay must be YYYY-MM-DD and equal asOf`);
+  return { months: pts.length, latest: pts.at(-1)?.[0], asOf: D.asOf };
 }
 export function validateFreight(D) {
   const F = 'freight.json';
@@ -1043,6 +1158,8 @@ function main() {
   run('agri/fert.json', validateFert);
   run('agri/prices.json', validatePinkSheet);
   run('agri/freight.json', validateFreight);
+  run('agri/soycost.json', validateSoyCost);
+  run('agri/fx.json', validateFx);
   run('agri/chokepoints.json', validateChokepoints);
   run('agri/bsgi.json', validateBsgi);
   run('agri/rivers.json', validateRivers);
