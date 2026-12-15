@@ -1,0 +1,171 @@
+Commodity_Code,Commodity_Description,Country_Code,Country_Name,Market_Year,Calendar_Year,Month,Attribute_ID,Attribute_Description,Unit_ID,Unit_Description,Value
+2222000,"Oilseed, Soybean",AR,Argentina,2024,2026,05,088,Exports,08,(1000 MT),7874.0000
+2222000,"Oilseed, Soybean",AR,Argentina,2024,2026,05,057,Imports,08,(1000 MT),6324.0000
+2222000,"Oilseed, Soybean",AR,Argentina,2025,2026,11,088,Exports,08,(1000 MT),8952.0000
+2222000,"Oilseed, Soybean",AR,Argentina,2025,2026,11,057,Imports,08,(1000 MT),7496.0000
+2222000,"Oilseed, Soybean",BR,Brazil,2024,2026,04,088,Exports,08,(1000 MT),103142.0000
+2222000,"Oilseed, Soybean",BR,Brazil,2024,2026,04,057,Imports,08,(1000 MT),731.0000
+2222000,"Oilseed, Soybean",BR,Brazil,2025,2026,10,088,Exports,08,(1000 MT),114460.0000
+2222000,"Oilseed, Soybean",BR,Brazil,2025,2026,10,057,Imports,08,(1000 MT),1053.0000
+2222000,"Oilseed, Soybean",CH,China,2024,2026,04,088,Exports,08,(1000 MT),72.0000
+2222000,"Oilseed, Soybean",CH,China,2024,2026,04,057,Imports,08,(1000 MT),108000.0000
+2222000,"Oilseed, Soybean",CH,China,2025,2026,11,088,Exports,08,(1000 MT),131.0000
+2222000,"Oilseed, Soybean",CH,China,2025,2026,11,057,Imports,08,(1000 MT),113000.0000
+2222000,"Oilseed, Soybean",US,United States,2024,2026,07,088,Exports,08,(1000 MT),51495.0000
+2222000,"Oilseed, Soybean",US,United States,2024,2026,07,057,Imports,08,(1000 MT),806.0000
+2222000,"Oilseed, Soybean",US,United States,2025,2026,10,088,Exports,08,(1000 MT),41243.0000
+2222000,"Oilseed, Soybean",US,United States,2025,2026,10,057,Imports,08,(1000 MT),606.0000
+0440000,Corn,BR,Brazil,2024,2026,09,088,Exports,08,(1000 MT),42011.0000
+0440000,Corn,BR,Brazil,2024,2026,09,057,Imports,08,(1000 MT),1761.0000
+0440000,Corn,BR,Brazil,2025,2026,11,088,Exports,08,(1000 MT),38000.0000
+0440000,Corn,BR,Brazil,2025,2026,11,057,Imports,08,(1000 MT),1700.0000
+0440000,Corn,BR,Brazil,2025,2026,11,113,TY Exports,08,(1000 MT),38206.0000
+0440000,Corn,JA,Japan,2024,2026,01,088,Exports,08,(1000 MT),0.0000
+0440000,Corn,JA,Japan,2024,2026,01,057,Imports,08,(1000 MT),15456.0000
+0440000,Corn,JA,Japan,2025,2026,11,088,Exports,08,(1000 MT),0.0000
+0440000,Corn,JA,Japan,2025,2026,11,057,Imports,08,(1000 MT),15658.0000
+0440000,Corn,MX,Mexico,2024,2026,10,088,Exports,08,(1000 MT),25.0000
+0440000,Corn,MX,Mexico,2024,2026,10,057,Imports,08,(1000 MT),25930.0000
+0440000,Corn,MX,Mexico,2025,2026,11,088,Exports,08,(1000 MT),30.0000
+0440000,Corn,MX,Mexico,2025,2026,11,057,Imports,08,(1000 MT),26156.0000
+0440000,Corn,US,United States,2024,2026,11,088,Exports,08,(1000 MT),72966.0000
+0440000,Corn,US,United States,2024,2026,11,057,Imports,08,(1000 MT),550.0000
+0440000,Corn,US,United States,2024,2026,11,113,TY Exports,08,(1000 MT),75680.0000
+0440000,Corn,US,United States,2025,2026,11,088,Exports,08,(1000 MT),87106.0000
+0440000,Corn,US,United States,2025,2026,11,057,Imports,08,(1000 MT),797.0000
+0440000,Corn,US,United States,2025,2026,11,113,TY Exports,08,(1000 MT),87143.0000
+0410000,Wheat,EG,Egypt,2024,2026,09,088,Exports,08,(1000 MT),2352.0000
+0410000,Wheat,EG,Egypt,2024,2026,09,057,Imports,08,(1000 MT),12467.0000
+0410000,Wheat,EG,Egypt,2025,2026,11,088,Exports,08,(1000 MT),1551.0000
+0410000,Wheat,EG,Egypt,2025,2026,11,057,Imports,08,(1000 MT),15195.0000
+0410000,Wheat,E4,European Union,2024,2026,09,088,Exports,08,(1000 MT),27917.0000
+0410000,Wheat,E4,European Union,2024,2026,09,057,Imports,08,(1000 MT),10715.0000
+0410000,Wheat,E4,European Union,2025,2026,09,088,Exports,08,(1000 MT),31715.0000
+0410000,Wheat,E4,European Union,2025,2026,09,057,Imports,08,(1000 MT),7277.0000
+0410000,Wheat,RS,Russia,2024,2026,08,088,Exports,08,(1000 MT),43000.0000
+0410000,Wheat,RS,Russia,2024,2026,08,057,Imports,08,(1000 MT),300.0000
+0410000,Wheat,RS,Russia,2025,2026,08,088,Exports,08,(1000 MT),48000.0000
+0410000,Wheat,RS,Russia,2025,2026,08,057,Imports,08,(1000 MT),300.0000
+0451000,Rye,US,United States,2024,2026,10,088,Exports,08,(1000 MT),3.0000
+0451000,Rye,US,United States,2025,2026,11,088,Exports,08,(1000 MT),3.0000
+
+2222000,"Oilseed, Soybean",US,"United States",2024,2026,11,028,"Production",08,"(1000 MT)",1000.0000
+2222000,"Oilseed, Soybean",US,"United States",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",2010.0000
+2222000,"Oilseed, Soybean",US,"United States",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",302.0000
+2222000,"Oilseed, Soybean",US,"United States",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",4030.0000
+2222000,"Oilseed, Soybean",US,"United States",2025,2026,11,028,"Production",08,"(1000 MT)",5100.0000
+2222000,"Oilseed, Soybean",US,"United States",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",12000.0000
+2222000,"Oilseed, Soybean",US,"United States",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",712.0000
+2222000,"Oilseed, Soybean",US,"United States",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",1130.0000
+2222000,"Oilseed, Soybean",BR,"Brazil",2024,2026,11,028,"Production",08,"(1000 MT)",2000.0000
+2222000,"Oilseed, Soybean",BR,"Brazil",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",3010.0000
+2222000,"Oilseed, Soybean",BR,"Brazil",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",402.0000
+2222000,"Oilseed, Soybean",BR,"Brazil",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",5030.0000
+2222000,"Oilseed, Soybean",BR,"Brazil",2025,2026,11,028,"Production",08,"(1000 MT)",180500.0000
+2222000,"Oilseed, Soybean",BR,"Brazil",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",30000.0000
+2222000,"Oilseed, Soybean",BR,"Brazil",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",112.0000
+2222000,"Oilseed, Soybean",BR,"Brazil",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",2130.0000
+2222000,"Oilseed, Soybean",AR,"Argentina",2024,2026,11,028,"Production",08,"(1000 MT)",3000.0000
+2222000,"Oilseed, Soybean",AR,"Argentina",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",4010.0000
+2222000,"Oilseed, Soybean",AR,"Argentina",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",502.0000
+2222000,"Oilseed, Soybean",AR,"Argentina",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",6030.0000
+2222000,"Oilseed, Soybean",AR,"Argentina",2025,2026,11,028,"Production",08,"(1000 MT)",7100.0000
+2222000,"Oilseed, Soybean",AR,"Argentina",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",25000.0000
+2222000,"Oilseed, Soybean",AR,"Argentina",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",212.0000
+2222000,"Oilseed, Soybean",AR,"Argentina",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",3130.0000
+2222000,"Oilseed, Soybean",CH,"China",2024,2026,11,028,"Production",08,"(1000 MT)",4000.0000
+2222000,"Oilseed, Soybean",CH,"China",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",5010.0000
+2222000,"Oilseed, Soybean",CH,"China",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",602.0000
+2222000,"Oilseed, Soybean",CH,"China",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",7030.0000
+2222000,"Oilseed, Soybean",CH,"China",2025,2026,11,028,"Production",08,"(1000 MT)",1100.0000
+2222000,"Oilseed, Soybean",CH,"China",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",40000.0000
+2222000,"Oilseed, Soybean",CH,"China",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",312.0000
+2222000,"Oilseed, Soybean",CH,"China",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",4130.0000
+0440000,Corn,US,"United States",2024,2026,11,028,"Production",08,"(1000 MT)",5000.0000
+0440000,Corn,US,"United States",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",6010.0000
+0440000,Corn,US,"United States",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",702.0000
+0440000,Corn,US,"United States",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",1030.0000
+0440000,Corn,US,"United States",2025,2026,11,028,"Production",08,"(1000 MT)",2100.0000
+0440000,Corn,US,"United States",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",3110.0000
+0440000,Corn,US,"United States",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",412.0000
+0440000,Corn,US,"United States",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",5130.0000
+0440000,Corn,BR,"Brazil",2024,2026,11,028,"Production",08,"(1000 MT)",6000.0000
+0440000,Corn,BR,"Brazil",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",7010.0000
+0440000,Corn,BR,"Brazil",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",102.0000
+0440000,Corn,BR,"Brazil",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",2030.0000
+0440000,Corn,BR,"Brazil",2025,2026,11,028,"Production",08,"(1000 MT)",3100.0000
+0440000,Corn,BR,"Brazil",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",4110.0000
+0440000,Corn,BR,"Brazil",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",512.0000
+0440000,Corn,BR,"Brazil",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",6130.0000
+0440000,Corn,AR,"Argentina",2024,2026,11,028,"Production",08,"(1000 MT)",7000.0000
+0440000,Corn,AR,"Argentina",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",1010.0000
+0440000,Corn,AR,"Argentina",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",202.0000
+0440000,Corn,AR,"Argentina",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",3030.0000
+0440000,Corn,AR,"Argentina",2025,2026,11,028,"Production",08,"(1000 MT)",4100.0000
+0440000,Corn,AR,"Argentina",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",5110.0000
+0440000,Corn,AR,"Argentina",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",612.0000
+0440000,Corn,AR,"Argentina",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",7130.0000
+0440000,Corn,CH,"China",2024,2026,11,028,"Production",08,"(1000 MT)",1000.0000
+0440000,Corn,CH,"China",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",2010.0000
+0440000,Corn,CH,"China",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",302.0000
+0440000,Corn,CH,"China",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",4030.0000
+0440000,Corn,CH,"China",2025,2026,11,028,"Production",08,"(1000 MT)",5100.0000
+0440000,Corn,CH,"China",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",6110.0000
+0440000,Corn,CH,"China",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",712.0000
+0440000,Corn,CH,"China",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",1130.0000
+0410000,Wheat,E4,"European Union",2024,2026,11,028,"Production",08,"(1000 MT)",2000.0000
+0410000,Wheat,E4,"European Union",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",3010.0000
+0410000,Wheat,E4,"European Union",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",402.0000
+0410000,Wheat,E4,"European Union",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",5030.0000
+0410000,Wheat,E4,"European Union",2025,2026,11,028,"Production",08,"(1000 MT)",6100.0000
+0410000,Wheat,E4,"European Union",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",7110.0000
+0410000,Wheat,E4,"European Union",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",112.0000
+0410000,Wheat,E4,"European Union",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",2130.0000
+0410000,Wheat,RS,"Russia",2024,2026,11,028,"Production",08,"(1000 MT)",3000.0000
+0410000,Wheat,RS,"Russia",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",4010.0000
+0410000,Wheat,RS,"Russia",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",502.0000
+0410000,Wheat,RS,"Russia",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",6030.0000
+0410000,Wheat,RS,"Russia",2025,2026,11,028,"Production",08,"(1000 MT)",7100.0000
+0410000,Wheat,RS,"Russia",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",1110.0000
+0410000,Wheat,RS,"Russia",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",212.0000
+0410000,Wheat,RS,"Russia",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",3130.0000
+0410000,Wheat,UP,"Ukraine",2024,2026,11,028,"Production",08,"(1000 MT)",4000.0000
+0410000,Wheat,UP,"Ukraine",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",5010.0000
+0410000,Wheat,UP,"Ukraine",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",602.0000
+0410000,Wheat,UP,"Ukraine",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",7030.0000
+0410000,Wheat,UP,"Ukraine",2025,2026,11,028,"Production",08,"(1000 MT)",1100.0000
+0410000,Wheat,UP,"Ukraine",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",2110.0000
+0410000,Wheat,UP,"Ukraine",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",312.0000
+0410000,Wheat,UP,"Ukraine",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",4130.0000
+0410000,Wheat,CA,"Canada",2024,2026,11,028,"Production",08,"(1000 MT)",5000.0000
+0410000,Wheat,CA,"Canada",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",6010.0000
+0410000,Wheat,CA,"Canada",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",702.0000
+0410000,Wheat,CA,"Canada",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",1030.0000
+0410000,Wheat,CA,"Canada",2025,2026,11,028,"Production",08,"(1000 MT)",2100.0000
+0410000,Wheat,CA,"Canada",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",3110.0000
+0410000,Wheat,CA,"Canada",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",412.0000
+0410000,Wheat,CA,"Canada",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",5130.0000
+0410000,Wheat,AS,"Australia",2024,2026,11,028,"Production",08,"(1000 MT)",6000.0000
+0410000,Wheat,AS,"Australia",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",7010.0000
+0410000,Wheat,AS,"Australia",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",102.0000
+0410000,Wheat,AS,"Australia",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",2030.0000
+0410000,Wheat,AS,"Australia",2025,2026,11,028,"Production",08,"(1000 MT)",3100.0000
+0410000,Wheat,AS,"Australia",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",4110.0000
+0410000,Wheat,AS,"Australia",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",512.0000
+0410000,Wheat,AS,"Australia",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",6130.0000
+0410000,Wheat,US,"United States",2024,2026,11,028,"Production",08,"(1000 MT)",7000.0000
+0410000,Wheat,US,"United States",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",1010.0000
+0410000,Wheat,US,"United States",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",202.0000
+0410000,Wheat,US,"United States",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",3030.0000
+0410000,Wheat,US,"United States",2025,2026,11,028,"Production",08,"(1000 MT)",4100.0000
+0410000,Wheat,US,"United States",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",5110.0000
+0410000,Wheat,US,"United States",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",612.0000
+0410000,Wheat,US,"United States",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",7130.0000
+0410000,Wheat,CH,"China",2024,2026,11,028,"Production",08,"(1000 MT)",1000.0000
+0410000,Wheat,CH,"China",2024,2026,11,176,"Ending Stocks",08,"(1000 MT)",2010.0000
+0410000,Wheat,CH,"China",2024,2026,11,004,"Area Harvested",04,"(1000 HA)",302.0000
+0410000,Wheat,CH,"China",2024,2026,11,125,"Domestic Consumption",08,"(1000 MT)",4030.0000
+0410000,Wheat,CH,"China",2025,2026,11,028,"Production",08,"(1000 MT)",5100.0000
+0410000,Wheat,CH,"China",2025,2026,11,176,"Ending Stocks",08,"(1000 MT)",6110.0000
+0410000,Wheat,CH,"China",2025,2026,11,004,"Area Harvested",04,"(1000 HA)",712.0000
+0410000,Wheat,CH,"China",2025,2026,11,125,"Domestic Consumption",08,"(1000 MT)",1130.0000

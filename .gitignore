@@ -1,2 +1,7 @@
 node_modules/
 tests/screenshots/
+data/agri/raw/
+scripts/eo/.venv/
+__pycache__/
+.pytest_cache/
+.env

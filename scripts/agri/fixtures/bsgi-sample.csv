@@ -1,0 +1,7 @@
+Status,Outbound Sequence,Vessel name,IMO,Departure port,Country,Commodity,Tonnage,Departure,Inspection İstanbul,Income group,Flag,World Bank region,UN region,Development category,WFP,Stranded
+Outbound,1004,TQ SAMSUN,9125566,Odesa,The Netherlands,Rapeseed,"15,553",16/07/2023,17/07/2023,high-income,Türkiye,Europe & Central Asia,Western Europe and Others,developed,,
+Outbound +,1004,TQ SAMSUN,9125566,Odesa,The Netherlands,Corn,"23,031",16/07/2023,17/07/2023,high-income,Türkiye,Europe & Central Asia,Western Europe and Others,developed,,
+Outbound,1002,MY LAMA,9339791,Odesa,Tunisia,Corn,"27,000",08/07/2023,10/07/2023,lower-middle income,Belize,Middle East & North Africa,Africa,developing,,
+Outbound,2,NAVI STAR,9590979,Odesa,Ireland,Corn,"33,000",05/08/2022,06/08/2022,high-income,Panama,Europe & Central Asia,Western Europe and Others,developed,,Stranded
+Outbound,1,RAZONI,9086526,Odesa,Türkiye,Corn,"1,527",01/08/2022,03/08/2022,upper-middle-income,Sierra Leone,Europe & Central Asia,Asia-Pacific,developing,,Stranded
+Outbound +,1,RAZONI,9086526,Odesa,Egypt,Corn,"25,000",01/08/2022,03/08/2022,lower-middle income,Sierra Leone,Middle East & North Africa,Africa,developing,,Stranded

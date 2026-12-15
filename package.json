@@ -5,8 +5,11 @@
   "description": "Static D3 globes of energy and LNG trade flows. No build step; package.json only holds the test tooling.",
   "scripts": {
     "validate": "node scripts/validate.mjs",
+    "agri:fetch": "node scripts/agri/run-all.mjs",
+    "agri:eo": "PY=scripts/eo/.venv/bin/python; [ -x \"$PY\" ] || PY=python3; $PY scripts/eo/vhi_png.py; A=$?; $PY scripts/eo/gdo_png.py; B=$?; $PY scripts/eo/anchorage.py; C=$?; exit $((A | B | C))",
+    "test:unit": "node --test scripts/agri/*.test.mjs",
     "smoke": "node tests/smoke.mjs",
-    "test": "npm run validate && npm run smoke",
+    "test": "npm run validate && npm run test:unit && npm run smoke",
     "shots": "node tests/smoke.mjs --shots"
   },
   "devDependencies": {
